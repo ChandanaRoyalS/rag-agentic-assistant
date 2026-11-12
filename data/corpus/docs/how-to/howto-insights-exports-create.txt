@@ -1,0 +1,52 @@
+CALDERWICK HELP CENTER
+Document: howto-insights-exports-create
+Last updated: 2026-03-19
+============================================================================
+
+CREATE A EXPORT JOB IN CALDERWICK INSIGHTS
+==========================================
+
+Export jobs let you download the data behind a chart. This article shows how
+to create one in Calderwick Insights.
+
+BEFORE YOU BEGIN
+----------------
+
+  * Export jobs are available on the Starter plan and higher.
+  * You need the Member role or higher.
+  * Your plan limits how many export jobs a workspace can have. See Limits
+    below.
+
+STEPS
+-----
+
+  1. Open Insights > Exports.
+  2. Select New export job.
+  3. Enter the Dataset.
+  4. Set File format and Destination.
+  5. Select Save.
+
+The new export job is active within 5 minutes.
+
+LIMITS
+------
+
+Plan        Maximum export jobs
+----------  -------------------
+Starter     5
+Team        25
+Business    100
+Enterprise  500
+
+When the workspace reaches its limit, Calderwick Insights shows error
+INS-4206 and does not save the new export job.
+
+RELATED ARTICLES
+----------------
+
+  * Edit, pause or delete a export job in Calderwick Insights
+  * Export jobs in Calderwick Insights: frequently asked questions
+  * Calderwick Insights limits by plan
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

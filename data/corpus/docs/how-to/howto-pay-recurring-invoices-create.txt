@@ -1,0 +1,44 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Create a recurring invoice in Calderwick Pay
+============================================
+
+Recurring invoices let you bill a customer the same amount on a
+schedule. This article shows how to create one in Calderwick Pay.
+
+1. Before you begin
+
+  * Recurring invoices are available on the Starter plan and higher.
+  * You need the Billing admin role or higher.
+  * Your plan limits how many recurring invoices a workspace can
+    have. See Limits below.
+
+2. Steps
+
+  1. Open Pay > Recurring.
+  2. Select New recurring invoice.
+  3. Enter the Customer.
+  4. Set Frequency and Start date.
+  5. Select Save.
+
+The new recurring invoice is active within 1 minute.
+
+3. Limits
+
+Plan        Maximum recurring invoices
+----------  --------------------------
+Starter     10
+Team        50
+Business    200
+Enterprise  1,000
+
+When the workspace reaches its limit, Calderwick Pay shows error
+PAY-4201 and does not save the new recurring invoice.
+
+4. Related articles
+
+  * Edit, pause or delete a recurring invoice in Calderwick Pay
+  * Recurring invoices in Calderwick Pay: frequently asked questions
+  * Calderwick Pay limits by plan
+
+[End of document]

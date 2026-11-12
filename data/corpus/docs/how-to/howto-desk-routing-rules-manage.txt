@@ -1,0 +1,44 @@
+CALDERWICK HELP CENTER
+Document: howto-desk-routing-rules-manage
+Last updated: 2026-01-01
+============================================================================
+
+EDIT, PAUSE OR DELETE A ROUTING RULE IN CALDERWICK DESK
+=======================================================
+
+This article explains how to change, pause and remove routing rules in
+Calderwick Desk, and what happens to a routing rule after it is deleted.
+
+EDIT A ROUTING RULE
+-------------------
+
+  1. Open Settings > Desk > Routing.
+  2. Select the routing rule you want to change.
+  3. Update Rule name, Conditions or Assign to.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the routing rule is
+not changed.
+
+PAUSE A ROUTING RULE
+--------------------
+
+Open the routing rule and turn off Active. A paused routing rule keeps its
+settings and still counts toward your plan limit.
+
+DELETE A ROUTING RULE
+---------------------
+
+  1. Open Settings > Desk > Routing.
+  2. Select the menu next to the routing rule and choose Delete.
+  3. Confirm the deletion.
+
+A deleted routing rule stops counting toward your limit immediately. It can
+be restored from Settings > Desk > Routing > Deleted for 30 days, after
+which it is removed permanently.
+
+NOTE: Only the Admin role or higher can delete routing rules. Every change
+      is recorded in the audit log.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

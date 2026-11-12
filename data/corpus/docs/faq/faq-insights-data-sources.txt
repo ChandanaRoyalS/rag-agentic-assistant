@@ -1,0 +1,48 @@
+CALDERWICK HELP CENTER
+Document: faq-insights-data-sources
+Last updated: 2026-10-23
+============================================================================
+
+DATA SOURCES IN CALDERWICK INSIGHTS: FREQUENTLY ASKED QUESTIONS
+===============================================================
+
+Short answers to common questions about data sources in Calderwick Insights.
+
+WHICH PLANS INCLUDE DATA SOURCES?
+---------------------------------
+
+Data sources are included in the Starter plan and higher.
+
+HOW MANY DATA SOURCES CAN WE HAVE?
+----------------------------------
+
+The limit depends on your plan: 2 on Starter, 10 on Team, 40 on Business,
+200 on Enterprise.
+
+WHO CAN CREATE OR CHANGE DATA SOURCES?
+--------------------------------------
+
+Anyone with the Admin role or higher. Owners can change roles under Settings
+> Members > Roles.
+
+WHAT HAPPENS WHEN WE REACH THE LIMIT?
+-------------------------------------
+
+Calderwick Insights shows error INS-4203 and does not save the new data
+source. Existing data sources keep working. Delete one you no longer need or
+upgrade your plan.
+
+WHAT DOES ERROR INS-4503 MEAN?
+------------------------------
+
+It means the data source took too long to process. The troubleshooting
+article for INS-4503 lists the steps to fix it.
+
+WHAT HAPPENS TO OUR DATA SOURCES IF WE DOWNGRADE?
+-------------------------------------------------
+
+Nothing is deleted. Data sources over the new plan limit are kept read-only
+for 30 days so you can decide which to keep.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

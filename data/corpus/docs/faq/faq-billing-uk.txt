@@ -1,0 +1,30 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Billing: frequently asked questions (United Kingdom)
+====================================================
+
+Common questions from customers in the United Kingdom.
+
+1. What does each plan cost?
+
+Per seat per month in GBP: Starter £8, Team £16, Business £33,
+Enterprise £67.
+
+2. Is tax included?
+
+No. VAT is added where the law requires it.
+
+3. When is an invoice due?
+
+Within 14 days of the invoice date.
+
+4. Is annual billing cheaper?
+
+Yes. Annual billing costs 15% less than monthly billing.
+
+5. What happens if a payment fails?
+
+We retry 3 times over 10 days. After that the workspace becomes
+read-only.
+
+[End of document]

@@ -1,0 +1,43 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+VLT-4207: Upload rule limit reached
+===================================
+
+Calderwick Vault shows error VLT-4207 when you try to create a new
+upload rule.
+
+1. Symptoms
+
+Saving a new upload rule fails with the message VLT-4207: Upload
+rule limit reached.
+
+2. Cause
+
+The workspace already has the maximum number of upload rules allowed
+by its plan.
+
+Plan        Maximum upload rules
+----------  --------------------
+Starter     Not available
+Team        10
+Business    40
+Enterprise  200
+
+3. Resolution
+
+  * Delete upload rules you no longer use. A deleted upload rule
+    stops counting toward the limit immediately.
+  * Upgrade the workspace plan under Settings > Billing > Plan. The
+    higher limit applies as soon as the upgrade is confirmed.
+  * On the Enterprise plan, ask your account manager for a higher
+    limit. Requests are reviewed within 3 business days.
+
+NOTE: Existing upload rules keep working while you are at the limit.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example and include the error
+code VLT-4207, your workspace URL and the time the error appeared.
+Reports for this error are handled as severity 3.
+
+[End of document]

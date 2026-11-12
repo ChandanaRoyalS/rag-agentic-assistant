@@ -1,0 +1,52 @@
+CALDERWICK HELP CENTER
+Document: howto-vault-shared-folders-create
+Last updated: 2026-09-14
+============================================================================
+
+CREATE A SHARED FOLDER IN CALDERWICK VAULT
+==========================================
+
+Shared folders let you give a group ongoing access to the same files. This
+article shows how to create one in Calderwick Vault.
+
+BEFORE YOU BEGIN
+----------------
+
+  * Shared folders are available on the Starter plan and higher.
+  * You need the Member role or higher.
+  * Your plan limits how many shared folders a workspace can have. See
+    Limits below.
+
+STEPS
+-----
+
+  1. Open Vault > Shared.
+  2. Select New shared folder.
+  3. Enter the Folder name.
+  4. Set Members and Permission level.
+  5. Select Save.
+
+The new shared folder is active within 5 minutes.
+
+LIMITS
+------
+
+Plan        Maximum shared folders
+----------  ----------------------
+Starter     5
+Team        25
+Business    100
+Enterprise  500
+
+When the workspace reaches its limit, Calderwick Vault shows error VLT-4201
+and does not save the new shared folder.
+
+RELATED ARTICLES
+----------------
+
+  * Edit, pause or delete a shared folder in Calderwick Vault
+  * Shared folders in Calderwick Vault: frequently asked questions
+  * Calderwick Vault limits by plan
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

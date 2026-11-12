@@ -1,0 +1,45 @@
+CALDERWICK HELP CENTER
+Document: howto-desk-forwarding-addresses-manage
+Last updated: 2026-07-08
+============================================================================
+
+EDIT, PAUSE OR DELETE A FORWARDING ADDRESS IN CALDERWICK DESK
+=============================================================
+
+This article explains how to change, pause and remove forwarding addresses
+in Calderwick Desk, and what happens to a forwarding address after it is
+deleted.
+
+EDIT A FORWARDING ADDRESS
+-------------------------
+
+  1. Open Settings > Desk > Email.
+  2. Select the forwarding address you want to change.
+  3. Update Address, Display name or Default inbox.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the forwarding
+address is not changed.
+
+PAUSE A FORWARDING ADDRESS
+--------------------------
+
+Open the forwarding address and turn off Active. A paused forwarding address
+keeps its settings and still counts toward your plan limit.
+
+DELETE A FORWARDING ADDRESS
+---------------------------
+
+  1. Open Settings > Desk > Email.
+  2. Select the menu next to the forwarding address and choose Delete.
+  3. Confirm the deletion.
+
+A deleted forwarding address stops counting toward your limit immediately.
+It can be restored from Settings > Desk > Email > Deleted for 14 days, after
+which it is removed permanently.
+
+NOTE: Only the Admin role or higher can delete forwarding addresses. Every
+      change is recorded in the audit log.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

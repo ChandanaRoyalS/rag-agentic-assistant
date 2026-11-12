@@ -1,0 +1,39 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Tax profiles in Calderwick Pay: frequently asked questions
+==========================================================
+
+Short answers to common questions about tax profiles in Calderwick
+Pay.
+
+1. Which plans include tax profiles?
+
+Tax profiles are included in the Team plan and higher.
+
+2. How many tax profiles can we have?
+
+The limit depends on your plan: 5 on Team, 20 on Business, 100 on
+Enterprise.
+
+3. Who can create or change tax profiles?
+
+Anyone with the Billing admin role or higher. Owners can change
+roles under Settings > Members > Roles.
+
+4. What happens when we reach the limit?
+
+Calderwick Pay shows error PAY-4203 and does not save the new tax
+profile. Existing tax profiles keep working. Delete one you no
+longer need or upgrade your plan.
+
+5. What does error PAY-4503 mean?
+
+It means the tax profile took too long to process. The
+troubleshooting article for PAY-4503 lists the steps to fix it.
+
+6. What happens to our tax profiles if we downgrade?
+
+Nothing is deleted. Tax profiles over the new plan limit are kept
+read-only for 30 days so you can decide which to keep.
+
+[End of document]

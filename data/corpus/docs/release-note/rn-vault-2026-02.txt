@@ -1,0 +1,37 @@
+CALDERWICK HELP CENTER
+Document: rn-vault-2026-02
+Last updated: 2026-02-20
+============================================================================
+
+CALDERWICK VAULT RELEASE NOTES: FEBRUARY 2026
+=============================================
+
+Version 2026.02 of Calderwick Vault was released on 2026-02-20.
+
+RELEASE
+-------
+
+Version 2026.02 was released on 2026-02-20. It reached every data region
+within 2 days, starting with us-east.
+
+NEW
+---
+
+  * You can now duplicate a retention label from Vault > Compliance >
+    Retention.
+  * Workspace search now includes archived items.
+
+IMPROVED
+--------
+
+  * The Business plan limit for file templates increased from 50 to 100.
+
+FIXED
+-----
+
+  * Fixed an issue where error VLT-4908 appeared when the same person saved
+    twice in quick succession.
+  * Fixed a layout problem in the sidebar at narrow window sizes.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

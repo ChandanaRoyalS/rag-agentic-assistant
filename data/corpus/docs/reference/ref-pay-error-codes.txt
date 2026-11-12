@@ -1,0 +1,41 @@
+CALDERWICK HELP CENTER
+Document: ref-pay-error-codes
+Last updated: 2026-07-19
+============================================================================
+
+CALDERWICK PAY ERROR CODES
+==========================
+
+Every error code Calderwick Pay can show, with its meaning.
+
+HOW TO READ A CODE
+------------------
+
+Codes start with PAY. Codes in the 4200 range mean a plan limit was reached,
+4300 a missing permission, 4400 invalid input, 4500 a timeout and 4900 an
+editing conflict.
+
+CODES
+-----
+
+Code      Meaning                             Type
+--------  ----------------------------------  ----------
+PAY-4201  Recurring invoice limit reached     Plan limit
+PAY-4301  Problem saving a recurring invoice  Permission
+PAY-4202  Payment reminder limit reached      Plan limit
+PAY-4402  Problem saving a payment reminder   Validation
+PAY-4203  Tax profile limit reached           Plan limit
+PAY-4503  Problem saving a tax profile        Timeout
+PAY-4204  Currency ledger limit reached       Plan limit
+PAY-4904  Problem saving a currency ledger    Conflict
+PAY-4205  Customer portal limit reached       Plan limit
+PAY-4305  Problem saving a customer portal    Permission
+PAY-4206  Invoice template limit reached      Plan limit
+PAY-4406  Problem saving a invoice template   Validation
+PAY-4207  Dunning rule limit reached          Plan limit
+PAY-4507  Problem saving a dunning rule       Timeout
+PAY-4208  Payment link limit reached          Plan limit
+PAY-4908  Problem saving a payment link       Conflict
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

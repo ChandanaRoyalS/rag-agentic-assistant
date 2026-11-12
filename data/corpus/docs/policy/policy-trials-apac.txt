@@ -1,0 +1,38 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Trial and discount policy (Asia-Pacific region)
+===============================================
+
+This policy applies to customers in the Asia-Pacific region. It took
+effect on 2026-01-01.
+
+1. Free trial
+
+  * Every product can be tried free for 14 days with the features of
+    the Business plan.
+  * No payment card is needed to start a trial.
+  * A trial workspace can have up to 5 members.
+  * A trial can be extended once, by 7 days, on request.
+
+2. Discounts
+
+Who                                      Discount
+---------------------------------------  ----------------------
+Schools and universities                 40%
+Registered nonprofits                    30%
+Companies founded less than 2 years ago  50% for the first year
+
+Discounts apply to list prices in AUD and cannot be combined.
+
+3. Proving eligibility
+
+Organizations in the Asia-Pacific region prove eligibility with a
+registration certificate. We review documents within 10 business
+days.
+
+4. Questions
+
+Questions about this policy can be sent to
+policies@calderwick.example.
+
+[End of document]

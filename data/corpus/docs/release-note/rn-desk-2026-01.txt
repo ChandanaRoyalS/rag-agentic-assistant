@@ -1,0 +1,37 @@
+CALDERWICK HELP CENTER
+Document: rn-desk-2026-01
+Last updated: 2026-01-05
+============================================================================
+
+CALDERWICK DESK RELEASE NOTES: JANUARY 2026
+===========================================
+
+Version 2026.01 of Calderwick Desk was released on 2026-01-05.
+
+RELEASE
+-------
+
+Version 2026.01 was released on 2026-01-05. It reached every data region
+within 5 days, starting with eu-central.
+
+NEW
+---
+
+  * Routing rules can be exported to CSV from Settings > Desk > Routing.
+  * The mobile app shows notifications for mentions.
+
+IMPROVED
+--------
+
+  * The Enterprise plan limit for satisfaction surveys increased from 50 to
+    100.
+
+FIXED
+-----
+
+  * Fixed an issue where error DSK-4507 appeared during the nightly
+    maintenance job.
+  * Fixed an error when pasting text that contained emoji.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

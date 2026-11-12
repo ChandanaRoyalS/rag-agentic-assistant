@@ -1,0 +1,30 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Set the session timeout
+=======================
+
+How to set the session timeout in Calderwick.
+
+1. Before you begin
+
+  * Requires the Business plan or higher.
+  * You need the Admin role.
+
+2. Steps
+
+  1. Open Settings > Security > Sessions.
+  2. Choose an idle timeout.
+  3. Decide whether mobile apps follow the same rule.
+  4. Select Save.
+
+3. Good to know
+
+Available on the Business plan and higher. The idle timeout can be
+set from 15 minutes to 8 hours. The default is 2 hours.
+
+4. Need help?
+
+Write to support@calderwick.example or start a chat from the help
+menu.
+
+[End of document]

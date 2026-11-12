@@ -7,7 +7,7 @@ the passages it used, declines to answer when retrieval is weak, and can act on 
 MCP tools only after a human approves. Every part is built to run two ways: fully offline on
 mock providers, with no accounts or keys, and live against OpenAI, Pinecone and LangSmith.
 
-> **Status: under construction — Step 1 of 14 complete.**
+> **Status: under construction — Step 2 of 14 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -20,6 +20,9 @@ mock providers, with no accounts or keys, and live against OpenAI, Pinecone and 
   and are never printed, logged or written to a settings snapshot.
 - **`rag-assistant doctor`.** Shows which providers are selected and whether each has the key
   it needs, so it is always clear what will run offline and what will call a paid service.
+- **A synthetic knowledge base.** 412 support and policy documents for a fictional company,
+  generated deterministically in Markdown, HTML and plain text, with superseded versions,
+  regional variants, and 609 ground-truth facts for building evaluation sets.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -27,7 +30,7 @@ mock providers, with no accounts or keys, and live against OpenAI, Pinecone and 
 
 | Capability | Step | Status |
 |------------|------|--------|
-| Synthetic corpus of 400+ support and policy documents | 2 | planned |
+| Synthetic corpus of 400+ support and policy documents | 2 | done |
 | Ingestion: clean, normalize, section-aware chunks, embeddings, vector index | 3–4 | planned |
 | RAG answers with inline citations and abstention | 5 | planned |
 | MCP servers for ticketing and knowledge base | 6 | planned |
@@ -50,6 +53,8 @@ cd rag-agentic-assistant
 make setup     # creates .venv and installs the project with dev tools
 make check     # lint + type check + tests, all offline
 make doctor    # which providers are selected, and are they ready?
+
+.venv/bin/rag-assistant corpus generate --check   # corpus matches its generator
 ```
 
 `make doctor` on a fresh clone reports:
@@ -126,8 +131,10 @@ no key. The features that use these providers arrive in later steps.
 ├── src/rag_assistant/       application code
 │   ├── cli.py               `rag-assistant` commands
 │   ├── config.py            typed settings, secrets, layered loading
+│   ├── corpus/              generator for the synthetic knowledge base
 │   └── readiness.py         provider and credential checks behind `doctor`
-├── data/                    documents and generated artifacts (see data/README.md)
+├── data/
+│   └── corpus/              412 synthetic documents, manifest, facts (see data/README.md)
 ├── evals/
 │   ├── datasets/            evaluation inputs, versioned with the code
 │   └── results/             outputs of real evaluation runs

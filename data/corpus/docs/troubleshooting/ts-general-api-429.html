@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>API requests fail with HTTP 429 | Calderwick Help Center</title>
+<style>body{font-family:sans-serif;margin:0}.nav{background:#f4f4f4;padding:8px}.callout{border-left:4px solid #888;padding:8px}</style>
+<script>window.analytics=window.analytics||[];analytics.push(["page","ts-general-api-429"]);</script>
+</head>
+<body>
+<div id="cookie-banner">We use cookies to improve this site. <a href="/cookies">Manage cookies</a></div>
+<nav class="nav"><a href="/">Help Center</a> &rsaquo; <a href="/account">Account</a> &rsaquo; Troubleshooting</nav>
+<main>
+<article>
+<h1>API requests fail with HTTP 429</h1>
+<p class="meta">Last updated: 2026-06-28</p>
+<p>An integration stops working and its log shows Too Many Requests.</p>
+<h2>Symptoms</h2>
+<p>An integration stops working and its log shows Too Many Requests.</p>
+<h2>Cause</h2>
+<p>The workspace sent more API requests than its plan allows. Limits reset every 60&nbsp;seconds.</p>
+<h2>Resolution</h2>
+<ol>
+  <li>Wait the number of seconds given in the Retry-After header.</li>
+  <li>Spread requests out or batch them.</li>
+  <li>Check the rate limit for your plan in the API reference.</li>
+</ol>
+<h2>If the problem continues</h2>
+<p>Contact support at support@calderwick.example with your workspace URL and a description of what you tried.</p>
+</article>
+</main>
+<aside class="sidebar">
+  <h4>Popular articles</h4>
+  <ul>
+    <li><a href="/popular/0">Reset your password</a></li>
+    <li><a href="/popular/1">Contact support</a></li>
+    <li><a href="/popular/2">Billing basics</a></li>
+    <li><a href="/popular/3">Service status</a></li>
+  </ul>
+</aside>
+<footer>
+  <p>&copy; 2026 Calderwick, Inc. All rights reserved.</p>
+  <p><a href="/privacy">Privacy</a> | <a href="/terms">Terms</a> | <a href="/status">Status</a></p>
+</footer>
+</body>
+</html>

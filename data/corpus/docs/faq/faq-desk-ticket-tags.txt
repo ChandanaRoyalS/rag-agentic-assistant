@@ -1,0 +1,48 @@
+CALDERWICK HELP CENTER
+Document: faq-desk-ticket-tags
+Last updated: 2026-09-27
+============================================================================
+
+TICKET TAGS IN CALDERWICK DESK: FREQUENTLY ASKED QUESTIONS
+==========================================================
+
+Short answers to common questions about ticket tags in Calderwick Desk.
+
+WHICH PLANS INCLUDE TICKET TAGS?
+--------------------------------
+
+Ticket tags are included in the Starter plan and higher.
+
+HOW MANY TICKET TAGS CAN WE HAVE?
+---------------------------------
+
+The limit depends on your plan: 50 on Starter, 250 on Team, 1,000 on
+Business, 5,000 on Enterprise.
+
+WHO CAN CREATE OR CHANGE TICKET TAGS?
+-------------------------------------
+
+Anyone with the Agent role or higher. Owners can change roles under Settings
+> Members > Roles.
+
+WHAT HAPPENS WHEN WE REACH THE LIMIT?
+-------------------------------------
+
+Calderwick Desk shows error DSK-4206 and does not save the new ticket tag.
+Existing ticket tags keep working. Delete one you no longer need or upgrade
+your plan.
+
+WHAT DOES ERROR DSK-4406 MEAN?
+------------------------------
+
+It means a required field of the ticket tag is missing or too long. The
+troubleshooting article for DSK-4406 lists the steps to fix it.
+
+WHAT HAPPENS TO OUR TICKET TAGS IF WE DOWNGRADE?
+------------------------------------------------
+
+Nothing is deleted. Ticket tags over the new plan limit are kept read-only
+for 30 days so you can decide which to keep.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

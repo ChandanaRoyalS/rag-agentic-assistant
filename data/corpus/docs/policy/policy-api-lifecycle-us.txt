@@ -1,0 +1,39 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+API versioning and deprecation policy (United States)
+=====================================================
+
+This policy applies to customers in the United States. It took
+effect on 2025-10-01.
+
+1. Versions
+
+The current API version is v2. Version v1 was retired on 2026-06-30
+and now answers HTTP 410.
+
+2. Deprecation notice
+
+We give at least 12 months notice before retiring an API version or
+removing an endpoint. Notices are emailed to Admins and published in
+the changelog.
+
+3. Regional endpoint
+
+Integrations for workspaces in the United States should call
+https://us-east.api.calderwick.example, which keeps requests inside
+the region.
+
+4. What counts as a breaking change
+
+  * Removing or renaming a field.
+  * Changing the type of a field.
+  * Making an optional parameter required.
+
+NOTE: Adding new fields or endpoints is not a breaking change.
+
+5. Questions
+
+Questions about this policy can be sent to
+policies@calderwick.example.
+
+[End of document]

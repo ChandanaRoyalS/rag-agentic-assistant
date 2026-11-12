@@ -1,0 +1,38 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Edit, pause or delete a segment in Calderwick Insights
+======================================================
+
+This article explains how to change, pause and remove segments in
+Calderwick Insights, and what happens to a segment after it is
+deleted.
+
+1. Edit a segment
+
+  1. Open Insights > Segments.
+  2. Select the segment you want to change.
+  3. Update Segment name, Filters or Visibility.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the segment
+is not changed.
+
+2. Pause a segment
+
+Open the segment and turn off Active. A paused segment keeps its
+settings and still counts toward your plan limit.
+
+3. Delete a segment
+
+  1. Open Insights > Segments.
+  2. Select the menu next to the segment and choose Delete.
+  3. Confirm the deletion.
+
+A deleted segment stops counting toward your limit immediately. It
+can be restored from Insights > Segments > Deleted for 14 days,
+after which it is removed permanently.
+
+NOTE: Only the Member role or higher can delete segments. Every
+      change is recorded in the audit log.
+
+[End of document]

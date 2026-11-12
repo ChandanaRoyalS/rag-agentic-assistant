@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calderwick Flow API rate limits | Calderwick Help Center</title>
+<style>body{font-family:sans-serif;margin:0}.nav{background:#f4f4f4;padding:8px}.callout{border-left:4px solid #888;padding:8px}</style>
+<script>window.analytics=window.analytics||[];analytics.push(["page","ref-flow-api"]);</script>
+</head>
+<body>
+<div id="cookie-banner">We use cookies to improve this site. <a href="/cookies">Manage cookies</a></div>
+<nav class="nav"><a href="/">Help Center</a> &rsaquo; <a href="/flow">Flow</a> &rsaquo; Reference</nav>
+<main>
+<article>
+<h1>Calderwick Flow API rate limits</h1>
+<p class="meta">Last updated: 2026-10-26</p>
+<p>Request limits, pagination and authentication for the Calderwick Flow API.</p>
+<h2>Base URL</h2>
+<p>All requests go to https://api.calderwick.example/flow/v2.</p>
+<h2>Rate limits</h2>
+<table>
+  <thead><tr><th>Plan</th><th>Requests per minute</th><th>Burst in 10 seconds</th></tr></thead>
+  <tbody>
+  <tr><td>Starter</td><td>30</td><td>7</td></tr>
+  <tr><td>Team</td><td>150</td><td>37</td></tr>
+  <tr><td>Business</td><td>600</td><td>150</td></tr>
+  <tr><td>Enterprise</td><td>3,000</td><td>750</td></tr>
+  </tbody>
+</table>
+<p>Limits apply per workspace. When a limit is exceeded the API answers HTTP 429 with a Retry-After header. Limits reset every 60 seconds.</p>
+<h2>Pagination</h2>
+<p>List endpoints return 25 items by default and at most 100 items per page.</p>
+<h2>Authentication</h2>
+<p>Send an API key as a bearer token. Access tokens issued through OAuth expire after 60 minutes; refresh tokens expire after 30 days.</p>
+</article>
+</main>
+<aside class="sidebar">
+  <h4>Popular articles</h4>
+  <ul>
+    <li><a href="/popular/0">Reset your password</a></li>
+    <li><a href="/popular/1">Contact support</a></li>
+    <li><a href="/popular/2">Billing basics</a></li>
+    <li><a href="/popular/3">Service status</a></li>
+  </ul>
+</aside>
+<footer>
+  <p>&copy; 2026 Calderwick, Inc. All rights reserved.</p>
+  <p><a href="/privacy">Privacy</a> | <a href="/terms">Terms</a> | <a href="/status">Status</a></p>
+</footer>
+</body>
+</html>

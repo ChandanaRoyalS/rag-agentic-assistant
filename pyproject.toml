@@ -55,6 +55,8 @@ addopts = "-ra --strict-markers --strict-config"
 line-length = 100
 target-version = "py311"
 src = ["src", "tests"]
+# The corpus is generated output and must stay byte-identical to the generator.
+extend-exclude = ["data"]
 
 [tool.ruff.lint]
 select = [
@@ -68,6 +70,10 @@ select = [
     "PTH",     # pathlib over os.path
     "RUF",     # ruff-specific
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Corpus content is prose in string literals; wrapping it would only hurt readability.
+"src/rag_assistant/corpus/*" = ["E501"]
 
 [tool.mypy]
 files = ["src"]

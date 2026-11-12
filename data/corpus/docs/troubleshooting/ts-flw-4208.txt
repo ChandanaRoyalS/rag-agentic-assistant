@@ -1,0 +1,44 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+FLW-4208: Recipe folder limit reached
+=====================================
+
+Calderwick Flow shows error FLW-4208 when you try to create a new
+recipe folder.
+
+1. Symptoms
+
+Saving a new recipe folder fails with the message FLW-4208: Recipe
+folder limit reached.
+
+2. Cause
+
+The workspace already has the maximum number of recipe folders
+allowed by its plan.
+
+Plan        Maximum recipe folders
+----------  ----------------------
+Starter     3
+Team        15
+Business    60
+Enterprise  300
+
+3. Resolution
+
+  * Delete recipe folders you no longer use. A deleted recipe folder
+    stops counting toward the limit immediately.
+  * Upgrade the workspace plan under Settings > Billing > Plan. The
+    higher limit applies as soon as the upgrade is confirmed.
+  * On the Enterprise plan, ask your account manager for a higher
+    limit. Requests are reviewed within 3 business days.
+
+NOTE: Existing recipe folders keep working while you are at the
+      limit.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example and include the error
+code FLW-4208, your workspace URL and the time the error appeared.
+Reports for this error are handled as severity 3.
+
+[End of document]

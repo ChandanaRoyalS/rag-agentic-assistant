@@ -1,0 +1,39 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Upload rules in Calderwick Vault: frequently asked questions
+============================================================
+
+Short answers to common questions about upload rules in Calderwick
+Vault.
+
+1. Which plans include upload rules?
+
+Upload rules are included in the Team plan and higher.
+
+2. How many upload rules can we have?
+
+The limit depends on your plan: 10 on Team, 40 on Business, 200 on
+Enterprise.
+
+3. Who can create or change upload rules?
+
+Anyone with the Admin role or higher. Owners can change roles under
+Settings > Members > Roles.
+
+4. What happens when we reach the limit?
+
+Calderwick Vault shows error VLT-4207 and does not save the new
+upload rule. Existing upload rules keep working. Delete one you no
+longer need or upgrade your plan.
+
+5. What does error VLT-4507 mean?
+
+It means the upload rule took too long to process. The
+troubleshooting article for VLT-4507 lists the steps to fix it.
+
+6. What happens to our upload rules if we downgrade?
+
+Nothing is deleted. Upload rules over the new plan limit are kept
+read-only for 30 days so you can decide which to keep.
+
+[End of document]

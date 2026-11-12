@@ -1,0 +1,35 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Pay API rate limits
+==============================
+
+Request limits, pagination and authentication for the Calderwick Pay
+API.
+
+1. Base URL
+
+All requests go to https://api.calderwick.example/pay/v2.
+
+2. Rate limits
+
+Plan        Requests per minute  Burst in 10 seconds
+----------  -------------------  -------------------
+Starter     20                   5
+Team        100                  25
+Business    400                  100
+Enterprise  2,000                500
+
+Limits apply per workspace. When a limit is exceeded the API answers
+HTTP 429 with a Retry-After header. Limits reset every 60 seconds.
+
+3. Pagination
+
+List endpoints return 25 items by default and at most 100 items per
+page.
+
+4. Authentication
+
+Send an API key as a bearer token. Access tokens issued through
+OAuth expire after 60 minutes; refresh tokens expire after 30 days.
+
+[End of document]

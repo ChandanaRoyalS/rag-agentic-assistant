@@ -1,0 +1,36 @@
+CALDERWICK HELP CENTER
+Document: rn-pay-2026-09
+Last updated: 2026-09-26
+============================================================================
+
+CALDERWICK PAY RELEASE NOTES: SEPTEMBER 2026
+============================================
+
+Version 2026.09 of Calderwick Pay was released on 2026-09-26.
+
+RELEASE
+-------
+
+Version 2026.09 was released on 2026-09-26. It reached every data region
+within 3 days, starting with us-east.
+
+NEW
+---
+
+  * You can now duplicate a payment reminder from Pay > Reminders.
+  * The mobile app shows notifications for mentions.
+
+IMPROVED
+--------
+
+  * The Business plan limit for customer portals increased from 10 to 20.
+
+FIXED
+-----
+
+  * Fixed an issue where error PAY-4507 appeared during the nightly
+    maintenance job.
+  * Fixed an error when pasting text that contained emoji.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

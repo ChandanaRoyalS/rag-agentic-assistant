@@ -1,0 +1,47 @@
+CALDERWICK HELP CENTER
+Document: policy-sla-us
+Last updated: 2026-03-01
+============================================================================
+
+SERVICE LEVEL AGREEMENT (UNITED STATES)
+=======================================
+
+This policy applies to customers in the United States. It took effect on
+2026-03-01. It replaces the version that took effect on 2025-03-01.
+
+UPTIME COMMITMENT
+-----------------
+
+Plan        Monthly uptime commitment
+----------  -------------------------
+Starter     99.5%
+Team        99.5%
+Business    99.9%
+Enterprise  99.95%
+
+SERVICE CREDITS
+---------------
+
+Monthly uptime                           Credit
+---------------------------------------  ------
+Below the commitment but at least 99.0%  10%
+At least 95.0% but below 99.0%           25%
+Below 95.0%                              50%
+
+Request a credit within 30 days of the end of the month in which the
+downtime happened. Credits are applied to the next invoice.
+
+PLANNED MAINTENANCE
+-------------------
+
+Planned maintenance for the us-east data region takes place on Sundays,
+02:00 to 04:00 Eastern Time and is announced at least 5 days ahead. Planned
+maintenance does not count as downtime.
+
+QUESTIONS
+---------
+
+Questions about this policy can be sent to policies@calderwick.example.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

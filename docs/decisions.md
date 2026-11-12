@@ -53,6 +53,22 @@ installed and falls back to `venv` + `pip` otherwise, so uv is recommended but n
 Dev tools are pinned to a narrow version range because formatter and type-checker output
 changes between minor versions, and `make check` should give everyone the same verdict.
 
-## 8. MIT license
+## 8. The sample corpus is generated from a small model of a fictional company
+
+A table of products, features, plans and regions drives 412 documents. The same number (a plan
+limit, a refund window) therefore appears consistently in a how-to article, an FAQ, a reference
+table and an error page, as it would in a real help center, and every fact is known exactly.
+
+*Why:* evaluation needs ground truth. Because the generator knows what each document states, it
+also writes a facts file that later steps turn into question sets. The corpus is committed so
+it can be browsed, and a test fails if it ever differs from what the generator produces.
+
+*Passed over:* writing documents with an LLM (not reproducible, and facts would have to be
+extracted afterwards), and using a public dataset (licensing, and real names inside).
+
+Choices such as file format are made by hashing the document ID, not by `random`, so output
+cannot change between Python versions.
+
+## 9. MIT license
 
 A permissive license, the common choice for a portfolio project.

@@ -1,0 +1,48 @@
+CALDERWICK HELP CENTER
+Document: ts-flw-4301
+Last updated: 2026-07-27
+============================================================================
+
+FLW-4301: YOU DO NOT HAVE PERMISSION TO MANAGE RECIPES
+======================================================
+
+Calderwick Flow shows error FLW-4301 when you create, edit or delete a
+recipe.
+
+SYMPTOMS
+--------
+
+The change to the recipe is not saved and Calderwick Flow shows the message
+FLW-4301: You do not have permission to manage recipes.
+
+CAUSE
+-----
+
+Your account does not have the Admin role, which is required to manage
+recipes. The error can also appear shortly after a role change, because role
+changes take up to 5 minutes to apply.
+
+RESOLUTION
+----------
+
+  1. Ask a workspace Owner to open Settings > Members > Roles.
+  2. Have them assign you the Admin role.
+  3. Wait up to 5 minutes, then sign out and sign in again.
+  4. Try the change again.
+
+IF THE PROBLEM CONTINUES
+------------------------
+
+Contact support at support@calderwick.example and include the error code
+FLW-4301, your workspace URL and the time the error appeared. Reports for
+this error are handled as severity 3.
+
+APPLIES TO
+----------
+
+  * Product: Calderwick Flow
+  * Plans: the Starter plan and higher
+  * Setting: Flow > Recipes
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

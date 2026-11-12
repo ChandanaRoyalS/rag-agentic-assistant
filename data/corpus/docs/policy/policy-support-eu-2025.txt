@@ -1,0 +1,52 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Support policy (European Union), 2025 version
+=============================================
+
+This policy applied to customers in the European Union from
+2025-03-01 until 2026-05-01.
+
+1. Archived version
+
+NOTE: This version was replaced on 2026-05-01 and is kept for
+      reference only. It no longer applies.
+
+2. Support hours
+
+Support for customers in the European Union is available Monday to
+Friday, 08:00 to 18:00 Central European Time. Enterprise customers
+can reach an on-call engineer at any time for severity 1 issues.
+
+3. Channels
+
+Plan        Channels
+----------  --------------------------------------
+Starter     Email
+Team        Email and chat
+Business    Email, chat and phone
+Enterprise  Email, chat, phone and a named contact
+
+The phone number for the European Union is +1 (555) 010-0155.
+
+4. Severity levels
+
+  * Severity 1: a product is unavailable or data is at risk.
+  * Severity 2: an important feature does not work and there is no
+    workaround.
+  * Severity 3: a question, or a problem with a workaround.
+
+5. First response targets
+
+Plan        Severity 1        Severity 2        Severity 3
+----------  ----------------  ----------------  ---------------
+Starter     2 business days   2 business days   2 business days
+Team        8 business hours  1 business day    2 business days
+Business    4 hours           8 business hours  1 business day
+Enterprise  30 minutes        4 hours           1 business day
+
+6. Questions
+
+Questions about this policy can be sent to
+policies@calderwick.example.
+
+[End of document]

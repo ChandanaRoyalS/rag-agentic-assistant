@@ -1,0 +1,46 @@
+CALDERWICK HELP CENTER
+Document: ts-dsk-4402
+Last updated: 2026-02-19
+============================================================================
+
+DSK-4402: THE ROUTING RULE COULD NOT BE SAVED
+=============================================
+
+Calderwick Desk shows error DSK-4402 when you create, edit or delete a
+routing rule.
+
+SYMPTOMS
+--------
+
+The change to the routing rule is not saved and Calderwick Desk shows the
+message DSK-4402: The routing rule could not be saved.
+
+CAUSE
+-----
+
+The Rule name is empty or longer than 200 characters, or Conditions contains
+a value that is not allowed.
+
+RESOLUTION
+----------
+
+  1. Shorten the Rule name to 200 characters or fewer.
+  2. Check that Conditions is filled in and uses a value from the list.
+  3. Select Save again.
+
+IF THE PROBLEM CONTINUES
+------------------------
+
+Contact support at support@calderwick.example and include the error code
+DSK-4402, your workspace URL and the time the error appeared. Reports for
+this error are handled as severity 3.
+
+APPLIES TO
+----------
+
+  * Product: Calderwick Desk
+  * Plans: the Team plan and higher
+  * Setting: Settings > Desk > Routing
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,27 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Pricing (Asia-Pacific region)
+=============================
+
+List prices in AUD for customers in the Asia-Pacific region.
+
+1. Plans
+
+Plan        Per seat per month  Per seat per year
+----------  ------------------  -----------------
+Starter     A$14                A$143
+Team        A$29                A$296
+Business    A$59                A$602
+Enterprise  A$119               A$1214
+
+Prices are in AUD and exclude GST. Annual billing costs 15% less
+than twelve monthly payments. Each plan includes every product:
+Desk, Flow, Vault, Pay, Insights.
+
+2. Add-ons
+
+  * Extra storage: A$7 per 100 GB per month.
+  * Extra signature requests: A$29 per pack of 50.
+  * Guests: free up to 5 per paid seat.
+
+[End of document]

@@ -1,0 +1,39 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Export jobs in Calderwick Insights: frequently asked questions
+==============================================================
+
+Short answers to common questions about export jobs in Calderwick
+Insights.
+
+1. Which plans include export jobs?
+
+Export jobs are included in the Starter plan and higher.
+
+2. How many export jobs can we have?
+
+The limit depends on your plan: 5 on Starter, 25 on Team, 100 on
+Business, 500 on Enterprise.
+
+3. Who can create or change export jobs?
+
+Anyone with the Member role or higher. Owners can change roles under
+Settings > Members > Roles.
+
+4. What happens when we reach the limit?
+
+Calderwick Insights shows error INS-4206 and does not save the new
+export job. Existing export jobs keep working. Delete one you no
+longer need or upgrade your plan.
+
+5. What does error INS-4406 mean?
+
+It means a required field of the export job is missing or too long.
+The troubleshooting article for INS-4406 lists the steps to fix it.
+
+6. What happens to our export jobs if we downgrade?
+
+Nothing is deleted. Export jobs over the new plan limit are kept
+read-only for 30 days so you can decide which to keep.
+
+[End of document]

@@ -1,0 +1,30 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Flow release notes: June 2026
+========================================
+
+Version 2026.06 of Calderwick Flow was released on 2026-06-08.
+
+1. Release
+
+Version 2026.06 was released on 2026-06-08. It reached every data
+region within 3 days, starting with eu-central.
+
+2. New
+
+  * Branches can be exported to CSV from Flow > Recipes > Branching.
+  * Keyboard shortcuts are listed under Help > Shortcuts.
+
+3. Improved
+
+  * The Business plan limit for scheduled runs increased from 40 to
+    80.
+
+4. Fixed
+
+  * Fixed an issue where error FLW-4904 appeared when the same
+    person saved twice in quick succession.
+  * Fixed a delay of several minutes before new members appeared in
+    lists.
+
+[End of document]

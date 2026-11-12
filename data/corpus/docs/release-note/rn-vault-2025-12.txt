@@ -1,0 +1,30 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Vault release notes: December 2025
+=============================================
+
+Version 2025.12 of Calderwick Vault was released on 2025-12-19.
+
+1. Release
+
+Version 2025.12 was released on 2025-12-19. It reached every data
+region within 4 days, starting with uk-south.
+
+2. New
+
+  * The list of shared folders can be filtered by owner and by
+    last-changed date.
+  * The mobile app shows notifications for mentions.
+
+3. Improved
+
+  * The Enterprise plan limit for legal holds increased from 50 to
+    100.
+
+4. Fixed
+
+  * Fixed an issue where error VLT-4406 appeared when the Template
+    name contained accented characters.
+  * Fixed an error when pasting text that contained emoji.
+
+[End of document]

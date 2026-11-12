@@ -1,0 +1,49 @@
+CALDERWICK HELP CENTER
+Document: ts-pay-4301
+Last updated: 2026-06-14
+============================================================================
+
+PAY-4301: YOU DO NOT HAVE PERMISSION TO MANAGE RECURRING INVOICES
+=================================================================
+
+Calderwick Pay shows error PAY-4301 when you create, edit or delete a
+recurring invoice.
+
+SYMPTOMS
+--------
+
+The change to the recurring invoice is not saved and Calderwick Pay shows
+the message PAY-4301: You do not have permission to manage recurring
+invoices.
+
+CAUSE
+-----
+
+Your account does not have the Billing admin role, which is required to
+manage recurring invoices. The error can also appear shortly after a role
+change, because role changes take up to 5 minutes to apply.
+
+RESOLUTION
+----------
+
+  1. Ask a workspace Owner to open Settings > Members > Roles.
+  2. Have them assign you the Billing admin role.
+  3. Wait up to 5 minutes, then sign out and sign in again.
+  4. Try the change again.
+
+IF THE PROBLEM CONTINUES
+------------------------
+
+Contact support at support@calderwick.example and include the error code
+PAY-4301, your workspace URL and the time the error appeared. Reports for
+this error are handled as severity 3.
+
+APPLIES TO
+----------
+
+  * Product: Calderwick Pay
+  * Plans: the Starter plan and higher
+  * Setting: Pay > Recurring
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,35 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Desk API rate limits
+===============================
+
+Request limits, pagination and authentication for the Calderwick
+Desk API.
+
+1. Base URL
+
+All requests go to https://api.calderwick.example/desk/v2.
+
+2. Rate limits
+
+Plan        Requests per minute  Burst in 10 seconds
+----------  -------------------  -------------------
+Starter     60                   15
+Team        300                  75
+Business    1,200                300
+Enterprise  6,000                1,500
+
+Limits apply per workspace. When a limit is exceeded the API answers
+HTTP 429 with a Retry-After header. Limits reset every 60 seconds.
+
+3. Pagination
+
+List endpoints return 25 items by default and at most 100 items per
+page.
+
+4. Authentication
+
+Send an API key as a bearer token. Access tokens issued through
+OAuth expire after 60 minutes; refresh tokens expire after 30 days.
+
+[End of document]

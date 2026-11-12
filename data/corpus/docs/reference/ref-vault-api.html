@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calderwick Vault API rate limits | Calderwick Help Center</title>
+<style>body{font-family:sans-serif;margin:0}.nav{background:#f4f4f4;padding:8px}.callout{border-left:4px solid #888;padding:8px}</style>
+<script>window.analytics=window.analytics||[];analytics.push(["page","ref-vault-api"]);</script>
+</head>
+<body>
+<div id="cookie-banner">We use cookies to improve this site. <a href="/cookies">Manage cookies</a></div>
+<nav class="nav"><a href="/">Help Center</a> &rsaquo; <a href="/vault">Vault</a> &rsaquo; Reference</nav>
+<div id="content" class="article-body">
+<h1>Calderwick Vault API rate limits</h1>
+<p class="meta">Last updated: 2026-07-05</p>
+<p>Request limits, pagination and authentication for the Calderwick Vault API.</p>
+<h2 id="section-1" class="article-heading">Base URL</h2>
+<p>All requests go to https://api.calderwick.example/vault/v2.</p>
+<h2 id="section-2" class="article-heading">Rate limits</h2>
+<table>
+  <thead><tr><th>Plan</th><th>Requests per minute</th><th>Burst in 10&nbsp;seconds</th></tr></thead>
+  <tbody>
+  <tr><td>Starter</td><td>40</td><td>10</td></tr>
+  <tr><td>Team</td><td>200</td><td>50</td></tr>
+  <tr><td>Business</td><td>800</td><td>200</td></tr>
+  <tr><td>Enterprise</td><td>4,000</td><td>1,000</td></tr>
+  </tbody>
+</table>
+<p>Limits apply per workspace. When a limit is exceeded the API answers HTTP 429 with a Retry-After header. Limits reset every 60&nbsp;seconds.</p>
+<h2 id="section-3" class="article-heading">Pagination</h2>
+<p>List endpoints return 25 items by default and at most 100 items per page.</p>
+<h2 id="section-4" class="article-heading">Authentication</h2>
+<p>Send an API key as a bearer token. Access tokens issued through OAuth expire after 60&nbsp;minutes; refresh tokens expire after 30&nbsp;days.</p>
+<div class="feedback">Was this article helpful? <button>Yes</button> <button>No</button></div>
+</div>
+<aside class="sidebar">
+  <h4>Popular articles</h4>
+  <ul>
+    <li><a href="/popular/0">Reset your password</a></li>
+    <li><a href="/popular/1">Contact support</a></li>
+    <li><a href="/popular/2">Billing basics</a></li>
+    <li><a href="/popular/3">Service status</a></li>
+  </ul>
+</aside>
+<footer>
+  <p>&copy; 2026 Calderwick, Inc. All rights reserved.</p>
+  <p><a href="/privacy">Privacy</a> | <a href="/terms">Terms</a> | <a href="/status">Status</a></p>
+</footer>
+</body>
+</html>

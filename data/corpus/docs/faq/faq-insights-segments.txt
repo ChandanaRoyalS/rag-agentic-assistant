@@ -1,0 +1,39 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Segments in Calderwick Insights: frequently asked questions
+===========================================================
+
+Short answers to common questions about segments in Calderwick
+Insights.
+
+1. Which plans include segments?
+
+Segments are included in the Starter plan and higher.
+
+2. How many segments can we have?
+
+The limit depends on your plan: 10 on Starter, 50 on Team, 200 on
+Business, 1,000 on Enterprise.
+
+3. Who can create or change segments?
+
+Anyone with the Member role or higher. Owners can change roles under
+Settings > Members > Roles.
+
+4. What happens when we reach the limit?
+
+Calderwick Insights shows error INS-4208 and does not save the new
+segment. Existing segments keep working. Delete one you no longer
+need or upgrade your plan.
+
+5. What does error INS-4908 mean?
+
+It means someone else saved the segment while you were editing it.
+The troubleshooting article for INS-4908 lists the steps to fix it.
+
+6. What happens to our segments if we downgrade?
+
+Nothing is deleted. Segments over the new plan limit are kept
+read-only for 30 days so you can decide which to keep.
+
+[End of document]

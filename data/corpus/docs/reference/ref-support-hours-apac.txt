@@ -1,0 +1,32 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Support hours and contact details (Asia-Pacific region)
+=======================================================
+
+When and how customers in the Asia-Pacific region can reach
+Calderwick support.
+
+1. Hours
+
+Support for the Asia-Pacific region is open Monday to Friday, 09:00
+to 18:00 Australian Eastern Time. Support is closed on public
+holidays observed in the region. Severity 1 cover for Enterprise
+customers continues at all times.
+
+2. Contact
+
+  * Email: support@calderwick.example
+  * Chat: the help menu inside any product (Team plan and higher)
+  * Phone: +1 (555) 010-0178 (Business plan and higher)
+  * Service status: https://help.calderwick.example/status
+
+3. First response targets
+
+Plan        Severity 1        Severity 2        Severity 3
+----------  ----------------  ----------------  ---------------
+Starter     2 business days   2 business days   2 business days
+Team        8 business hours  1 business day    2 business days
+Business    2 hours           8 business hours  1 business day
+Enterprise  30 minutes        4 hours           1 business day
+
+[End of document]

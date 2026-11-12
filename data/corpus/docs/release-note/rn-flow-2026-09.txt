@@ -1,0 +1,36 @@
+CALDERWICK HELP CENTER
+Document: rn-flow-2026-09
+Last updated: 2026-09-18
+============================================================================
+
+CALDERWICK FLOW RELEASE NOTES: SEPTEMBER 2026
+=============================================
+
+Version 2026.09 of Calderwick Flow was released on 2026-09-18.
+
+RELEASE
+-------
+
+Version 2026.09 was released on 2026-09-18. It reached every data region
+within 2 days, starting with ap-southeast.
+
+NEW
+---
+
+  * Each scheduled run now shows who changed it last and when.
+  * Keyboard shortcuts are listed under Help > Shortcuts.
+
+IMPROVED
+--------
+
+  * The Business plan limit for approval steps increased from 10 to 20.
+
+FIXED
+-----
+
+  * Fixed an issue where error FLW-4507 appeared during the nightly
+    maintenance job.
+  * Fixed pagination skipping an item when the list changed while open.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

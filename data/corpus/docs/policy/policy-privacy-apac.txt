@@ -1,0 +1,48 @@
+CALDERWICK HELP CENTER
+Document: policy-privacy-apac
+Last updated: 2026-02-01
+============================================================================
+
+PRIVACY AND DATA LOCATION POLICY (ASIA-PACIFIC REGION)
+======================================================
+
+This policy applies to customers in the Asia-Pacific region. It took effect
+on 2026-02-01.
+
+WHERE DATA IS STORED
+--------------------
+
+Workspaces created in the Asia-Pacific region are stored in the ap-southeast
+data region by default. Enterprise customers can choose a different region
+when the workspace is created.
+
+SUBPROCESSORS
+-------------
+
+The current list of subprocessors is published at
+https://help.calderwick.example/subprocessors. We give 30 days notice before
+adding a new one.
+
+YOUR RIGHTS
+-----------
+
+  * See the personal data we hold about you.
+  * Correct data that is wrong.
+  * Receive a copy of your data in a common file format.
+  * Ask for your data to be deleted.
+
+Send requests to privacy@calderwick.example. We answer within 40 days.
+
+COOKIES
+-------
+
+The help center uses essential cookies and one optional analytics cookie
+that expires after 13 months.
+
+QUESTIONS
+---------
+
+Questions about this policy can be sent to policies@calderwick.example.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,37 @@
+CALDERWICK HELP CENTER
+Document: howto-account-payment-method
+Last updated: 2026-01-04
+============================================================================
+
+UPDATE YOUR PAYMENT METHOD
+==========================
+
+How to update your payment method in Calderwick.
+
+BEFORE YOU BEGIN
+----------------
+
+  * Available on every plan.
+  * You need the Billing admin role.
+
+STEPS
+-----
+
+  1. Open Settings > Billing > Payment method.
+  2. Select Replace card.
+  3. Enter the new card details.
+  4. Select Save. The new card is used for the next charge.
+
+GOOD TO KNOW
+------------
+
+A failed payment is retried 3 times over 10 days before the workspace is
+restricted.
+
+NEED HELP?
+----------
+
+Write to support@calderwick.example or start a chat from the help menu.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,28 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Pay release notes: April 2026
+========================================
+
+Version 2026.04 of Calderwick Pay was released on 2026-04-26.
+
+1. Release
+
+Version 2026.04 was released on 2026-04-26. It reached every data
+region within 3 days, starting with ap-southeast.
+
+2. New
+
+  * Each customer portal now shows who changed it last and when.
+  * Keyboard shortcuts are listed under Help > Shortcuts.
+
+3. Improved
+
+  * The Team plan limit for payment links increased from 25 to 50.
+
+4. Fixed
+
+  * Fixed an issue where error PAY-4402 appeared when the Reminder
+    name contained accented characters.
+  * Fixed a layout problem in the sidebar at narrow window sizes.
+
+[End of document]

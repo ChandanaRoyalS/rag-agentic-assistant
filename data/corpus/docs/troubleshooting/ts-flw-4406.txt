@@ -1,0 +1,38 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+FLW-4406: The environment variable could not be saved
+=====================================================
+
+Calderwick Flow shows error FLW-4406 when you create, edit or delete
+a environment variable.
+
+1. Symptoms
+
+The change to the environment variable is not saved and Calderwick
+Flow shows the message FLW-4406: The environment variable could not
+be saved.
+
+2. Cause
+
+The Name is empty or longer than 120 characters, or Value contains a
+value that is not allowed.
+
+3. Resolution
+
+  1. Shorten the Name to 120 characters or fewer.
+  2. Check that Value is filled in and uses a value from the list.
+  3. Select Save again.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example and include the error
+code FLW-4406, your workspace URL and the time the error appeared.
+Reports for this error are handled as severity 3.
+
+5. Applies to
+
+  * Product: Calderwick Flow
+  * Plans: the Starter plan and higher
+  * Setting: Flow > Variables
+
+[End of document]

@@ -1,0 +1,38 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Edit, pause or delete a retention label in Calderwick Vault
+===========================================================
+
+This article explains how to change, pause and remove retention
+labels in Calderwick Vault, and what happens to a retention label
+after it is deleted.
+
+1. Edit a retention label
+
+  1. Open Vault > Compliance > Retention.
+  2. Select the retention label you want to change.
+  3. Update Label name, Retention period or Action at end.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the
+retention label is not changed.
+
+2. Pause a retention label
+
+Open the retention label and turn off Active. A paused retention
+label keeps its settings and still counts toward your plan limit.
+
+3. Delete a retention label
+
+  1. Open Vault > Compliance > Retention.
+  2. Select the menu next to the retention label and choose Delete.
+  3. Confirm the deletion.
+
+A deleted retention label stops counting toward your limit
+immediately. It can be restored from Vault > Compliance > Retention
+> Deleted for 14 days, after which it is removed permanently.
+
+NOTE: Only the Admin role or higher can delete retention labels.
+      Every change is recorded in the audit log.
+
+[End of document]

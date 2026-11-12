@@ -1,0 +1,41 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Service level agreement (European Union)
+========================================
+
+This policy applies to customers in the European Union. It took
+effect on 2026-03-01. It replaces the version that took effect on
+2025-03-01.
+
+1. Uptime commitment
+
+Plan        Monthly uptime commitment
+----------  -------------------------
+Starter     99.5%
+Team        99.5%
+Business    99.9%
+Enterprise  99.95%
+
+2. Service credits
+
+Monthly uptime                           Credit
+---------------------------------------  ------
+Below the commitment but at least 99.0%  10%
+At least 95.0% but below 99.0%           25%
+Below 95.0%                              50%
+
+Request a credit within 30 days of the end of the month in which the
+downtime happened. Credits are applied to the next invoice.
+
+3. Planned maintenance
+
+Planned maintenance for the eu-central data region takes place on
+Sundays, 03:00 to 05:00 Central European Time and is announced at
+least 5 days ahead. Planned maintenance does not count as downtime.
+
+4. Questions
+
+Questions about this policy can be sent to
+policies@calderwick.example.
+
+[End of document]

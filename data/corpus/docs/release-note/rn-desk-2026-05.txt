@@ -1,0 +1,29 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Desk release notes: May 2026
+=======================================
+
+Version 2026.05 of Calderwick Desk was released on 2026-05-03.
+
+1. Release
+
+Version 2026.05 was released on 2026-05-03. It reached every data
+region within 5 days, starting with us-east.
+
+2. New
+
+  * You can now duplicate a ticket tag from Settings > Desk > Tags.
+  * Keyboard shortcuts are listed under Help > Shortcuts.
+
+3. Improved
+
+  * The Team plan limit for canned replies increased from 50 to 100.
+
+4. Fixed
+
+  * Fixed an issue where error DSK-4503 appeared during the nightly
+    maintenance job.
+  * Fixed a delay of several minutes before new members appeared in
+    lists.
+
+[End of document]

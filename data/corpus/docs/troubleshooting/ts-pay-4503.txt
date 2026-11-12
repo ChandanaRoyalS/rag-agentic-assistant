@@ -1,0 +1,40 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+PAY-4503: The tax profile timed out
+===================================
+
+Calderwick Pay shows error PAY-4503 when you create, edit or delete
+a tax profile.
+
+1. Symptoms
+
+The change to the tax profile is not saved and Calderwick Pay shows
+the message PAY-4503: The tax profile timed out.
+
+2. Cause
+
+The operation did not finish within 30 seconds. Calderwick Pay
+retries automatically 3 times, 1 minute apart, before it reports
+this error.
+
+3. Resolution
+
+  1. Check https://help.calderwick.example/status for an open
+     incident.
+  2. If the tax profile handles a large amount of data, split it
+     into smaller parts.
+  3. Wait 10 minutes and try again.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example and include the error
+code PAY-4503, your workspace URL and the time the error appeared.
+Reports for this error are handled as severity 2.
+
+5. Applies to
+
+  * Product: Calderwick Pay
+  * Plans: the Team plan and higher
+  * Setting: Pay > Taxes
+
+[End of document]

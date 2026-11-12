@@ -1,0 +1,29 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Emails sent from your workspace are not delivered
+=================================================
+
+Customers say they did not receive replies or notifications.
+
+1. Symptoms
+
+Customers say they did not receive replies or notifications.
+
+2. Cause
+
+Your sending domain is not verified, or the address bounced earlier.
+Bounced addresses are suppressed for 7 days.
+
+3. Resolution
+
+  1. Open Settings > Email > Sending domain and check that SPF and
+     DKIM show as verified.
+  2. Allow up to 48 hours for new DNS records to be detected.
+  3. Remove the address from Settings > Email > Suppressions.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example with your workspace
+URL and a description of what you tried.
+
+[End of document]

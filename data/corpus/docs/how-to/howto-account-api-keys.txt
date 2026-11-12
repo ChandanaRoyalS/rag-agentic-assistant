@@ -1,0 +1,38 @@
+CALDERWICK HELP CENTER
+Document: howto-account-api-keys
+Last updated: 2026-09-24
+============================================================================
+
+CREATE AND ROTATE API KEYS
+==========================
+
+How to create and rotate API keys in Calderwick.
+
+BEFORE YOU BEGIN
+----------------
+
+  * Available on every plan.
+  * You need the Admin role.
+
+STEPS
+-----
+
+  1. Open Settings > Developers > API keys.
+  2. Select Create key and name it.
+  3. Copy the key now. It is shown only once.
+  4. To rotate, create a new key, update your integration, then revoke the
+     old key.
+
+GOOD TO KNOW
+------------
+
+A workspace can have up to 10 active API keys. Keys expire after 90 days
+unless they are rotated.
+
+NEED HELP?
+----------
+
+Write to support@calderwick.example or start a chat from the help menu.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,48 @@
+CALDERWICK HELP CENTER
+Document: faq-insights-dashboards
+Last updated: 2026-02-20
+============================================================================
+
+DASHBOARDS IN CALDERWICK INSIGHTS: FREQUENTLY ASKED QUESTIONS
+=============================================================
+
+Short answers to common questions about dashboards in Calderwick Insights.
+
+WHICH PLANS INCLUDE DASHBOARDS?
+-------------------------------
+
+Dashboards are included in the Starter plan and higher.
+
+HOW MANY DASHBOARDS CAN WE HAVE?
+--------------------------------
+
+The limit depends on your plan: 3 on Starter, 15 on Team, 60 on Business,
+300 on Enterprise.
+
+WHO CAN CREATE OR CHANGE DASHBOARDS?
+------------------------------------
+
+Anyone with the Member role or higher. Owners can change roles under
+Settings > Members > Roles.
+
+WHAT HAPPENS WHEN WE REACH THE LIMIT?
+-------------------------------------
+
+Calderwick Insights shows error INS-4201 and does not save the new
+dashboard. Existing dashboards keep working. Delete one you no longer need
+or upgrade your plan.
+
+WHAT DOES ERROR INS-4301 MEAN?
+------------------------------
+
+It means your account lacks the Member role. The troubleshooting article for
+INS-4301 lists the steps to fix it.
+
+WHAT HAPPENS TO OUR DASHBOARDS IF WE DOWNGRADE?
+-----------------------------------------------
+
+Nothing is deleted. Dashboards over the new plan limit are kept read-only
+for 30 days so you can decide which to keep.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,29 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Flow release notes: May 2026
+=======================================
+
+Version 2026.05 of Calderwick Flow was released on 2026-05-23.
+
+1. Release
+
+Version 2026.05 was released on 2026-05-23. It reached every data
+region within 2 days, starting with uk-south.
+
+2. New
+
+  * The list of environment variables can be filtered by owner and
+    by last-changed date.
+  * The mobile app shows notifications for mentions.
+
+3. Improved
+
+  * The Starter plan limit for recipes increased from 2 to 5.
+
+4. Fixed
+
+  * Fixed an issue where error FLW-4503 appeared during the nightly
+    maintenance job.
+  * Fixed an error when pasting text that contained emoji.
+
+[End of document]

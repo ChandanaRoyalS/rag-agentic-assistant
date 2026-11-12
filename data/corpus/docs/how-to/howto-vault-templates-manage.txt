@@ -1,0 +1,38 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Edit, pause or delete a file template in Calderwick Vault
+=========================================================
+
+This article explains how to change, pause and remove file templates
+in Calderwick Vault, and what happens to a file template after it is
+deleted.
+
+1. Edit a file template
+
+  1. Open Vault > Templates.
+  2. Select the file template you want to change.
+  3. Update Template name, Category or Source file.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the file
+template is not changed.
+
+2. Pause a file template
+
+Open the file template and turn off Active. A paused file template
+keeps its settings and still counts toward your plan limit.
+
+3. Delete a file template
+
+  1. Open Vault > Templates.
+  2. Select the menu next to the file template and choose Delete.
+  3. Confirm the deletion.
+
+A deleted file template stops counting toward your limit
+immediately. It can be restored from Vault > Templates > Deleted for
+7 days, after which it is removed permanently.
+
+NOTE: Only the Member role or higher can delete file templates.
+      Every change is recorded in the audit log.
+
+[End of document]

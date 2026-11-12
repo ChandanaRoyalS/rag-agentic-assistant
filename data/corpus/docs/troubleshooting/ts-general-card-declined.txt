@@ -1,0 +1,36 @@
+CALDERWICK HELP CENTER
+Document: ts-general-card-declined
+Last updated: 2026-03-19
+============================================================================
+
+CARD PAYMENT WAS DECLINED
+=========================
+
+The billing page shows a failed payment and a warning banner.
+
+SYMPTOMS
+--------
+
+The billing page shows a failed payment and a warning banner.
+
+CAUSE
+-----
+
+The card issuer refused the charge. A failed payment is retried 3 times over
+10 days.
+
+RESOLUTION
+----------
+
+  1. Ask your bank whether it blocked the charge.
+  2. Replace the card under Settings > Billing > Payment method.
+  3. Select Retry payment to charge the new card immediately.
+
+IF THE PROBLEM CONTINUES
+------------------------
+
+Contact support at support@calderwick.example with your workspace URL and a
+description of what you tried.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

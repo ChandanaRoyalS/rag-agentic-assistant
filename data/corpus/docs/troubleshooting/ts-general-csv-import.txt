@@ -1,0 +1,30 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+CSV import is rejected
+======================
+
+Uploading a CSV file ends with an error before any rows are
+imported.
+
+1. Symptoms
+
+Uploading a CSV file ends with an error before any rows are
+imported.
+
+2. Cause
+
+The file is too large or not encoded as UTF-8. Imports accept files
+up to 25 MB with at most 10,000 rows.
+
+3. Resolution
+
+  1. Save the file as CSV UTF-8.
+  2. Split files with more than 10,000 rows.
+  3. Remove empty columns and try again.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example with your workspace
+URL and a description of what you tried.
+
+[End of document]

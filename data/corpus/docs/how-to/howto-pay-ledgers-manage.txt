@@ -1,0 +1,38 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Edit, pause or delete a currency ledger in Calderwick Pay
+=========================================================
+
+This article explains how to change, pause and remove currency
+ledgers in Calderwick Pay, and what happens to a currency ledger
+after it is deleted.
+
+1. Edit a currency ledger
+
+  1. Open Pay > Currencies.
+  2. Select the currency ledger you want to change.
+  3. Update Currency, Rounding rule or Default bank account.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the
+currency ledger is not changed.
+
+2. Pause a currency ledger
+
+Open the currency ledger and turn off Active. A paused currency
+ledger keeps its settings and still counts toward your plan limit.
+
+3. Delete a currency ledger
+
+  1. Open Pay > Currencies.
+  2. Select the menu next to the currency ledger and choose Delete.
+  3. Confirm the deletion.
+
+A deleted currency ledger stops counting toward your limit
+immediately. It can be restored from Pay > Currencies > Deleted for
+14 days, after which it is removed permanently.
+
+NOTE: Only the Billing admin role or higher can delete currency
+      ledgers. Every change is recorded in the audit log.
+
+[End of document]

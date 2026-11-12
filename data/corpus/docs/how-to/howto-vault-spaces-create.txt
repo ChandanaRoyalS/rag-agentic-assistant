@@ -1,0 +1,51 @@
+CALDERWICK HELP CENTER
+Document: howto-vault-spaces-create
+Last updated: 2026-02-22
+============================================================================
+
+CREATE A SPACE IN CALDERWICK VAULT
+==================================
+
+Spaces let you separate files by team or project. This article shows how to
+create one in Calderwick Vault.
+
+BEFORE YOU BEGIN
+----------------
+
+  * Spaces are available on the Starter plan and higher.
+  * You need the Admin role or higher.
+  * Your plan limits how many spaces a workspace can have. See Limits below.
+
+STEPS
+-----
+
+  1. Open Vault > Spaces.
+  2. Select New space.
+  3. Enter the Space name.
+  4. Set Owner and Default access.
+  5. Select Save.
+
+The new space is active within 5 minutes.
+
+LIMITS
+------
+
+Plan        Maximum spaces
+----------  --------------
+Starter     2
+Team        10
+Business    40
+Enterprise  200
+
+When the workspace reaches its limit, Calderwick Vault shows error VLT-4208
+and does not save the new space.
+
+RELATED ARTICLES
+----------------
+
+  * Edit, pause or delete a space in Calderwick Vault
+  * Spaces in Calderwick Vault: frequently asked questions
+  * Calderwick Vault limits by plan
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

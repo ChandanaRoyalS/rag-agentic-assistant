@@ -1,0 +1,28 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Desk release notes: November 2026
+============================================
+
+Version 2026.11 of Calderwick Desk was released on 2026-11-13.
+
+1. Release
+
+Version 2026.11 was released on 2026-11-13. It reached every data
+region within 3 days, starting with ap-southeast.
+
+2. New
+
+  * Each shared inbox now shows who changed it last and when.
+  * Keyboard shortcuts are listed under Help > Shortcuts.
+
+3. Improved
+
+  * The Enterprise plan limit for macros increased from 250 to 500.
+
+4. Fixed
+
+  * Fixed an issue where error DSK-4301 appeared for members who
+    already had the Agent role.
+  * Fixed an error when pasting text that contained emoji.
+
+[End of document]

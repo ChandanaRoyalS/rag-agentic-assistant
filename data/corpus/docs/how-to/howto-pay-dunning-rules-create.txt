@@ -1,0 +1,44 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Create a dunning rule in Calderwick Pay
+=======================================
+
+Dunning rules let you retry failed card payments on a schedule. This
+article shows how to create one in Calderwick Pay.
+
+1. Before you begin
+
+  * Dunning rules are available on the Business plan and higher.
+  * You need the Billing admin role or higher.
+  * Your plan limits how many dunning rules a workspace can have.
+    See Limits below.
+
+2. Steps
+
+  1. Open Pay > Dunning.
+  2. Select New dunning rule.
+  3. Enter the Rule name.
+  4. Set Retry schedule and Final action.
+  5. Select Save.
+
+The new dunning rule is active within 1 minute.
+
+3. Limits
+
+Plan        Maximum dunning rules
+----------  ---------------------
+Starter     Not available
+Team        Not available
+Business    20
+Enterprise  100
+
+When the workspace reaches its limit, Calderwick Pay shows error
+PAY-4207 and does not save the new dunning rule.
+
+4. Related articles
+
+  * Edit, pause or delete a dunning rule in Calderwick Pay
+  * Dunning rules in Calderwick Pay: frequently asked questions
+  * Calderwick Pay limits by plan
+
+[End of document]

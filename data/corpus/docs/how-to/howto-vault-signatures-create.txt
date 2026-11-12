@@ -1,0 +1,52 @@
+CALDERWICK HELP CENTER
+Document: howto-vault-signatures-create
+Last updated: 2026-06-10
+============================================================================
+
+CREATE A SIGNATURE REQUEST IN CALDERWICK VAULT
+==============================================
+
+Signature requests let you collect legally binding signatures on a document.
+This article shows how to create one in Calderwick Vault.
+
+BEFORE YOU BEGIN
+----------------
+
+  * Signature requests are available on the Team plan and higher.
+  * You need the Member role or higher.
+  * Your plan limits how many signature requests a workspace can have. See
+    Limits below.
+
+STEPS
+-----
+
+  1. Open Vault > Signatures.
+  2. Select New signature request.
+  3. Enter the Document.
+  4. Set Signers and Due date.
+  5. Select Save.
+
+The new signature request is active right away.
+
+LIMITS
+------
+
+Plan        Maximum signature requests
+----------  --------------------------
+Starter     Not available
+Team        20
+Business    80
+Enterprise  400
+
+When the workspace reaches its limit, Calderwick Vault shows error VLT-4205
+and does not save the new signature request.
+
+RELATED ARTICLES
+----------------
+
+  * Edit, pause or delete a signature request in Calderwick Vault
+  * Signature requests in Calderwick Vault: frequently asked questions
+  * Calderwick Vault limits by plan
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

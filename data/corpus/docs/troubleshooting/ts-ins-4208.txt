@@ -1,0 +1,43 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+INS-4208: Segment limit reached
+===============================
+
+Calderwick Insights shows error INS-4208 when you try to create a
+new segment.
+
+1. Symptoms
+
+Saving a new segment fails with the message INS-4208: Segment limit
+reached.
+
+2. Cause
+
+The workspace already has the maximum number of segments allowed by
+its plan.
+
+Plan        Maximum segments
+----------  ----------------
+Starter     10
+Team        50
+Business    200
+Enterprise  1,000
+
+3. Resolution
+
+  * Delete segments you no longer use. A deleted segment stops
+    counting toward the limit immediately.
+  * Upgrade the workspace plan under Settings > Billing > Plan. The
+    higher limit applies as soon as the upgrade is confirmed.
+  * On the Enterprise plan, ask your account manager for a higher
+    limit. Requests are reviewed within 3 business days.
+
+NOTE: Existing segments keep working while you are at the limit.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example and include the error
+code INS-4208, your workspace URL and the time the error appeared.
+Reports for this error are handled as severity 3.
+
+[End of document]

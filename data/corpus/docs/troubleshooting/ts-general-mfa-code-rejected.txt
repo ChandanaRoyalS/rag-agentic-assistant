@@ -1,0 +1,28 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Authentication code is rejected
+===============================
+
+A six-digit code from your authenticator app is refused.
+
+1. Symptoms
+
+A six-digit code from your authenticator app is refused.
+
+2. Cause
+
+Codes are valid for 30 seconds. They are refused when the clock on
+your phone is wrong by more than 60 seconds.
+
+3. Resolution
+
+  1. Turn on automatic date and time on your phone.
+  2. Wait for the next code and enter it straight away.
+  3. Use one of your backup codes if the problem remains.
+
+4. If the problem continues
+
+Contact support at support@calderwick.example with your workspace
+URL and a description of what you tried.
+
+[End of document]

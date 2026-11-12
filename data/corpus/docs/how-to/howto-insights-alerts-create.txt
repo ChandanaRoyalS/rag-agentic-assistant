@@ -1,0 +1,51 @@
+CALDERWICK HELP CENTER
+Document: howto-insights-alerts-create
+Last updated: 2026-02-02
+============================================================================
+
+CREATE A ALERT IN CALDERWICK INSIGHTS
+=====================================
+
+Alerts let you be told when a number crosses a threshold. This article shows
+how to create one in Calderwick Insights.
+
+BEFORE YOU BEGIN
+----------------
+
+  * Alerts are available on the Team plan and higher.
+  * You need the Member role or higher.
+  * Your plan limits how many alerts a workspace can have. See Limits below.
+
+STEPS
+-----
+
+  1. Open Insights > Alerts.
+  2. Select New alert.
+  3. Enter the Alert name.
+  4. Set Threshold and Notify.
+  5. Select Save.
+
+The new alert is active within 1 minute.
+
+LIMITS
+------
+
+Plan        Maximum alerts
+----------  --------------
+Starter     Not available
+Team        10
+Business    40
+Enterprise  200
+
+When the workspace reaches its limit, Calderwick Insights shows error
+INS-4205 and does not save the new alert.
+
+RELATED ARTICLES
+----------------
+
+  * Edit, pause or delete a alert in Calderwick Insights
+  * Alerts in Calderwick Insights: frequently asked questions
+  * Calderwick Insights limits by plan
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,30 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Flow release notes: October 2026
+===========================================
+
+Version 2026.10 of Calderwick Flow was released on 2026-10-12.
+
+1. Release
+
+Version 2026.10 was released on 2026-10-12. It reached every data
+region within 2 days, starting with eu-central.
+
+2. New
+
+  * Webhooks can be exported to CSV from Flow > Webhooks.
+  * Admins can set a default time zone for new members.
+
+3. Improved
+
+  * The Starter plan limit for environment variables increased from
+    5 to 10.
+
+4. Fixed
+
+  * Fixed an issue where error FLW-4908 appeared when the same
+    person saved twice in quick succession.
+  * Fixed pagination skipping an item when the list changed while
+    open.
+
+[End of document]

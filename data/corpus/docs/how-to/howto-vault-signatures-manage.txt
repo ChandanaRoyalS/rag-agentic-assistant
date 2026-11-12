@@ -1,0 +1,39 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Edit, pause or delete a signature request in Calderwick Vault
+=============================================================
+
+This article explains how to change, pause and remove signature
+requests in Calderwick Vault, and what happens to a signature
+request after it is deleted.
+
+1. Edit a signature request
+
+  1. Open Vault > Signatures.
+  2. Select the signature request you want to change.
+  3. Update Document, Signers or Due date.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the
+signature request is not changed.
+
+2. Pause a signature request
+
+Open the signature request and turn off Active. A paused signature
+request keeps its settings and still counts toward your plan limit.
+
+3. Delete a signature request
+
+  1. Open Vault > Signatures.
+  2. Select the menu next to the signature request and choose
+     Delete.
+  3. Confirm the deletion.
+
+A deleted signature request stops counting toward your limit
+immediately. It can be restored from Vault > Signatures > Deleted
+for 7 days, after which it is removed permanently.
+
+NOTE: Only the Member role or higher can delete signature requests.
+      Every change is recorded in the audit log.
+
+[End of document]

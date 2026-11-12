@@ -3,13 +3,13 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Step 1 of 14 complete.** Next: Step 2 (synthetic corpus).
+**Status: Step 2 of 14 complete.** Next: Step 3 (ingestion: load, clean, chunk).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
 | 1 | Project foundation: scaffold, configuration, tooling | none | ✅ done |
-| 2 | Synthetic corpus of 400+ support and policy documents | 1 | ⬜ next |
-| 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ⬜ |
+| 2 | Synthetic corpus of 400+ support and policy documents | 1 | ✅ done |
+| 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ⬜ next |
 | 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ⬜ |
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ⬜ |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ⬜ |
@@ -90,23 +90,23 @@ the offline/live switch and secret handling in place before any feature code exi
       (`evals/`) are separate top-level directories.
 - [x] Every requirement in the specification maps to a step in this file.
 
-### Step 2 — Synthetic corpus (400+ support and policy documents)
+### Step 2 — Synthetic corpus (400+ support and policy documents) ✅
 
 **Goal:** a realistic, safe knowledge base to ingest, with ground truth that later evaluation
 sets can be built from. **Depends on:** 1. **Credentials:** none.
 
-- [ ] One command generates at least 400 documents for a fictional company, byte-identical for
+- [x] One command generates at least 400 documents for a fictional company, byte-identical for
       the same seed (checksum test).
-- [ ] Documents span several types (for example policy, how-to, FAQ, troubleshooting, release
+- [x] Documents span several types (for example policy, how-to, FAQ, troubleshooting, release
       note) and arrive in mixed formats (Markdown, HTML, plain text) with realistic noise, so
       cleaning and normalization in Step 3 have real work to do.
-- [ ] A manifest lists every document with id, title, document type, format and source path.
-- [ ] The corpus contains specific, checkable facts (limits, time windows, prices, procedures)
+- [x] A manifest lists every document with id, title, document type, format and source path.
+- [x] The corpus contains specific, checkable facts (limits, time windows, prices, procedures)
       and some superseded or region-specific variants, so answers can be verified and metadata
       filters matter.
-- [ ] No real people, companies or contact details: names are invented and addresses use
+- [x] No real people, companies or contact details: names are invented and addresses use
       reserved example domains; a test enforces this.
-- [ ] `data/README.md` states the data's origin and license, and how to add your own documents
+- [x] `data/README.md` states the data's origin and license, and how to add your own documents
       without committing them, including what leaves your machine when live providers are on.
 
 ### Step 3 — Ingestion I: load, clean, normalize, section-aware chunking
@@ -310,8 +310,6 @@ re-checked in detail at the step that first uses it.
 ## Open items
 
 - **macOS:** `make setup && make check` has been verified on Linux only so far.
-- **CI:** the GitHub Actions workflow has not run yet; it executes the same commands that pass
-  locally.
 - **Decision before Step 5:** the GPT-4o mini question in the tool notes.
 
 ## Progress log
@@ -332,3 +330,27 @@ Verified by running:
 - `rag-assistant doctor` and `rag-assistant config show` by hand, including a live provider
   without its key (exit 1) and invalid values (exit 2, each setting named).
 - Package build: wheel contains the package, `py.typed` and the license.
+
+### 2026-11-11 — First CI run
+
+The GitHub Actions workflow ran for the first time on the initial push and passed on
+Python 3.11, 3.12 and 3.13.
+
+### 2026-11-11 — Step 2 complete
+
+`rag-assistant corpus generate` writes 412 documents for the fictional company Calderwick to
+`data/corpus/`: 100 how-to articles, 100 troubleshooting articles, 62 policies, 60 FAQs,
+60 release notes and 30 reference pages, in Markdown (221), HTML (114) and plain text (77).
+14 policies are superseded 2025 versions that contradict the current ones. A facts file holds
+609 question–answer pairs with the document and section each comes from.
+
+Verified by running:
+
+- The full suite on Python 3.11, 3.12 and 3.13. One test compares every committed corpus file
+  with the generator's output, so the three versions produce identical bytes.
+- A test that finds every one of the 609 answers in its document, under the named section.
+- A test that collects every email address, web host and phone number in the corpus: all use
+  the reserved `.example` domain or the reserved 555-01xx range.
+- Deliberate defects in a throwaway copy (a changed limit without regenerating, a hand-edited
+  document, a real-looking email address, a fact whose answer is not in its document, a
+  superseded policy that no longer differs). The suite failed for every one.

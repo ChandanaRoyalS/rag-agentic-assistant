@@ -1,0 +1,41 @@
+CALDERWICK HELP CENTER
+Document: ref-vault-error-codes
+Last updated: 2026-04-05
+============================================================================
+
+CALDERWICK VAULT ERROR CODES
+============================
+
+Every error code Calderwick Vault can show, with its meaning.
+
+HOW TO READ A CODE
+------------------
+
+Codes start with VLT. Codes in the 4200 range mean a plan limit was reached,
+4300 a missing permission, 4400 invalid input, 4500 a timeout and 4900 an
+editing conflict.
+
+CODES
+-----
+
+Code      Meaning                             Type
+--------  ----------------------------------  ----------
+VLT-4201  Shared folder limit reached         Plan limit
+VLT-4301  Problem saving a shared folder      Permission
+VLT-4202  Share link limit reached            Plan limit
+VLT-4402  Problem saving a share link         Validation
+VLT-4203  Retention label limit reached       Plan limit
+VLT-4503  Problem saving a retention label    Timeout
+VLT-4204  Legal hold limit reached            Plan limit
+VLT-4904  Problem saving a legal hold         Conflict
+VLT-4205  Signature request limit reached     Plan limit
+VLT-4305  Problem saving a signature request  Permission
+VLT-4206  File template limit reached         Plan limit
+VLT-4406  Problem saving a file template      Validation
+VLT-4207  Upload rule limit reached           Plan limit
+VLT-4507  Problem saving a upload rule        Timeout
+VLT-4208  Space limit reached                 Plan limit
+VLT-4908  Problem saving a space              Conflict
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

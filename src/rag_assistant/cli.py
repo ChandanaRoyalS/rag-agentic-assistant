@@ -11,6 +11,7 @@ import yaml
 
 from rag_assistant import __version__
 from rag_assistant.config import AppConfig, ConfigError, load_config
+from rag_assistant.corpus import DEFAULT_SEED, build_corpus, diff_corpus, write_corpus
 from rag_assistant.readiness import check_services
 
 app = typer.Typer(
@@ -21,6 +22,8 @@ app = typer.Typer(
 )
 config_app = typer.Typer(help="Inspect configuration.", no_args_is_help=True)
 app.add_typer(config_app, name="config")
+corpus_app = typer.Typer(help="Synthetic sample knowledge base.", no_args_is_help=True)
+app.add_typer(corpus_app, name="corpus")
 
 
 def _print_version(requested: bool) -> None:
@@ -118,3 +121,41 @@ def doctor() -> None:
         typer.echo("Ready. Every provider is offline, so no credentials are needed.")
     else:
         typer.echo("Ready. Keys were checked for presence only, not validated with the service.")
+
+
+@corpus_app.command("generate")
+def corpus_generate(
+    seed: Annotated[
+        int, typer.Option(help="Seed for format and layout choices. Same seed, same bytes.")
+    ] = DEFAULT_SEED,
+    check: Annotated[
+        bool,
+        typer.Option("--check", help="Change nothing; exit 1 if the files on disk differ."),
+    ] = False,
+) -> None:
+    """Write the synthetic corpus to the configured corpus directory.
+
+    The corpus describes a fictional company. Generation is deterministic, so
+    running this again reproduces the committed files exactly.
+    """
+    config = _load()
+    root = config.resolve(config.settings.paths.corpus)
+    files = build_corpus(seed)
+    documents = sum(1 for f in files if f.path.startswith("docs/"))
+
+    if check:
+        problems = diff_corpus(root, files)
+        if problems:
+            for problem in problems[:20]:
+                typer.echo(problem, err=True)
+            typer.secho(
+                f"{len(problems)} difference(s) between {root} and the generator.",
+                fg=typer.colors.RED,
+                err=True,
+            )
+            raise typer.Exit(code=1)
+        typer.echo(f"Up to date: {documents} documents in {root} match the generator.")
+        return
+
+    write_corpus(root, files)
+    typer.echo(f"Wrote {documents} documents, a manifest and a facts file to {root}.")

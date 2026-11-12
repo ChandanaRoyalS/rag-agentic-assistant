@@ -1,0 +1,38 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Edit, pause or delete a invoice template in Calderwick Pay
+==========================================================
+
+This article explains how to change, pause and remove invoice
+templates in Calderwick Pay, and what happens to a invoice template
+after it is deleted.
+
+1. Edit a invoice template
+
+  1. Open Pay > Templates.
+  2. Select the invoice template you want to change.
+  3. Update Template name, Logo or Footer text.
+  4. Select Save.
+
+Edits apply to new activity only. Work that already used the invoice
+template is not changed.
+
+2. Pause a invoice template
+
+Open the invoice template and turn off Active. A paused invoice
+template keeps its settings and still counts toward your plan limit.
+
+3. Delete a invoice template
+
+  1. Open Pay > Templates.
+  2. Select the menu next to the invoice template and choose Delete.
+  3. Confirm the deletion.
+
+A deleted invoice template stops counting toward your limit
+immediately. It can be restored from Pay > Templates > Deleted for 7
+days, after which it is removed permanently.
+
+NOTE: Only the Billing admin role or higher can delete invoice
+      templates. Every change is recorded in the audit log.
+
+[End of document]

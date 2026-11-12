@@ -1,0 +1,37 @@
+CALDERWICK HELP CENTER
+Document: rn-flow-2026-08
+Last updated: 2026-08-15
+============================================================================
+
+CALDERWICK FLOW RELEASE NOTES: AUGUST 2026
+==========================================
+
+Version 2026.08 of Calderwick Flow was released on 2026-08-15.
+
+RELEASE
+-------
+
+Version 2026.08 was released on 2026-08-15. It reached every data region
+within 4 days, starting with ap-southeast.
+
+NEW
+---
+
+  * Each recipe now shows who changed it last and when.
+  * Keyboard shortcuts are listed under Help > Shortcuts.
+
+IMPROVED
+--------
+
+  * The Enterprise plan limit for custom connectors increased from 50 to
+    100.
+
+FIXED
+-----
+
+  * Fixed an issue where error FLW-4406 appeared when the Name contained
+    accented characters.
+  * Fixed an error when pasting text that contained emoji.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

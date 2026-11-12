@@ -1,0 +1,47 @@
+CALDERWICK HELP CENTER
+Document: ts-vlt-4908
+Last updated: 2026-09-06
+============================================================================
+
+VLT-4908: THE SPACE WAS CHANGED BY SOMEONE ELSE
+===============================================
+
+Calderwick Vault shows error VLT-4908 when you create, edit or delete a
+space.
+
+SYMPTOMS
+--------
+
+The change to the space is not saved and Calderwick Vault shows the message
+VLT-4908: The space was changed by someone else.
+
+CAUSE
+-----
+
+Another person saved the same space while you were editing it. To prevent
+lost work, a space is locked for 10 minutes after each save.
+
+RESOLUTION
+----------
+
+  1. Copy your unsaved changes somewhere safe.
+  2. Reload the page to load the latest version of the space.
+  3. Wait 10 minutes, or ask the other editor to finish.
+  4. Apply your changes again and select Save.
+
+IF THE PROBLEM CONTINUES
+------------------------
+
+Contact support at support@calderwick.example and include the error code
+VLT-4908, your workspace URL and the time the error appeared. Reports for
+this error are handled as severity 3.
+
+APPLIES TO
+----------
+
+  * Product: Calderwick Vault
+  * Plans: the Starter plan and higher
+  * Setting: Vault > Spaces
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

@@ -1,0 +1,37 @@
+CALDERWICK HELP CENTER
+Document: rn-vault-2026-03
+Last updated: 2026-03-11
+============================================================================
+
+CALDERWICK VAULT RELEASE NOTES: MARCH 2026
+==========================================
+
+Version 2026.03 of Calderwick Vault was released on 2026-03-11.
+
+RELEASE
+-------
+
+Version 2026.03 was released on 2026-03-11. It reached every data region
+within 5 days, starting with uk-south.
+
+NEW
+---
+
+  * The list of legal holds can be filtered by owner and by last-changed
+    date.
+  * The mobile app shows notifications for mentions.
+
+IMPROVED
+--------
+
+  * The Business plan limit for upload rules increased from 20 to 40.
+
+FIXED
+-----
+
+  * Fixed an issue where error VLT-4301 appeared for members who already had
+    the Member role.
+  * Fixed dates showing in the wrong time zone in exported files.
+
+----------------------------------------------------------------------------
+Calderwick, Inc. | help.calderwick.example | Page 1 of 1

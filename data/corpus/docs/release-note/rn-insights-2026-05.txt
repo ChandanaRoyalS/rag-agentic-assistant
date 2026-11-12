@@ -1,0 +1,28 @@
+Exported from the Calderwick knowledge base on 2026-11-01
+
+Calderwick Insights release notes: May 2026
+===========================================
+
+Version 2026.05 of Calderwick Insights was released on 2026-05-23.
+
+1. Release
+
+Version 2026.05 was released on 2026-05-23. It reached every data
+region within 5 days, starting with eu-central.
+
+2. New
+
+  * Export jobs can be exported to CSV from Insights > Exports.
+  * The mobile app shows notifications for mentions.
+
+3. Improved
+
+  * The Team plan limit for dashboards increased from 7 to 15.
+
+4. Fixed
+
+  * Fixed an issue where error INS-4503 appeared during the nightly
+    maintenance job.
+  * Fixed a layout problem in the sidebar at narrow window sizes.
+
+[End of document]
