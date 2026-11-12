@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
@@ -1619,3 +1620,270 @@ def eval_queries(
         raise _fail(f"{where} does not match the builder. Run with --write to rebuild it.", 1)
     else:
         typer.echo(f"{where} is up to date: {len(tests)} queries ({described}).")
+
+
+@eval_app.command("qa")
+def eval_qa(
+    write: Annotated[
+        bool, typer.Option("--write", help="Rewrite the file from the corpus's fact list.")
+    ] = False,
+) -> None:
+    """Check that the RAGAS question file matches what the builder produces, or rewrite it."""
+    from collections import Counter
+
+    from rag_assistant.evals import promptfoo, ragas_eval
+    from rag_assistant.evals.qa_set import build_qa_set, render
+
+    config = _load()
+    path = config.root / ragas_eval.QA_FILE
+    try:
+        pairs = build_qa_set(
+            config.resolve(config.settings.paths.corpus),
+            config.root,
+            config.root / promptfoo.QUERIES_FILE,
+        )
+    except (OSError, ValueError) as exc:
+        raise _fail(str(exc), 1) from exc
+    text = render(pairs)
+    counts = Counter(pair["doc_type"] for pair in pairs)
+    described = ", ".join(f"{count} {name}" for name, count in counts.items())
+    where = _display(path, config.root)
+    if write:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        typer.echo(f"Wrote {len(pairs)} question-answer pairs to {where}: {described}.")
+    elif not path.is_file() or path.read_text(encoding="utf-8") != text:
+        raise _fail(f"{where} does not match the builder. Run with --write to rebuild it.", 1)
+    else:
+        typer.echo(f"{where} is up to date: {len(pairs)} pairs ({described}).")
+
+
+SampleOption = Annotated[
+    int | None,
+    typer.Option(
+        "--sample",
+        min=1,
+        help="Use only N questions, spread evenly over the set.",
+        show_default=False,
+    ),
+]
+YesOption = Annotated[
+    bool, typer.Option("--yes", help="Do not ask before a run that calls paid services.")
+]
+
+
+def _evaluation_setup(sample: int | None) -> tuple[AppConfig, list[Any], int, int]:
+    """Settings, the questions to run, how many the file holds, and the prompt's size."""
+    from rag_assistant.evals import ragas_eval
+    from rag_assistant.evals.qa_set import load_qa_set
+    from rag_assistant.ingestion.chunking import count_tokens
+
+    config = _load()
+    _require_keys(config, ("embeddings", "vector store", "llm"))
+    path = config.root / ragas_eval.QA_FILE
+    if not path.is_file():
+        raise _fail(f"{_display(path, config.root)} does not exist. Run `eval qa --write`.", 1)
+    try:
+        pairs = load_qa_set(path)
+    except ValueError as exc:
+        raise _fail(str(exc), 1) from exc
+    total = len(pairs)
+    if sample is not None and sample < total:
+        pairs = [pairs[(index * total) // sample] for index in range(sample)]
+    prompt = (
+        config.resolve(config.settings.paths.prompts)
+        / f"answer.{config.settings.llm.prompt_version}.yaml"
+    )
+    prompt_tokens = count_tokens(prompt.read_text(encoding="utf-8")) if prompt.is_file() else 0
+    return config, pairs, total, prompt_tokens
+
+
+def _confirm_cost(config: AppConfig, estimate: Any, cells: int, yes: bool) -> None:
+    """Say what a run with paid services is expected to use, and ask before starting."""
+    from rag_assistant.evals import ragas_eval
+
+    if ragas_eval.run_mode(config) == "mock":
+        return
+    dollars = f"about ${estimate.dollars:.2f}" if estimate.dollars is not None else "price unknown"
+    typer.echo(
+        f"Expected for {cells} configuration{'s' if cells != 1 else ''}: "
+        f"{estimate.answer_calls:,} answers and about {estimate.judge_calls:,} judge calls, "
+        f"roughly {estimate.input_tokens:,} input and {estimate.output_tokens:,} output tokens, "
+        f"{dollars} at the prices read on {ragas_eval.PRICES_READ_ON}. This is an estimate; "
+        "the report gives the real counts."
+    )
+    if not yes:
+        typer.confirm("Start the run?", default=False, abort=True)
+
+
+def _print_cells(result: dict[str, Any]) -> None:
+    typer.echo(
+        f"{'chunk':>5} {'top-k':>5} {'answered':>10}  {'faithful':>8} {'relevant':>8} "
+        f"{'precision':>9} {'recall':>6}  {'right doc':>9}"
+    )
+    for cell in result["cells"]:
+        summary, metrics = cell["summary"], cell["summary"]["metrics"]
+
+        def shown(name: str, metrics: dict[str, Any] = metrics) -> str:
+            value = metrics[name]["mean"]
+            return "n/a" if value is None else f"{value:.3f}"
+
+        typer.echo(
+            f"{cell['cell']['chunk_size']:>5} {cell['cell']['top_k']:>5} "
+            f"{summary['answered']:>4} of {summary['questions']:<3}  "
+            f"{shown('faithfulness'):>8} {shown('answer_relevancy'):>8} "
+            f"{shown('context_precision'):>9} {shown('context_recall'):>6}  "
+            f"{summary['retrieval']['reference_doc_retrieved']:>4} of {summary['questions']}"
+        )
+
+
+def _run_evaluation(
+    config: AppConfig,
+    cells: list[Any],
+    pairs: list[Any],
+    total: int,
+    estimate: Any,
+    *,
+    kind: str,
+) -> None:
+    from datetime import UTC, datetime
+
+    from rag_assistant.embeddings.base import EmbeddingError
+    from rag_assistant.evals import ragas_eval
+    from rag_assistant.llm.base import LLMError
+
+    mode = ragas_eval.run_mode(config)
+    typer.echo(
+        f"Running RAGAS in {mode} mode (answers: {config.settings.llm.provider}, judge: "
+        f"{ragas_eval.judge_model(config)}, embeddings: {config.settings.embedding.provider}, "
+        f"index: {config.settings.vector_store.provider}) on {len(pairs)} questions."
+    )
+    started, clock = datetime.now(UTC), time.perf_counter()
+    results = []
+    try:
+        for cell in cells:
+            results.append(
+                ragas_eval.run_cell(
+                    config, cell, pairs, with_thresholds=kind == "run", say=typer.echo
+                )
+            )
+        result, json_path, report_path = ragas_eval.write_results(
+            config,
+            results,
+            kind=kind,
+            started=started,
+            seconds=time.perf_counter() - clock,
+            pairs_run=len(pairs),
+            pairs_in_file=total,
+            estimate=estimate if mode != "mock" else None,
+        )
+    except (ragas_eval.RagasError, EmbeddingError, VectorStoreError, LLMError) as exc:
+        raise _fail(str(exc), 1) from exc
+
+    typer.echo("")
+    if mode != "live":
+        typer.secho(
+            "Not a quality result: at least one provider or the judge is an offline stand-in. "
+            "This run shows that the harness works.",
+            fg=typer.colors.YELLOW,
+        )
+    if len(pairs) != total:
+        typer.echo(f"Partial run: {len(pairs)} of {total} questions.")
+    _print_cells(result)
+    cost = result["cost"]
+    if cost["dollars"] is not None and mode != "mock":
+        typer.echo(
+            f"Used {cost['answer_input_tokens'] + cost['judge'].get('input_tokens', 0):,} input "
+            f"and {cost['answer_output_tokens'] + cost['judge'].get('output_tokens', 0):,} output "
+            f"tokens, about ${cost['dollars']:.2f}. "
+            f"{cost['judge'].get('retries', 0)} judge calls had to be retried."
+        )
+    typer.echo("")
+    typer.echo(f"Report : {_display(report_path, config.root)}")
+    typer.echo(f"Numbers: {_display(json_path, config.root)}")
+
+
+@eval_app.command("ragas")
+def eval_ragas(
+    sample: SampleOption = None,
+    chunk_size: Annotated[
+        int | None,
+        typer.Option("--chunk-size", min=50, max=4000, help="Chunk size to evaluate."),
+    ] = None,
+    top_k: Annotated[
+        int | None, typer.Option("--top-k", min=1, max=50, help="Chunks passed to the model.")
+    ] = None,
+    threshold: Annotated[
+        float | None,
+        typer.Option("--threshold", min=0.0, max=1.0, help="Abstention threshold to evaluate."),
+    ] = None,
+    yes: YesOption = False,
+) -> None:
+    """Measure one configuration with RAGAS on the 150 question-answer pairs.
+
+    Answers every question through this project's own pipeline, then has RAGAS score
+    faithfulness, answer relevancy, context precision and context recall. Without
+    options it measures the settings in effect; the options measure another
+    configuration without changing any setting. A chunk size other than the
+    configured one is indexed in its own namespace first. Needs the separate RAGAS
+    environment: `make setup-ragas`.
+    """
+    from rag_assistant.evals import ragas_eval
+
+    config, pairs, total, prompt_tokens = _evaluation_setup(sample)
+    size = chunk_size if chunk_size is not None else config.settings.ingestion.chunk_size
+    cell = ragas_eval.Cell(
+        chunk_size=size,
+        chunk_overlap=ragas_eval.overlap_for(size, config),
+        top_k=top_k if top_k is not None else config.settings.retrieval.top_k,
+        threshold=threshold if threshold is not None else config.settings.abstain_threshold,
+    )
+    estimate = ragas_eval.estimate_cost(config, [cell], pairs, prompt_tokens)
+    _confirm_cost(config, estimate, 1, yes)
+    _run_evaluation(config, [cell], pairs, total, estimate, kind="run")
+
+
+def _int_list(text: str, name: str, low: int, high: int) -> list[int]:
+    try:
+        values = [int(part) for part in text.split(",") if part.strip()]
+    except ValueError as exc:
+        raise typer.BadParameter(f"{name} must be whole numbers separated by commas.") from exc
+    if not values or any(value < low or value > high for value in values):
+        raise typer.BadParameter(f"{name} must be between {low} and {high}.")
+    return list(dict.fromkeys(values))
+
+
+@eval_app.command("sweep")
+def eval_sweep(
+    chunk_sizes: Annotated[
+        str, typer.Option("--chunk-sizes", help="Chunk sizes to compare, comma-separated.")
+    ] = "100,200,400",
+    top_ks: Annotated[
+        str, typer.Option("--top-ks", help="Top-k values to compare, comma-separated.")
+    ] = "3,5,8",
+    sample: SampleOption = None,
+    yes: YesOption = False,
+) -> None:
+    """Compare chunk sizes and top-k values with RAGAS, one configuration per cell.
+
+    Each chunk size is indexed in its own namespace (the configured size uses the
+    configured one), so the index the assistant answers from is not touched. Every
+    cell is answered and scored like `eval ragas`; the result is one comparison table.
+    Use --sample to run each cell on part of the questions.
+    """
+    from rag_assistant.evals import ragas_eval
+
+    config, pairs, total, prompt_tokens = _evaluation_setup(sample)
+    cells = [
+        ragas_eval.Cell(
+            chunk_size=size,
+            chunk_overlap=ragas_eval.overlap_for(size, config),
+            top_k=top_k,
+            threshold=config.settings.abstain_threshold,
+        )
+        for size in _int_list(chunk_sizes, "--chunk-sizes", 50, 4000)
+        for top_k in _int_list(top_ks, "--top-ks", 1, 50)
+    ]
+    estimate = ragas_eval.estimate_cost(config, cells, pairs, prompt_tokens)
+    _confirm_cost(config, estimate, len(cells), yes)
+    _run_evaluation(config, cells, pairs, total, estimate, kind="sweep")

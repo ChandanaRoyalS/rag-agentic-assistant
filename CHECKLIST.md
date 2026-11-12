@@ -3,7 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–10 complete.** Next: Step 11 (RAGAS evaluation and tuning).
+**Status: Steps 1–10 complete; Step 11 built and verified offline, its live runs open.** Next:
+the Step 11 live runs, then Step 12 (guardrails).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -17,7 +18,7 @@ actually been verified. Updated at the end of every step.
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ✅ done |
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ✅ done |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ✅ done |
-| 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ⬜ next |
+| 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | 🟡 built; live runs open |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ⬜ |
 | 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ⬜ |
 | 14 | README, architecture diagram, demo walkthrough, final audit | all | ⬜ |
@@ -286,21 +287,29 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       committed under `evals/results/promptfoo/`. Version 1 passed 74 and 76 of 80; version 2
       passed 76 and 76. The 72% → 89% target was not reproduced: see the progress log.)*
 
-### Step 11 — RAGAS evaluation and tuning
+### Step 11 — RAGAS evaluation and tuning 🟡
 
 **Goal:** measure retrieval and answer quality, then tune chunk size and top-k on evidence.
 **Depends on:** 4, 5. **Credentials:** Claude API for the judge model.
 
-- [ ] 150 question–answer pairs with reference answers and source documents in the repository,
+- [x] 150 question–answer pairs with reference answers and source documents in the repository,
       spread across document types, with the construction method documented.
-- [ ] A runner reports faithfulness, answer relevancy, context precision and context recall,
-      per sample and in aggregate.
+      *(`evals/datasets/ragas_qa.jsonl`: 32 how-to, 30 troubleshooting, 30 FAQ, 26 release
+      note, 20 policy, 12 reference. Built from the fact list with a fixed seed; the method
+      is in `evals/README.md`.)*
+- [x] A runner reports faithfulness, answer relevancy, context precision and context recall,
+      per sample and in aggregate. *(`rag-assistant eval ragas`. Per sample in the JSON
+      file, in aggregate and per kind of document in the report.)*
 - [ ] A sweep over chunk size × top-k re-ingests into separate namespaces and produces a
       comparison table; the chosen settings and the reasoning are written down.
+      *(Built: `rag-assistant eval sweep`, run offline over nine configurations. Open: the
+      choice, which needs live numbers.)*
 - [ ] Baseline and tuned results from actual live runs are recorded, with an expected cost
-      stated before the run.
-- [ ] Offline path: the harness runs end to end on a stub judge, clearly labeled as a
-      plumbing check with no quality meaning.
+      stated before the run. *(The cost estimate is built and is printed before any paid
+      run. Open: the runs.)*
+- [x] Offline path: the harness runs end to end on a stub judge, clearly labeled as a
+      plumbing check with no quality meaning. *(The real RAGAS library with a stand-in judge
+      that decides by word overlap: 150 questions, 1,645 judge calls, 598 scores.)*
 
 ### Step 12 — Input and output guardrails
 
@@ -343,7 +352,7 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
 
 | Service | Used for | Steps | Variable | Without it |
 |---------|----------|-------|----------|------------|
-| Claude API (paid, usage-based; billed separately from a Claude subscription) | answers, judge models for Promptfoo, RAGAS and red-teaming | 5, 7, 10, 11, 13 | `ANTHROPIC_API_KEY` (added in Step 5) | scripted offline model; evaluation harnesses run as plumbing checks only |
+| Claude API (paid, usage-based; billed separately from a Claude subscription) | answers, the judge for RAGAS and red-teaming (Step 10's checks turned out to need no judge) | 5, 7, 10, 11, 13 | `ANTHROPIC_API_KEY` (added in Step 5) | scripted offline model; evaluation harnesses run as plumbing checks only |
 | Pinecone (account required; the free Starter plan is enough for the sample corpus) | hosted vector index and hosted embeddings | 4, 5, 11 | `PINECONE_API_KEY` | deterministic offline embedder and a local on-disk vector store with the same interface |
 | OpenAI API (optional, paid) | only if OpenAI embeddings are chosen instead of Pinecone's | 4 | `OPENAI_API_KEY` | not needed |
 | LangSmith (account required; the free Developer plan includes 5,000 traces a month, kept 14 days) | tracing | 9 | `LANGSMITH_API_KEY` | the local trace file and its summary, which are written either way |
@@ -370,7 +379,7 @@ re-checked in detail at the step that first uses it.
 | LangSmith | `langsmith` 0.14.17 (checked 2026-11-12 against the package and its documentation). `tracing_context(enabled, client, project_name)` scopes tracing to a block; `trace(name, run_type, inputs, tags, metadata)` opens a run that LangChain and LangGraph runs started inside it nest under; `Client(hide_inputs, hide_outputs, tracing_error_callback)`. LangChain traces on its own when `LANGSMITH_TRACING=true` is in the environment. Tags and metadata given at the start reach every child run; a run's error message and events are not covered by `hide_inputs` / `hide_outputs`. The website's dashboards chart tool runs by name and the direct children of the top run. Workspaces organised around agents are a beta enabled per organisation | Step 9 uses the SDK as documented and addresses a named project. Only `LANGSMITH_API_KEY` is read from the environment: this project's `tracing.provider` decides whether anything is sent, and switches tracing off for the agent when it is `none`. `langsmith` is now a declared dependency, since the code imports it. Run against the hosted service on 2026-11-12. Seen then: a node stopped by `GraphInterrupt` is stored with status `interrupted`, not `error`; and `Client.list_runs()` warns that it is deprecated and will be removed after 2027-01-31 in favour of `client.runs.query()`. The project does not call it; the read-back in the progress log did |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28; the 1.x line is in maintenance, last release 1.30.0). **Changed in 2.0:** `FastMCP` is now `mcp.server.MCPServer`; a new `mcp.Client` replaces the transport + session + initialize setup; fields are snake_case in Python (`input_schema`, `is_error`). It implements protocol 2026-07-28 and still serves 2025-11-25 clients. `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 uses `mcp` 2.3 as documented. Consequence for Step 7: the LangChain adapter cannot be installed next to it, so the agent gets a small adapter in this repo unless the adapter library supports `mcp` 2 by then (re-check in Step 7) |
 | Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published. Checked on 2026-11-12 against the documentation, the CLI's own help and the release's code: a Python provider is a file with `call_api(prompt, options, context)` returning `output` or `error`, with optional `tokenUsage`, `latencyMs` and `metadata`; `options.config.basePath` is the config file's directory; one persistent Python worker per provider, on the interpreter named by `PROMPTFOO_PYTHON`. A Python assertion is `file://assertions.py:function`. `promptfoo eval` exits with 100 when any test fails unless `PROMPTFOO_PASS_RATE_THRESHOLD` lowers the bar. `PROMPTFOO_CONFIG_DIR` moves its history out of `~/.promptfoo`. `PROMPTFOO_DISABLE_TELEMETRY` and `PROMPTFOO_DISABLE_SHARING` are read by the release's code but are not on the documentation's command-line page | Step 10 uses it as documented, pinned to 0.125.1 through `npx`, with history inside the project and telemetry, update check and sharing off. The comparison is between providers (the pipeline under each prompt version), not between Promptfoo prompts, because the prompt cannot be rendered before retrieval. Run offline on Linux with Node 22.23, and live on macOS with Node 26.13.1 on 2026-11-12 |
-| RAGAS | `ragas` 0.4.3, last released 2026-01-13; installing it next to the rest of the stack makes the resolver hold `openai` back at 3.3.0 or fall back to `ragas` 0.3.1 | Evaluation tools get their own dependency group, possibly their own environment; decide in Step 11 |
+| RAGAS | `ragas` 0.4.3, last released 2026-01-13 and still the latest on 2026-11-12. Checked that day by installing and running it: it cannot be resolved next to this project (`instructor`, which it depends on, needs `jiter` below what `openai` 3.49 needs); in an environment of its own it resolves with `openai` 3.3.0 but fails on import with `langchain-community` 0.4.2, which removed a module it imports, and works with 0.4.1. `evaluate(dataset, metrics, llm, embeddings, run_config, raise_exceptions)`; metrics `Faithfulness`, `ResponseRelevancy`, `LLMContextPrecisionWithReference`, `LLMContextRecall`; samples carry `user_input`, `response`, `retrieved_contexts`, `reference`. Its LangChain model wrapper is marked deprecated; a judge is a subclass of `BaseRagasLLM`. It asks the model for a temperature. Each answered sample costs 6 + k judge calls for k passages. Usage analytics are on unless `RAGAS_DO_NOT_TRACK=true` | RAGAS runs in `.venv-ragas`, created by `make setup-ragas` from pinned requirements with `langchain-community` held at 0.4.1. The project passes samples to it in a file. The judge is this project's own class over the `anthropic` SDK, which sends no temperature. Analytics are switched off. Run offline with a stand-in judge, and against stand-ins for Claude and Pinecone; not yet with the hosted services |
 | DeepEval red-teaming | Now a separate package from the same team: `deepteam` 1.0.10, built on `deepeval` 4.3.3; requires Python < 3.14 | Step 13 uses DeepTeam; project supports Python 3.11–3.13 |
 
 ## Open items
@@ -493,6 +502,26 @@ re-checked in detail at the step that first uses it.
   vague phrasing.
 - **Promptfoo's own dependencies are not pinned.** `npx promptfoo@0.125.1` fixes Promptfoo's
   version, not the packages it installs with it.
+- **RAGAS has not been run with Claude as the judge.** The offline run uses the real RAGAS
+  library with a stand-in judge that decides by word overlap; its scores mean nothing. The
+  Claude judge and the Pinecone embeddings for answer relevancy were run against local
+  stand-ins for those services, which accept what the real ones may not.
+- **The judge is the model that writes the answers**, at low effort. It may be lenient
+  toward its own family's answers, and a small model is a weaker judge than a large one.
+  `evaluation.judge_model` changes it.
+- **The cost printed before a run is an estimate that has never been compared with a real
+  run.** Its output tokens in particular are a guess (350 per judge call).
+- **Context recall is judged against a one-sentence reference**, so it is close to "was the
+  fact retrieved". Answer relevancy depends on the embedding model as well as on the judge.
+- **The tests that run the real RAGAS are skipped where `.venv-ragas` does not exist**, which
+  includes CI. Everything else about the evaluation is tested against a stand-in scorer.
+- **RAGAS itself is a risk.** Its last release is from January 2026, it needs an old
+  `openai` package and a held-back `langchain-community`, and its environment's 108 pins
+  were resolved on one day. If a pinned package is withdrawn the environment cannot be
+  rebuilt as is.
+- **Sweep namespaces are not cleaned up.** `eval-c100-o15` and `eval-c200-o30` stay in the
+  index after a sweep, costing nothing on the local store and counting toward storage on
+  Pinecone.
 - **Abstention thresholds are starting values.** 0.2 for the offline embedder and 0.3 for
   Pinecone's are guesses from a handful of questions, not tuned numbers. Live scores seen so
   far: best match 0.574 to 0.590 for answerable questions, 0.118 for an off-topic one, and
@@ -1398,3 +1427,121 @@ Limits of this result: two runs; 80 queries in uniform wording, which are also t
 second prompt was written against; checks that are string tests. See open items.
 
 Suite after the fix: 1,068 tests, passing on Python 3.12; lint and type checking clean.
+
+### 2026-11-12 — Step 11 built and verified offline; live runs open
+
+`rag-assistant eval ragas` measures one configuration on 150 questions with RAGAS;
+`rag-assistant eval sweep` measures a grid of chunk sizes and top-k values.
+
+- **Two environments.** RAGAS 0.4.3 cannot be installed next to this project's dependencies,
+  so it has an environment of its own (`make setup-ragas`, pinned in
+  `evals/ragas/requirements.txt`). The project answers the questions and writes the samples
+  to a file; `evals/ragas/score.py`, run with the other interpreter, scores them and writes
+  the scores back. The script imports nothing from the project.
+- **150 question-answer pairs**, built from the corpus's fact list with a fixed seed and
+  committed; a test rebuilds the file and compares. The reference answer of each pair is the
+  sentence of the source document that states the fact. Every question has exactly one
+  current document that answers it. No fact is shared with the 80 prompt-evaluation queries.
+- **Four judged metrics**: faithfulness, answer relevancy, context precision and context
+  recall. The first two are averaged over answered questions, the other two over all
+  questions, and refusals are counted beside them.
+- **Counts that need no judge**: questions answered, and why the others were not; how often
+  the document that states the answer was retrieved, and how often first; a string test for
+  the short answer in the passages and in the answer.
+- **The judge** follows the answer model's provider: offline, a stand-in that reads RAGAS's
+  prompts and decides by word overlap; with Claude selected, Claude through the `anthropic`
+  SDK, at low effort, with no temperature. A refused key, missing credit or unknown model
+  stops the run with a message instead of producing a file of missing scores.
+- **A sweep** indexes every chunk size other than the configured one in a namespace of its
+  own (`eval-c100-o15`, `eval-c200-o30`), incrementally, and leaves the project's index
+  alone. The result is one table with a row per configuration.
+- **A threshold table** in each single-configuration report: for thresholds from 0.10 to
+  0.40, how many of the 150 answerable questions retrieval alone would refuse, and how many
+  of the 14 unanswerable ones from Step 10 (5 unrelated to the product, 9 about it).
+- **Cost.** A run that calls paid services prints the expected calls, tokens and dollars and
+  asks before starting; the report records the estimate next to what was used.
+- **Result files** under `evals/results/ragas/`, with the run's commit, mode, models, judge,
+  prompt and question-file hashes, namespaces and settings fingerprints. Runs with any
+  stand-in, and trial runs on part of the questions, are labelled and git-ignored. A sweep
+  on part of the questions carries the number in its name (`…-sweep-50q`) and can be
+  committed.
+
+Expected cost of the live runs, from the estimate, at $0.10 per million input tokens and
+$0.50 per million output tokens (read on 2026-11-11):
+
+| Run | Answers | Judge calls | Estimated cost |
+|-----|---------|-------------|----------------|
+| Baseline: the settings in effect, 150 questions | 150 | 1,650 | about $0.66 |
+| Sweep: 9 configurations, 50 questions each | 450 | 5,100 | about $1.84 |
+| Sweep: 9 configurations, all 150 questions | 1,350 | 15,300 | about $5.52 |
+| Tuned settings, 150 questions | 150 | about 1,650 | about $0.66 |
+
+The estimate assumes every question is answered and every chunk is full length, so it should
+come out high on input tokens; its output tokens are a guess. It has not been compared with
+a real run.
+
+Found and fixed while building it:
+
+- **RAGAS 0.4.3 does not import with the current `langchain-community`.** Version 0.4.2
+  removed a module RAGAS imports. The environment pins 0.4.1.
+- **One async client across two evaluations.** The scorer makes two RAGAS evaluations
+  (answered questions, then refused ones). RAGAS starts a new event loop for each, and the
+  Claude client's connections belonged to the first. The second evaluation's requests were
+  reset and retried: 23 requests for 19 calls against the stand-in. Each evaluation now
+  builds its own client; a test counts the requests.
+- **The unanswerable questions were split by a word.** "About the product" was first decided
+  by whether the question contained "Calderwick", which put the Canadian-price question
+  among the unrelated ones. The split now follows the query set's own grouping.
+- **The local index could not be read from several threads at once.** A live evaluation
+  answers four questions at a time. The local store reads its file on first use, and two
+  threads making that first use together left it half loaded; one test failed about one run
+  in three with an index error. The store now takes turns on reads and writes. This only
+  ever affected a run that mixes Claude with the local index; the Pinecone store has no such
+  state. A new test searches one fresh store from eight threads twenty times over, and fails
+  without the fix.
+- **`make check` would have linted the RAGAS environment** where the checkout is not a git
+  repository, since only `.gitignore` kept it out. It is now excluded by name.
+- **The configured settings got a new fingerprint** when run through the evaluation, because
+  the threshold was passed explicitly. Only what differs from the project's settings is
+  overridden now, so the baseline carries the project's fingerprint.
+
+Verified by running:
+
+- The full suite, 1,146 tests (78 of them new), from fresh copies on Python 3.11, 3.12 and
+  3.13, lint and strict type checking clean, and on Python 3.11 with the lowest allowed
+  dependency versions. Five of the new tests run the real RAGAS and are skipped without
+  `.venv-ragas`; they were run in the working copy and in one fresh copy after
+  `make setup-ragas` there.
+- **The real RAGAS, offline**: `eval ragas` over all 150 questions (1,645 judge calls, 598 of
+  598 scores computed, 4 seconds) and `eval sweep` over nine configurations (three chunk
+  sizes in three namespaces, 38 seconds). The numbers are those of a word-overlap judge on
+  an offline answer model and mean nothing.
+- **The Claude judge through the real SDK**, against the stand-in for the Claude API
+  answering each RAGAS prompt as the stand-in judge would: the same scores as the stand-in
+  judge, 19 requests for 19 calls, no sampling parameter in any request, the effort setting
+  in every one, tokens counted. A refused key stops the scorer with exit code 2 after a few
+  requests, and the key appears in no output.
+- **Pinecone embeddings for answer relevancy**, against the stand-in for Pinecone.
+- The question set: every reference is a sentence of its document and states the answer;
+  each question has one current document; nothing is shared with the 80 queries.
+- The runner, against a stand-in scorer: a cell's chunk size, top-k and threshold are
+  applied; another chunk size is indexed beside the project's index, whose file is
+  unchanged byte for byte; a second run embeds nothing; keys from `.env` reach the scorer
+  through its environment and never its command line; a scorer that fails, writes nothing,
+  writes broken JSON, fails after writing, or leaves a sample out is an error.
+- The commands: offline they ask nothing; with Claude selected they print the estimate and
+  wait, and a "no" leaves no call made and no file written; `--sample` spreads over the set.
+- 57 deliberate defects (for example: a sweep cell written into the project's namespace, a
+  refused sample marked answered, a missing score averaged as zero, the key on the command
+  line, the temperature sent to Claude, a paid run starting without asking, mock results not
+  git-ignored, the local store's lock removed). On the first pass the suite failed for 50
+  of 55. The other five each got a test: keys read from `.env` reaching the scorer, the
+  analytics switch, a scorer failing after it wrote its output, the estimate's dependence on
+  top-k, and the key check coming before any work. All 57 are caught now.
+
+Not verified:
+
+- Anything with Claude or Pinecone themselves. No score in this step came from a model.
+- How long a live run takes and what it costs.
+- `make setup-ragas` on macOS. The environment was resolved for all platforms and built on
+  Linux.

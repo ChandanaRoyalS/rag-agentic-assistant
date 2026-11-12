@@ -74,3 +74,11 @@ tracing:                       # a local trace file is always written; this adds
   project: rag-agentic-assistant   # LangSmith project the traces go to
   endpoint: null               # null = US region; EU accounts: https://eu.api.smith.langchain.com
   send_content: true           # false = send structure, timing and token counts, but no text
+
+evaluation:                    # the RAGAS evaluation (rag-assistant eval ragas / sweep)
+  judge_model: null            # null = the answer model; the judge follows llm.provider
+  judge_effort: low            # how hard the judge thinks: low | medium | high
+  judge_max_output_tokens: 4000
+  judge_workers: 4             # judge requests in flight at once; raise it if none are retried
+  answer_workers: 4            # questions answered at once in a live run
+  ragas_python: .venv-ragas/bin/python   # RAGAS lives in its own environment: make setup-ragas

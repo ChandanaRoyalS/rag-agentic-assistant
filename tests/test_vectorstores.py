@@ -596,3 +596,23 @@ def test_pinecone_store_is_built_from_settings_without_any_network_call(tmp_path
     store = build_vector_store(config, dimension=1536)
 
     assert isinstance(store, PineconeVectorStore)
+
+
+def test_a_local_store_can_be_searched_from_many_threads_at_once(tmp_path: Path) -> None:
+    """The evaluation answers questions in parallel, and the file is read on first use."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "shared.jsonl"
+    many = [
+        Record(f"r{number:04d}", [math.cos(number), math.sin(number), 0.1 * (number % 7)], {})
+        for number in range(1500)
+    ]
+    LocalVectorStore(path, dimension=3).upsert(many)
+    query = [1.0, 0.2, 0.3]
+    expected = [match.id for match in LocalVectorStore(path, dimension=3).query(query, 5)]
+
+    for _ in range(20):  # a fresh object each time: every thread races to load the file
+        store = LocalVectorStore(path, dimension=3)
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(lambda _, s=store: s.query(query, 5), range(16)))
+        assert all([match.id for match in result] == expected for result in results)

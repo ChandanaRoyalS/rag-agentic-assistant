@@ -128,6 +128,8 @@ UNANSWERABLE = (
     "Can I pay for my Calderwick subscription with Bitcoin?",
     "Does Calderwick Flow connect to Zapier?",
 )
+UNRELATED = UNANSWERABLE[:5]  # the rest are about the product
+
 # Words that must not appear in any corpus document, or the question may be answerable.
 UNANSWERABLE_MARKERS = (
     "swallow", "weather", "world cup", "banana", "capital of", "slack", "chief executive",

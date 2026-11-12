@@ -12,7 +12,7 @@ BIN    := $(VENV)/bin
 PYTHON ?= python3
 UV     := $(shell command -v uv 2>/dev/null)
 
-.PHONY: help setup lint format typecheck test check doctor config eval-prompts clean
+.PHONY: help setup lint format typecheck test check doctor config eval-prompts setup-ragas eval-ragas clean
 
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -47,6 +47,19 @@ doctor: ## Show which providers are selected and ready
 
 eval-prompts: ## Compare the answer prompt versions on the 80 queries (needs Node.js 22.22+)
 	$(BIN)/rag-assistant eval prompts
+
+setup-ragas: ## Create .venv-ragas, the separate environment RAGAS runs in
+ifdef UV
+	uv venv --quiet --allow-existing .venv-ragas
+	uv pip install --quiet --python .venv-ragas/bin/python -r evals/ragas/requirements.txt
+else
+	$(PYTHON) -m venv .venv-ragas
+	.venv-ragas/bin/python -m pip install --quiet -r evals/ragas/requirements.txt
+endif
+	@.venv-ragas/bin/python -c "import ragas; print('RAGAS', ragas.__version__, 'is ready in .venv-ragas')"
+
+eval-ragas: ## Measure the settings in effect with RAGAS on the 150 question-answer pairs
+	$(BIN)/rag-assistant eval ragas
 
 config: ## Print the settings in effect
 	$(BIN)/rag-assistant config show

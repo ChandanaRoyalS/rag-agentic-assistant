@@ -65,7 +65,8 @@ line-length = 100
 target-version = "py311"
 src = ["src", "tests"]
 # The corpus is generated output and must stay byte-identical to the generator.
-extend-exclude = ["data"]
+# .venv-ragas is the second environment RAGAS runs in (make setup-ragas).
+extend-exclude = ["data", ".venv-ragas"]
 
 [tool.ruff.lint]
 select = [

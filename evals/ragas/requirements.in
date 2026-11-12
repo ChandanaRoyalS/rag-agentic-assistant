@@ -1,0 +1,13 @@
+# The environment RAGAS runs in (.venv-ragas), separate from the project's.
+#
+# Why separate: ragas 0.4.3 depends on `instructor`, which needs an `openai` release
+# older than the one this project uses, so the two cannot be installed together.
+# Why langchain-community is pinned: ragas 0.4.3 imports a module that
+# langchain-community 0.4.2 removed, and fails on import with it.
+#
+# requirements.txt is generated from this file:
+#   uv pip compile evals/ragas/requirements.in --universal -o evals/ragas/requirements.txt
+ragas==0.4.3
+langchain-community==0.4.1
+anthropic>=2.8,<3
+pinecone>=10.3,<11

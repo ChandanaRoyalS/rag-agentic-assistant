@@ -709,3 +709,88 @@ tokens with every question. Changing the default on that basis would be changing
 noise.
 *What would change this:* a difference that repeats across several runs, or a different set
 of queries on which the versions separate.
+
+## 61. RAGAS runs in an environment of its own, fed by a file
+
+`make setup-ragas` creates `.venv-ragas` from `evals/ragas/requirements.txt`. The project
+writes the samples (question, answer, retrieved passages, reference) to a file, starts
+`evals/ragas/score.py` with that environment's interpreter, and reads the scores back.
+
+*Why:* `ragas` 0.4.3, the current release, depends on `instructor`, which needs an `openai`
+package older than the one this project uses; the resolver cannot satisfy both. The choices
+were to hold the whole project back to fit a library last released in January 2026, to drop
+RAGAS, or to keep them apart. The specification names RAGAS, and a file between two
+processes is a boundary that is easy to inspect and to test.
+*Cost:* a second environment of about 600 MB; the scorer cannot import the project, so the
+few helpers it needs are written again there; and the tests that run the real RAGAS only run
+where that environment exists. `langchain-community` is pinned at 0.4.1 in it because RAGAS
+0.4.3 fails to import with 0.4.2.
+
+## 62. The judge is a small class over the `anthropic` SDK
+
+`score.py` gives RAGAS its own subclass of RAGAS's base model class, which calls
+`messages.create` and returns the text.
+
+*Why:* RAGAS asks its model wrappers for a temperature, and this model refuses any sampling
+parameter. RAGAS's LangChain wrapper is also marked deprecated in 0.4. A class of thirty
+lines sends exactly what the Claude API accepts, counts the tokens the API reports, and can
+tell a failure worth retrying (rate limit, timeout) from one that is not (a refused key, no
+credit, an unknown model). The second kind stops the run with a message. Left to RAGAS's
+defaults it would be retried and then recorded as 1,650 missing scores.
+*Detail that mattered:* RAGAS starts a new event loop for each evaluation, and an async
+client's connections belong to the loop that opened them, so each evaluation gets a client of
+its own. A test counts the requests Claude's stand-in receives to keep it that way.
+
+## 63. The reference answer is a sentence of the document; the 150 pairs are kept apart
+
+Each question-answer pair is a fact from the corpus's fact list. Its reference answer is the
+sentence of the source document that states the fact. No fact appears in both this set and
+the 80 prompt-evaluation queries, and every question has exactly one current document that
+answers it.
+
+*Why:* RAGAS's context metrics compare the retrieved passages with a reference; a reference
+in the corpus's own words makes "is the reference supported by what was retrieved" a fair
+question. Keeping the sets apart gives one set the prompts were never tuned on. One document
+per question lets "the right document was retrieved" be counted without a judge, as a check
+on the judged numbers.
+*Cost:* a single-sentence reference makes context recall nearly the same thing as that
+count, and the questions keep the generator's uniform wording.
+
+## 64. A refusal is counted, not averaged in
+
+Faithfulness and answer relevancy are averaged over answered questions; context precision
+and recall over all questions; the number of refusals is reported next to them.
+
+*Why:* a refusal contains no statements, so RAGAS returns no faithfulness for it, and scoring
+its relevancy as zero would mix "answers badly" with "does not answer". Reporting the two
+separately keeps both visible. Because all 150 questions are answerable, every refusal is a
+failure, and a configuration that answers fewer of them cannot hide that in an average.
+
+## 65. A sweep indexes other chunk sizes in namespaces of their own
+
+A configuration whose chunk size differs from the project's is indexed in
+`eval-c<size>-o<overlap>`; the configured size uses the configured namespace. Overlap for
+other sizes is 15% of the size, the ratio of the default (60 of 400).
+
+*Why:* the assistant keeps answering from its own index while a sweep runs, and nothing has
+to be restored afterwards. Indexing is incremental, so a second sweep embeds nothing.
+*Cost:* the extra namespaces stay in the index until deleted by hand.
+
+## 66. The judge is the answer model, at low effort, unless set otherwise
+
+`evaluation.judge_model` is empty by default, which means the answer model
+(`claude-haiku-5-5`); `evaluation.judge_effort` is `low`.
+
+*Why:* the maintainer's decision was to judge with Claude; the smallest model at low effort
+keeps a full sweep to a few dollars. A stronger judge is one setting away.
+*Cost:* a model judging its own family's answers may be lenient, and a small model at low
+effort is a weaker judge than a large one. Both are stated wherever the numbers are quoted.
+
+## 67. A paid run says what it expects to cost and asks first
+
+`eval ragas` and `eval sweep` print the expected number of calls, tokens and dollars and wait
+for a yes, unless `--yes` is given. The report records the estimate next to what was used.
+
+*Why:* a sweep is thousands of model calls. Offline runs ask nothing.
+*Limit:* the estimate assumes every question is answered and every chunk is full length, so
+it leans high on input tokens; its output tokens are a guess until a run has been recorded.

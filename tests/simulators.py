@@ -18,6 +18,7 @@ import email
 import json
 import math
 import threading
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -199,6 +200,9 @@ class ClaudeSimulator(_JsonServer):
         # Scripted replies as lists of content blocks, for conversations with tools:
         # {"type": "text", ...} and {"type": "tool_use", "id", "name", "input"} blocks.
         self.turns: list[list[dict[str, Any]]] = []
+        # A function from the request body to the reply text, for callers whose requests
+        # arrive in no fixed order (a judge scoring many samples at once).
+        self.responder: Callable[[Any], str] | None = None
 
     def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
         def error(status: int, kind: str, message: str) -> tuple[int, Any, dict[str, str]]:
@@ -242,6 +246,8 @@ class ClaudeSimulator(_JsonServer):
 
         system = body.get("system", "")
         messages = [Message(turn["role"], turn["content"]) for turn in body["messages"]]
+        if self.responder is not None:
+            self.replies.append((self.responder(body), "end_turn"))
         if self.replies:
             text, stop_reason = self.replies.pop(0)
         else:

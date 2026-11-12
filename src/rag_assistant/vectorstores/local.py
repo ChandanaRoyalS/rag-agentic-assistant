@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -48,6 +49,9 @@ class LocalVectorStore:
         self._metadata: dict[str, dict[str, Any]] = {}
         self._vectors: dict[str, _Vector] = {}
         self._matrix: _Vector | None = None
+        # The file is read on first use. Several threads may make that first use at once
+        # (the evaluation answers questions in parallel), so reads and writes take turns.
+        self._lock = threading.RLock()
         self.writes = 0  # times the file was rewritten, for tests and reports
 
     # -- file --------------------------------------------------------------- #
@@ -104,36 +108,44 @@ class LocalVectorStore:
     # -- interface ---------------------------------------------------------- #
 
     def info(self) -> StoreInfo:
-        exists = self._path.is_file()
-        self._load()
-        assert self._ids is not None
-        return StoreInfo("local", str(self._path), self._dimension, METRIC, len(self._ids), exists)
+        with self._lock:
+            exists = self._path.is_file()
+            self._load()
+            assert self._ids is not None
+            return StoreInfo(
+                "local", str(self._path), self._dimension, METRIC, len(self._ids), exists
+            )
 
     def fingerprints(self) -> dict[str, str]:
-        self._load()
-        return {
-            record_id: str(metadata.get(FINGERPRINT_FIELD, ""))
-            for record_id, metadata in self._metadata.items()
-        }
+        with self._lock:
+            self._load()
+            return {
+                record_id: str(metadata.get(FINGERPRINT_FIELD, ""))
+                for record_id, metadata in self._metadata.items()
+            }
 
     def upsert(self, records: Sequence[Record]) -> None:
         if not records:
             return
-        self._load()
-        for record in records:
-            self._vectors[record.id] = _unit(record.vector, self._dimension, f"Record {record.id}")
-            self._metadata[record.id] = dict(record.metadata)
-        self._save()
+        with self._lock:
+            self._load()
+            for record in records:
+                self._vectors[record.id] = _unit(
+                    record.vector, self._dimension, f"Record {record.id}"
+                )
+                self._metadata[record.id] = dict(record.metadata)
+            self._save()
 
     def delete(self, ids: Sequence[str]) -> None:
-        self._load()
-        found = [record_id for record_id in ids if record_id in self._metadata]
-        if not found:
-            return
-        for record_id in found:
-            del self._metadata[record_id]
-            del self._vectors[record_id]
-        self._save()
+        with self._lock:
+            self._load()
+            found = [record_id for record_id in ids if record_id in self._metadata]
+            if not found:
+                return
+            for record_id in found:
+                del self._metadata[record_id]
+                del self._vectors[record_id]
+            self._save()
 
     def query(
         self,
@@ -144,28 +156,31 @@ class LocalVectorStore:
         if top_k < 1:
             raise VectorStoreError("top_k must be at least 1.")
         wanted = normalize_filters(filters)
-        self._load()
-        assert self._ids is not None
-        if not self._ids:
-            return []
-        if self._matrix is None:
-            self._matrix = np.stack([self._vectors[record_id] for record_id in self._ids])
-        scores = self._matrix @ _unit(vector, self._dimension, "The query vector")
-        candidates = [
-            (float(scores[row]), record_id)
-            for row, record_id in enumerate(self._ids)
-            if all(
-                self._metadata[record_id].get(field) in values for field, values in wanted.items()
-            )
-        ]
-        candidates.sort(key=lambda item: (-item[0], item[1]))  # ties broken by ID
-        return [
-            Match(record_id, score, dict(self._metadata[record_id]))
-            for score, record_id in candidates[:top_k]
-        ]
+        with self._lock:
+            self._load()
+            assert self._ids is not None
+            if not self._ids:
+                return []
+            if self._matrix is None:
+                self._matrix = np.stack([self._vectors[record_id] for record_id in self._ids])
+            scores = self._matrix @ _unit(vector, self._dimension, "The query vector")
+            candidates = [
+                (float(scores[row]), record_id)
+                for row, record_id in enumerate(self._ids)
+                if all(
+                    self._metadata[record_id].get(field) in values
+                    for field, values in wanted.items()
+                )
+            ]
+            candidates.sort(key=lambda item: (-item[0], item[1]))  # ties broken by ID
+            return [
+                Match(record_id, score, dict(self._metadata[record_id]))
+                for score, record_id in candidates[:top_k]
+            ]
 
     def clear(self) -> None:
-        if self._path.is_file():
-            self._path.unlink()
-            self.writes += 1
-        self._ids, self._metadata, self._vectors, self._matrix = [], {}, {}, None
+        with self._lock:
+            if self._path.is_file():
+                self._path.unlink()
+                self.writes += 1
+            self._ids, self._metadata, self._vectors, self._matrix = [], {}, {}, None

@@ -8,7 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–10 complete.**
+> **Status: under construction — Steps 1–10 complete; Step 11 (RAGAS evaluation) built and
+> verified offline, its live runs still to do.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -79,6 +80,12 @@ LangSmith.
   in two runs: version 1 passed 74 and 76 of 80, version 2 passed 76 and 76. That is no
   demonstrated difference between the versions, and three of the failures were retrieval's,
   not the prompt's.
+- **Retrieval and answer quality, measured.** `rag-assistant eval ragas` answers 150
+  questions with known answers and has [RAGAS](https://docs.ragas.io) score faithfulness,
+  answer relevancy, context precision and context recall, with Claude as the judge.
+  `rag-assistant eval sweep` does the same for a grid of chunk sizes and top-k values, each
+  chunk size indexed in its own namespace. The harness is verified offline with a stand-in
+  judge; the live runs that produce numbers are still to do.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -95,7 +102,7 @@ LangSmith.
 | Human approval for write actions | 8 | done |
 | Tracing: local trace and LangSmith | 9 | done |
 | Promptfoo prompt evaluation (80 queries) | 10 | done |
-| RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
+| RAGAS evaluation (150 QA pairs) and tuning | 11 | built; live runs open |
 | Guardrails and red-team evaluation | 12–13 | planned |
 
 ## Quickstart
@@ -754,11 +761,40 @@ that is Step 11. Reports: [run 1](evals/results/promptfoo/2026-11-12T115813Z-liv
 [evals/README.md](evals/README.md) describes the two prompt versions, how the queries were
 built, and exactly what each check does and does not establish.
 
+## Measuring retrieval and answers
+
+Chunk size, top-k and the abstention threshold are settings. Whether a change to one of them
+helps is measured on 150 questions with known answers:
+
+```bash
+make setup-ragas                       # once: a separate environment for RAGAS
+rag-assistant eval ragas               # the settings in effect
+rag-assistant eval sweep --sample 50   # chunk sizes 100, 200, 400 by top-k 3, 5, 8
+```
+
+Every question goes through the answer pipeline; [RAGAS](https://docs.ragas.io) then scores
+**faithfulness** (are the answer's statements supported by the retrieved passages), **answer
+relevancy**, **context precision** and **context recall**, with a model as the judge. The
+report adds what needs no judge: how many questions were answered, how often the document
+that states the answer was retrieved, and what other abstention thresholds would have
+refused. A sweep indexes each chunk size in a namespace of its own, so the index the
+assistant answers from is never touched.
+
+With the default settings the run is offline: the judge is a stand-in that decides by word
+overlap, the report says it is not a quality result, and the files are git-ignored. With the
+Claude and Pinecone keys in `.env` the answers and the judging come from Claude. Such a run
+prints what it expects to cost and asks before it starts. No results are quoted here yet
+because no live run has been recorded.
+
+RAGAS has its own environment because it cannot be installed next to this project's
+dependencies. [evals/README.md](evals/README.md) explains that, how the 150 pairs were built,
+what each metric is, and how far the numbers can be trusted.
+
 ## Configuration
 
 | What | Where | Committed? |
 |------|-------|------------|
-| Non-secret settings: chunk size, embedding batch size, index name, top-k, abstention threshold, filters, models, providers, agent limits, tracing | [`config/settings.yaml`](config/settings.yaml) | yes |
+| Non-secret settings: chunk size, embedding batch size, index name, top-k, abstention threshold, filters, models, providers, agent limits, tracing, evaluation | [`config/settings.yaml`](config/settings.yaml) | yes |
 | API keys and personal overrides | `.env`, copied from [`.env.example`](.env.example) | no, git-ignored |
 
 Values are resolved in this order, later wins:
@@ -803,7 +839,7 @@ no key.
 │   ├── mcp_servers/         knowledge-base and ticketing MCP servers, and the client helpers
 │   ├── agent/               LangGraph agent: state, graph, models, MCP tool adapter
 │   ├── tracing/             local trace recorder, settings fingerprint, LangSmith wiring
-│   ├── evals/               query-set builder, the four checks, the Promptfoo runner
+│   ├── evals/               query sets, checks, the Promptfoo runner, the RAGAS runner
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── prompts/
 │   ├── answer.v1.yaml       the answer prompt, versioned
@@ -813,8 +849,9 @@ no key.
 │   ├── corpus/              412 synthetic documents, manifest, facts (see data/README.md)
 │   └── fixtures/            20 synthetic seed tickets
 ├── evals/
-│   ├── datasets/            evaluation inputs, versioned with the code (80 prompt queries)
+│   ├── datasets/            evaluation inputs, versioned with the code (80 prompt queries, 150 QA pairs)
 │   ├── promptfoo/           Promptfoo configuration, provider and assertions
+│   ├── ragas/               the RAGAS scorer and its environment's pinned requirements
 │   └── results/             outputs of real evaluation runs
 ├── docs/
 │   ├── agent-graph.md       the agent's graph, generated from the code

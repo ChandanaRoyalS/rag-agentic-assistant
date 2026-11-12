@@ -247,6 +247,30 @@ class TracingSettings(_Section):
 DEFAULT_ABSTAIN_THRESHOLDS: dict[str, float] = {"mock": 0.2, "pinecone": 0.3, "openai": 0.3}
 
 
+class EvaluationSettings(_Section):
+    """The RAGAS evaluation: who judges, how hard, and how many requests at once."""
+
+    judge_model: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Model that judges answers. Empty means the answer model.",
+    )
+    judge_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = Field(
+        default="low", description="How hard the judge thinks. Empty means the model's default."
+    )
+    judge_max_output_tokens: int = Field(
+        default=4000, ge=256, le=128000, description="Most tokens per judge reply, thinking too."
+    )
+    judge_workers: int = Field(default=4, ge=1, le=32, description="Judge requests in flight.")
+    answer_workers: int = Field(
+        default=4, ge=1, le=16, description="Questions answered at once in a live run."
+    )
+    ragas_python: Path = Field(
+        default=Path(".venv-ragas/bin/python"),
+        description="Interpreter of the separate environment RAGAS is installed in.",
+    )
+
+
 class Settings(_Section):
     """Every non-secret setting. Safe to print and to store with evaluation results."""
 
@@ -259,6 +283,7 @@ class Settings(_Section):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
     tracing: TracingSettings = Field(default_factory=TracingSettings)
+    evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
 
     @property
     def abstain_threshold(self) -> float:

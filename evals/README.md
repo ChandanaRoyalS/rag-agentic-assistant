@@ -6,6 +6,7 @@ Kept apart from application code (`src/`) and configuration (`config/`).
 |------|----------|
 | `evals/datasets/` | Evaluation inputs, versioned with the code: the 80 prompt-evaluation queries (Step 10), the 150 RAGAS question–answer pairs (Step 11), red-team fixtures (Step 13). Synthetic data only. |
 | `evals/promptfoo/` | The Promptfoo configuration, and the provider and assertions it calls. |
+| `evals/ragas/` | The script that scores samples with RAGAS, and the pinned requirements of the separate environment it runs in. |
 | `evals/results/` | Outputs of real evaluation runs, committed so that every number quoted in the README can be traced to a file. |
 
 ## Results policy
@@ -163,3 +164,106 @@ expected fact. When that is low, the prompt is not what is failing.
   here is a gain on these queries.
 - **Both versions see the same retrieved passages for a query** (retrieval does not depend on
   the prompt), so a difference between them is the prompt's and the model's doing.
+
+## Retrieval and answer quality with RAGAS
+
+**The question it answers:** how good are the retrieved passages and the answers, for a given
+chunk size, top-k and abstention threshold, on 150 questions with known answers?
+
+```bash
+make setup-ragas                  # once: creates .venv-ragas (about 600 MB)
+rag-assistant eval ragas          # the settings in effect, all 150 questions
+rag-assistant eval ragas --chunk-size 200 --top-k 8 --threshold 0.25    # another configuration
+rag-assistant eval sweep          # chunk sizes 100, 200, 400 by top-k 3, 5, 8: nine configurations
+rag-assistant eval sweep --sample 50      # the same on 50 of the questions per configuration
+```
+
+Each run answers the questions through this project's own pipeline, has
+[RAGAS](https://docs.ragas.io) score the answers, and writes a report and a result file to
+`evals/results/ragas/`. With the default settings everything is offline, the judge is a
+stand-in that decides by word overlap, and the run is a harness check. With the Claude and
+Pinecone keys in `.env` and the providers switched on, answers come from Claude, the judge is
+Claude, and the run is a measurement. A run that calls paid services prints what it expects
+to use and asks before starting (`--yes` skips the question).
+
+### Why two environments
+
+RAGAS 0.4.3 depends on a library that needs an older `openai` package than this project
+uses, so the two cannot be installed together. The work is split:
+
+| Where | What happens |
+|-------|--------------|
+| The project's environment | Index the corpus for the configuration, answer the questions, write the samples to a file; afterwards read the scores, add what needs no judge, write the results |
+| `.venv-ragas` | `evals/ragas/score.py` reads the samples, runs RAGAS, writes the scores. It imports nothing from the project |
+
+`evals/ragas/requirements.txt` pins every package of the second environment. One pin is not
+RAGAS's own: `langchain-community` is held at 0.4.1, because RAGAS 0.4.3 imports a module that
+0.4.2 removed and cannot be imported with it.
+
+### The 150 question-answer pairs
+
+`evals/datasets/ragas_qa.jsonl`, built from the corpus's fact list with a fixed seed;
+`rag-assistant eval qa` checks the file against the builder and `--write` rebuilds it.
+
+| Kind of document | Pairs |
+|------------------|-------|
+| how-to | 32 |
+| troubleshooting | 30 |
+| FAQ | 30 |
+| release note | 26 |
+| policy | 20 |
+| reference | 12 |
+
+- **The reference answer is a sentence of the source document**: the one that states the
+  fact. It was not written for the evaluation.
+- **Every question has exactly one current document that answers it**, so "was the right
+  document retrieved" has a definite answer.
+- **No fact is shared with the 80 prompt-evaluation queries.** The prompts were written
+  against those; these 150 were not looked at while writing them.
+- All 150 are answerable. A refusal here is a failure to answer, and the report counts it.
+
+### What is measured
+
+Four RAGAS metrics, each between 0 and 1, decided by the judge model:
+
+| Metric | What it says | Needs |
+|--------|--------------|-------|
+| Faithfulness | The share of the answer's statements that the retrieved passages support | question, answer, passages |
+| Answer relevancy | How directly the answer addresses the question. The judge writes questions the answer would be an answer to; they are compared with the real question by embedding similarity | question, answer |
+| Context precision | Whether the passages that help with the reference answer are ranked above those that do not | question, passages, reference |
+| Context recall | The share of the reference answer's statements that the retrieved passages contain | question, passages, reference |
+
+Faithfulness and answer relevancy are averaged over the questions that were answered: a
+refusal makes no statements to check. Context precision and context recall are averaged over
+all questions. The number of refusals is reported beside them, so a configuration cannot look
+better by answering less.
+
+Beside the judged metrics, four counts that need no judge:
+
+| Count | What it is |
+|-------|------------|
+| Answered | Questions that got an answer, and why the others did not |
+| Right document retrieved | The document the fact was taken from is among the passages; and how often it is first |
+| A retrieved chunk contains the short answer | A string test on the fact's value, as in the prompt evaluation; it overcounts common values such as "30 days" |
+| The answer contains the short answer | The same test on the answer |
+
+The report of a single configuration also shows, for thresholds from 0.10 to 0.40, how many
+of the 150 answerable questions would be refused on retrieval score alone, and how many of
+the 14 unanswerable questions of the prompt evaluation (5 unrelated to the product, 9 about
+it).
+
+### Reading the numbers
+
+- **The judge is a model, and the same family as the model that wrote the answers.** Its
+  verdicts vary a little from run to run and may be lenient toward its own style. The judge
+  runs with `evaluation.judge_effort: low` to keep the cost down.
+- **The scores of one run are one sample.** With 150 questions, a difference of a couple of
+  hundredths between two configurations is within what a rerun changes. With `--sample 50`
+  the uncertainty is larger still.
+- **Context recall is judged against one sentence.** The reference is a single sentence, so
+  recall is close to "was that fact retrieved", which the "right document" count also shows
+  without a judge.
+- **The questions are in the corpus generator's wording**, as in the prompt evaluation.
+- **The cost printed before a run is an estimate.** It assumes every question is answered
+  and every chunk is as long as the chunk size, so its input tokens lean high; its output
+  tokens are a guess. The report gives the real counts next to it.
