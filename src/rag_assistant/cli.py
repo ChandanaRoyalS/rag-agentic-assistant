@@ -998,6 +998,9 @@ _EDIT_ATTEMPTS = 3
 def _approval_prompt(requests: Sequence[ApprovalRequest]) -> Decisions:
     """Show each pending write and ask what to do with it. No clear yes means no.
 
+    Approve: a, approve, y, yes. Edit: e, edit. Reject: r, reject, n, no, or Enter,
+    then an optional reason. Any other text rejects and is kept as the reason.
+
     Prompts go to standard error, so `--json` output stays clean. When there is no
     one to answer (input closed), the call is rejected.
     """
@@ -1016,8 +1019,9 @@ def _approval_prompt(requests: Sequence[ApprovalRequest]) -> Decisions:
         except (typer.Abort, EOFError):
             typer.echo("  No answer: rejected.", err=True)
             continue  # no entry means rejected
-        choice = choice.strip().lower()
-        if choice in ("a", "approve"):
+        typed = " ".join(choice.split())
+        choice = typed.lower()
+        if choice in ("a", "approve", "y", "yes"):
             decisions[request["id"]] = {"action": "approve"}
             typer.echo("  Approved.", err=True)
         elif choice in ("e", "edit"):
@@ -1028,7 +1032,7 @@ def _approval_prompt(requests: Sequence[ApprovalRequest]) -> Decisions:
             else:
                 decisions[request["id"]] = {"action": "edit", "arguments": edited}
                 typer.echo("  Approved with your changes.", err=True)
-        else:
+        elif choice in ("r", "reject", "n", "no"):
             try:
                 reason = typer.prompt(
                     "  Reason (optional)", default="", err=True, show_default=False
@@ -1037,6 +1041,11 @@ def _approval_prompt(requests: Sequence[ApprovalRequest]) -> Decisions:
                 reason = ""
             decisions[request["id"]] = {"action": "reject", "reason": reason.strip()}
             typer.echo("  Rejected.", err=True)
+        else:
+            # Not one of the answers. It is not a yes, so it is a no; someone who typed
+            # their reason straight away should not lose it.
+            decisions[request["id"]] = {"action": "reject", "reason": typed[:300]}
+            typer.echo("  Rejected, with what you typed as the reason.", err=True)
     return decisions
 
 

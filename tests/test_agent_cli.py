@@ -285,16 +285,39 @@ def test_approving_at_the_prompt_runs_the_write(desk: Path) -> None:
     assert ticket(1007)["priority"] == "urgent"
 
 
-@pytest.mark.parametrize("typed", ["r\nnot urgent\n", "\n\n", "no\n\n", "yes please\n\n"])
-def test_anything_but_a_or_e_at_the_prompt_rejects(desk: Path, typed: str) -> None:
+@pytest.mark.parametrize("typed", ["r\nnot urgent\n", "\n\n", "no\n\n", "N\n\n", "reject\n\n"])
+def test_r_n_or_enter_at_the_prompt_rejects(desk: Path, typed: str) -> None:
     """Enter alone is a rejection: the default is no."""
     result = run("agent", "ask", "Set TCK-1007 to urgent", input=typed)
 
     assert result.exit_code == 0, result.output
-    assert "Rejected." in result.stderr
+    assert "  Rejected." in result.stderr
     assert "nothing was changed" in result.stdout
     assert "Tools: update_ticket (write, rejected)" in result.stdout
     assert ticket(1007)["priority"] == "normal"
+
+
+@pytest.mark.parametrize("typed", ["not urgent", "yes please", "ok", "approve it", "1"])
+def test_any_other_text_at_the_prompt_rejects_and_is_kept_as_the_reason(
+    desk: Path, typed: str
+) -> None:
+    """Someone who types their reason straight away is not asked again, and does not lose it."""
+    result = run("agent", "ask", "Set TCK-1007 to urgent", "--show-steps", input=typed + "\n")
+
+    assert result.exit_code == 0, result.output
+    assert "Rejected, with what you typed as the reason." in result.stderr
+    assert "Reason (optional)" not in result.stderr
+    assert f"declined: {typed}. Nothing was changed." in result.stdout
+    assert ticket(1007)["priority"] == "normal"
+
+
+@pytest.mark.parametrize("typed", ["a", "A", "approve", "y", "yes", " Yes "])
+def test_the_answers_that_approve(desk: Path, typed: str) -> None:
+    result = run("agent", "ask", "Set TCK-1007 to urgent", input=typed + "\n")
+
+    assert result.exit_code == 0, result.output
+    assert "  Approved." in result.stderr
+    assert ticket(1007)["priority"] == "urgent"
 
 
 def test_editing_at_the_prompt_runs_the_write_with_the_typed_arguments(desk: Path) -> None:

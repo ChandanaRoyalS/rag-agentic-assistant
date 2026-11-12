@@ -3,8 +3,7 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–7 complete. Step 8 is built and verified offline; its live run with Claude
-is still open.** Next: that live run, then Step 9 (tracing with LangSmith).
+**Status: Steps 1–8 complete.** Next: Step 9 (tracing with LangSmith).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -15,7 +14,7 @@ is still open.** Next: that live run, then Step 9 (tracing with LangSmith).
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ✅ done |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ✅ done |
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ✅ done |
-| 8 | Human approval for write actions (LangGraph interrupt) | 7 | 🟡 offline done, live run open |
+| 8 | Human approval for write actions (LangGraph interrupt) | 7 | ✅ done |
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ⬜ next |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ⬜ |
@@ -229,7 +228,7 @@ Not in this step, on purpose: the two tools that change data are offered to the 
 never run. A call to one comes back as "not done, this needs approval". Step 8 replaces that
 refusal with a pause for a person's decision. *(Done in Step 8.)*
 
-### Step 8 — Human approval for write actions 🟡
+### Step 8 — Human approval for write actions ✅
 
 **Goal:** nothing changes state without an explicit yes.
 **Depends on:** 7. **Credentials:** none for the demo.
@@ -241,8 +240,9 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       *(The store file is compared byte for byte.)*
 - [x] A command-line chat shows the approval prompt; a scripted demo reproduces it without
       credentials. *(`agent chat` and `agent demo`; `agent ask` shows the same prompt.)*
-- [ ] Live path verified by a real run with the Claude API. *(Added during this step, to match
-      the earlier ones. Open: it needs the maintainer's key and a person at the prompt.)*
+- [x] Live path verified by a real run with the Claude API. *(Added during this step, to match
+      the earlier ones. Run by the maintainer on 2026-11-12: one conversation with a rejected,
+      an edited and an approved write, recorded in the progress log.)*
 
 ### Step 9 — Tracing with LangSmith
 
@@ -387,10 +387,13 @@ re-checked in detail at the step that first uses it.
 - **How well the agent chooses is unmeasured.** Claude Haiku 5.5 took the expected route on
   each of five live questions under agent prompt v1. That is five questions, not a rate;
   Step 10 measures it.
-- **Step 8 live run.** No write has been asked for by the real model yet: in Step 7's live
-  run it looked a ticket up and asked for confirmation instead. The approval flow has run
-  with scripted turns, with the offline rule set, and with the real Claude packages against
-  a stand-in, but not with Claude deciding to change a ticket and a person answering.
+- **Approval has been run live once.** One conversation, three writes, each decided
+  differently, all handled as designed. Not seen live: two writes in one model turn, a write
+  together with a search, a reason given with a rejection, and the model's behaviour when a
+  declined change is asked for again and again.
+- **Input tokens grow through a conversation.** Every turn resends the history: the four
+  questions of the live chat took 8,461, 9,061, 10,278 and 11,606 input tokens. Nothing
+  trims or summarises old turns, and prompt caching is not used.
 - **A paused run does not survive the program.** The checkpointer keeps state in memory.
   That covers a pause inside `agent ask` or `agent chat`; closing the program while it waits
   loses the conversation (the ticket store, on disk, is unaffected). A durable checkpointer
@@ -929,3 +932,41 @@ Verified by running:
   All 29 are caught now.
 
 Not verified: anything against the real Claude API (see open items).
+
+### 2026-11-12 — Step 8 live run: complete
+
+Run by the maintainer on macOS at commit `7f58999` (852 tests passing there, Python 3.12.14):
+`agent demo`, then one `agent chat --show-steps` conversation with Claude Haiku 5.5, Pinecone
+for embeddings and the index, agent prompt v1, MCP servers in-process.
+
+| Typed | At the approval prompt | What happened |
+|-------|------------------------|---------------|
+| What is the status of TCK-1007? | no prompt | `get_ticket`. Reply: open, normal priority, no assignee, no comments, created 5 November 2026. 8,461 input and 120 output tokens |
+| Please raise the priority of TCK-1007 to urgent | declined | Claude asked for `update_ticket` with `priority: urgent`; the run paused and showed the call. After the rejection Claude said it could not make the change because approval was declined, that the ticket was still at normal priority, and offered to try again if asked. It made no second attempt. 9,061 and 351 tokens |
+| Please raise the priority of TCK-1007 to urgent | `e`, then `{"ticket_id": "TCK-1007", "priority": "high"}` | The call ran with the edited arguments. Claude reported that the ticket is now high, not urgent, that the change was applied with "high" instead of what was asked, and that it had not made a second change. 10,278 and 301 tokens |
+| Please open a ticket for sam@oakfield.example: PDF export gives a blank page | `a` | Claude asked for `create_ticket` with a subject, a description it wrote, and the address; the full arguments were shown before anything was created. After approval: TCK-1021, open, normal priority, product "other". 11,606 and 268 tokens |
+
+Every route was `reason > approval > tools > reason > finish` for the three writes, with no
+failures. The replies match the seed ticket and the store's behaviour: TCK-1007's creation
+date is right, the edited call changed the priority to high, and the next free ID was
+TCK-1021. The store was reset to the seed afterwards. The demo printed the same transcript
+as in the README.
+
+What this confirmed, which the stand-ins could not: Claude does call the write tools when
+asked to change something; a paused run resumes cleanly with the real model on the other
+side; and the model reads the two special results correctly, "declined" and "run with changed
+arguments", and tells the user what actually happened rather than what it had requested.
+
+What it showed that needed fixing, fixed the same day: at the first approval prompt the
+maintainer typed the reason ("not urgent") instead of `r`. That was correctly treated as a
+rejection, but the reason was lost, because the prompt then asked for it separately and got
+an empty line. Text that is not one of the answers is now kept as the reason, and the second
+question is not asked. `y` and `yes` are accepted as approval alongside `a`.
+
+What it did not show: see open items.
+
+Cost of the four questions at the published price for prompts under 100,000 tokens ($0.10 per
+million input tokens, $0.50 per million output tokens, read on 2026-11-11): 39,406 input and
+1,040 output tokens, about $0.0045. Computed from the token counts, not read from a bill.
+
+Suite after the prompt fix: 864 tests, passing on Python 3.11, 3.12 and 3.13.

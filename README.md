@@ -8,8 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–7 complete; Step 8 (approval for changes) works offline
-> and its live run with Claude is still open.**
+> **Status: under construction — Steps 1–8 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -63,7 +62,8 @@ LangSmith.
   run pauses on a LangGraph interrupt with its state saved, shows you the exact call, and
   waits. Approve it, reject it, or edit its arguments first. `rag-assistant agent chat` is a
   conversation with that prompt built in, and `rag-assistant agent demo` replays the whole
-  flow with no key.
+  flow with no key. Verified with Claude on 2026-11-12: one write rejected, one edited, one
+  approved, each handled as designed.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -77,7 +77,7 @@ LangSmith.
 | RAG answers with inline citations and abstention | 5 | done |
 | MCP servers for ticketing and knowledge base | 6 | done |
 | LangGraph ReAct agent: routing, retry limits, fallback | 7 | done |
-| Human approval for write actions | 8 | works offline; live run open |
+| Human approval for write actions | 8 | done |
 | LangSmith tracing | 9 | planned |
 | Promptfoo prompt evaluation (80 queries) | 10 | planned |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
@@ -600,12 +600,13 @@ Approval needed: update_ticket (changes existing data)
 
 | You answer | What happens |
 |------------|--------------|
-| `a` | The call runs as shown |
+| `a` or `y` | The call runs as shown |
 | `e` | You type new arguments as one line of JSON; the call runs with yours, and the model is told they were changed |
-| `r`, Enter, or anything else | The call does not run. The model is told it was declined, with your reason if you give one, and not to try again unless asked |
+| `r`, `n` or Enter | The call does not run. You are asked for an optional reason. The model is told it was declined, with the reason, and not to try again unless asked |
+| any other text | Rejected, with what you typed kept as the reason |
 | nothing (input closed, for example in a script) | Rejected |
 
-- **The default is no.** Only `a` or a completed edit lets a write run. A decision applies
+- **The default is no.** Only `a`, `y` or a completed edit lets a write run. A decision applies
   to one tool call: approving one does not approve the next.
 - **Nothing runs while it waits.** If the same model turn also asked for a search, that
   waits too. Tests compare the ticket file byte for byte before the pause, during it, and
