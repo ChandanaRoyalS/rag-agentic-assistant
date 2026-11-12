@@ -19,8 +19,10 @@ from rag_assistant.embeddings import (
     EmbeddingError,
     HashingEmbedder,
     OpenAIEmbedder,
+    PineconeEmbedder,
     build_embedder,
 )
+from rag_assistant.embeddings.base import backoff_delay
 from rag_assistant.embeddings.openai_embedder import MAX_ESTIMATED_TOKENS_PER_REQUEST
 from rag_assistant.ingestion.chunking import count_tokens
 
@@ -470,3 +472,202 @@ def test_real_sdk_an_unreachable_service_is_retried_then_reported(loopback_only:
         embedder.embed_documents(["hello"])
 
     assert sleeps == [1.0]
+
+
+# --------------------------------------------------------------------------- #
+# Pinecone-hosted embeddings: the real Pinecone SDK against a local stand-in
+# --------------------------------------------------------------------------- #
+
+
+def hosted_embedder(simulator: Any, **options: Any) -> tuple[PineconeEmbedder, list[float]]:
+    import pinecone
+
+    client = pinecone.Pinecone(
+        api_key="test-pinecone-key",
+        host=simulator.url,
+        retry_config=pinecone.RetryConfig(max_retries=0),
+    )
+    sleeps: list[float] = []
+    options.setdefault("model", "llama-text-embed-v2")
+    embedder = PineconeEmbedder(client, sleep=sleeps.append, jitter=lambda: 1.0, **options)
+    return embedder, sleeps
+
+
+def test_hosted_passages_and_queries_are_sent_with_their_input_type(
+    pinecone_simulator: Any,
+) -> None:
+    embedder, _ = hosted_embedder(pinecone_simulator, batch_size=2)
+
+    vectors = embedder.embed_documents(["a refund", "the shipping policy", "opening hours"])
+    query = embedder.embed_query("a refund")
+
+    assert (embedder.name, embedder.dimension) == ("llama-text-embed-v2", 1024)
+    assert [len(v) for v in vectors] == [1024, 1024, 1024]
+    assert query == vectors[0] == HashingEmbedder(1024).embed_query("a refund")
+    passage = {"input_type": "passage", "truncate": "NONE"}
+    assert pinecone_simulator.calls("/embed") == [
+        {
+            "model": "llama-text-embed-v2",
+            "inputs": [{"text": "a refund"}, {"text": "the shipping policy"}],
+            "parameters": passage,
+        },
+        {
+            "model": "llama-text-embed-v2",
+            "inputs": [{"text": "opening hours"}],
+            "parameters": passage,
+        },
+        {
+            "model": "llama-text-embed-v2",
+            "inputs": [{"text": "a refund"}],
+            "parameters": {"input_type": "query", "truncate": "NONE"},
+        },
+    ]
+    assert pinecone_simulator.headers[0]["api-key"] == "test-pinecone-key"
+    assert (embedder.usage.requests, embedder.usage.texts, embedder.usage.retries) == (3, 4, 0)
+    assert embedder.usage.tokens == sum(
+        count_tokens(t) for t in ("a refund", "the shipping policy", "opening hours", "a refund")
+    )
+
+
+def test_hosted_requests_never_exceed_the_service_limit_of_96_inputs(
+    pinecone_simulator: Any,
+) -> None:
+    embedder, _ = hosted_embedder(pinecone_simulator, batch_size=500)
+    texts = [f"text number {n}" for n in range(200)]
+
+    vectors = embedder.embed_documents(texts)
+
+    assert len(vectors) == 200
+    assert [len(call["inputs"]) for call in pinecone_simulator.calls("/embed")] == [96, 96, 8]
+    assert embedder.request_count(texts) == 3
+
+
+def test_hosted_shortened_vectors_are_requested_and_named(pinecone_simulator: Any) -> None:
+    embedder, _ = hosted_embedder(pinecone_simulator, dimensions=384)
+
+    [vector] = embedder.embed_documents(["hello there"])
+
+    assert len(vector) == embedder.dimension == 384
+    assert embedder.name == "llama-text-embed-v2@384"
+    assert pinecone_simulator.calls("/embed")[0]["parameters"]["dimension"] == 384
+
+
+def test_hosted_rate_limits_and_server_errors_are_retried_with_backoff(
+    pinecone_simulator: Any,
+) -> None:
+    embedder, sleeps = hosted_embedder(pinecone_simulator)
+    pinecone_simulator.embed_failures = [(429, {"retry-after": "3"}), (503, {}), (500, {})]
+
+    assert len(embedder.embed_documents(["hello"])) == 1
+    assert sleeps == [3.0, 2.0, 4.0]  # the server's wait, then the doubling steps
+    assert (embedder.usage.requests, embedder.usage.retries) == (4, 3)
+    assert len(pinecone_simulator.calls("/embed")) == 4  # the SDK added no retries of its own
+
+
+def test_hosted_gives_up_after_the_configured_retries_and_explains_the_free_limits(
+    pinecone_simulator: Any,
+) -> None:
+    embedder, sleeps = hosted_embedder(pinecone_simulator, max_retries=2)
+    pinecone_simulator.embed_failures = [(429, {})] * 10
+
+    with pytest.raises(EmbeddingError) as error:
+        embedder.embed_documents(["hello"])
+
+    assert "still failing after 3 attempts: RateLimitError" in str(error.value)
+    assert "free plan limits embedding tokens per minute and per month" in str(error.value)
+    assert len(pinecone_simulator.calls("/embed")) == 3
+    assert sleeps == [1.0, 2.0]
+
+
+@pytest.mark.parametrize(
+    "status, message",
+    [
+        (401, "Pinecone rejected the API key"),
+        (400, r"refused the embedding request \(400\)"),
+        (403, r"refused the embedding request \(403\)"),
+    ],
+)
+def test_hosted_errors_that_retrying_cannot_fix_fail_at_once(
+    pinecone_simulator: Any, status: int, message: str
+) -> None:
+    embedder, sleeps = hosted_embedder(pinecone_simulator)
+    pinecone_simulator.embed_failures = [(status, {})]
+
+    with pytest.raises(EmbeddingError, match=message) as error:
+        embedder.embed_documents(["hello"])
+
+    assert len(pinecone_simulator.calls("/embed")) == 1
+    assert sleeps == []
+    assert "test-pinecone-key" not in str(error.value)
+
+
+def test_hosted_a_text_over_the_model_limit_is_an_error_not_a_silent_cut(
+    pinecone_simulator: Any,
+) -> None:
+    embedder, _ = hosted_embedder(pinecone_simulator)
+
+    with pytest.raises(EmbeddingError, match="exceeds 2048 tokens"):
+        embedder.embed_documents(["word " * 2500])
+
+
+def test_hosted_unknown_models_are_reported(pinecone_simulator: Any) -> None:
+    with pytest.raises(EmbeddingError, match=r"Set embedding\.dimensions"):
+        hosted_embedder(pinecone_simulator, model="some-future-model")
+    embedder, _ = hosted_embedder(pinecone_simulator, model="some-future-model", dimensions=64)
+
+    with pytest.raises(EmbeddingError, match="has no embedding model 'some-future-model'"):
+        embedder.embed_documents(["hello"])
+
+
+def test_hosted_refuses_an_empty_text_before_calling_the_service(pinecone_simulator: Any) -> None:
+    embedder, _ = hosted_embedder(pinecone_simulator)
+
+    with pytest.raises(EmbeddingError, match="empty text"):
+        embedder.embed_query("  ")
+
+    assert pinecone_simulator.calls("/embed") == []
+
+
+def test_hosted_embedder_is_built_from_settings_with_the_default_model(tmp_path: Path) -> None:
+    env = {"RAG_EMBEDDING__PROVIDER": "pinecone", "PINECONE_API_KEY": "test-pinecone-key"}
+    config = load_config(root=tmp_path, env=env, read_dotenv=False)
+
+    embedder = build_embedder(config)
+
+    assert isinstance(embedder, PineconeEmbedder)
+    assert (embedder.name, embedder.dimension) == ("llama-text-embed-v2", 1024)
+    assert embedder.request_count(["x"] * 200) == 3
+    assert embedder.usage.requests == 0
+
+
+def test_hosted_embedder_needs_the_pinecone_key(tmp_path: Path) -> None:
+    config = load_config(
+        root=tmp_path, env={"RAG_EMBEDDING__PROVIDER": "pinecone"}, read_dotenv=False
+    )
+
+    with pytest.raises(EmbeddingError, match="PINECONE_API_KEY is not set"):
+        build_embedder(config)
+
+
+def test_a_configured_model_overrides_the_provider_default(tmp_path: Path) -> None:
+    env = {
+        "RAG_EMBEDDING__PROVIDER": "openai",
+        "RAG_EMBEDDING__MODEL": "text-embedding-3-large",
+        "OPENAI_API_KEY": "test-openai-key",
+    }
+    config = load_config(root=tmp_path, env=env, read_dotenv=False)
+
+    assert build_embedder(config).name == "text-embedding-3-large"
+
+
+# --------------------------------------------------------------------------- #
+# Backoff
+# --------------------------------------------------------------------------- #
+
+
+def test_backoff_doubles_is_jittered_and_never_exceeds_a_minute() -> None:
+    assert [backoff_delay(n, None, 1.0) for n in range(8)] == [1, 2, 4, 8, 16, 32, 60, 60]
+    assert backoff_delay(2, None, 0.0) == 2.0  # half of the 4-second step
+    assert backoff_delay(0, 7.0, 1.0) == 7.0  # the server's wait wins
+    assert backoff_delay(0, 3600.0, 1.0) == 60.0
+    assert backoff_delay(0, -5.0, 1.0) == 0.0

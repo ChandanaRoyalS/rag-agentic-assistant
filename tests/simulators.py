@@ -165,6 +165,9 @@ class PineconeSimulator(_JsonServer):
         self.documents: dict[str, dict[str, dict[str, Any]]] = {}  # namespace -> id -> document
         self.reject_api_key = False
         self.unknown_namespace_is_404 = False  # answer reads of an unwritten namespace with 404
+        # Hosted embeddings: (status, headers) returned, in order, before requests succeed.
+        self.embed_failures: list[tuple[int, dict[str, str]]] = []
+        self.embed_dimension = 1024
         self.stats_lag = 0  # how many statistics calls still report the previous counts
         self._reported: dict[str, int] = {}
 
@@ -195,8 +198,46 @@ class PineconeSimulator(_JsonServer):
         return None
 
     def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
+        if method == "POST" and path == "/embed" and not self.reject_api_key:
+            return self._embed(body)
         status, payload = self._route(method, path, body)
         return status, payload, {}
+
+    def _embed(self, body: Any) -> tuple[int, Any, dict[str, str]]:
+        """Hosted embeddings, with the documented limits of llama-text-embed-v2."""
+
+        def refuse(status: int, message: str) -> tuple[int, Any, dict[str, str]]:
+            error = {"code": "INVALID_ARGUMENT", "message": message}
+            return status, {"error": error, "status": status}, {}
+
+        if self.embed_failures:
+            status, headers = self.embed_failures.pop(0)
+            return (
+                status,
+                {"error": {"code": "ERROR", "message": "simulated"}, "status": status},
+                headers,
+            )
+        if body["model"] not in {"llama-text-embed-v2", "multilingual-e5-large"}:
+            return refuse(404, f"model {body['model']} not found")
+        texts = [item["text"] for item in body["inputs"]]
+        parameters = body.get("parameters") or {}
+        if parameters.get("input_type") not in {"passage", "query"}:
+            return refuse(400, "input_type must be passage or query")
+        if len(texts) > 96:
+            return refuse(400, "at most 96 inputs per request")
+        if parameters.get("truncate") == "NONE" and any(count_tokens(t) > 2048 for t in texts):
+            return refuse(400, "input exceeds 2048 tokens")
+        embedder = HashingEmbedder(parameters.get("dimension") or self.embed_dimension)
+        payload = {
+            "model": body["model"],
+            "vector_type": "dense",
+            "data": [
+                {"values": vector, "vector_type": "dense"}
+                for vector in embedder.embed_documents(texts)
+            ],
+            "usage": {"total_tokens": sum(count_tokens(text) for text in texts)},
+        }
+        return 200, payload, {}
 
     def _route(self, method: str, path: str, body: Any) -> tuple[int, Any]:
         not_found = (404, {"error": {"code": "NOT_FOUND", "message": "not found"}, "status": 404})

@@ -3,8 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–3 complete. Step 4 is built and verified offline; its live run with real
-OpenAI and Pinecone keys is still open.** Next: that live run, then Step 5 (RAG answers).
+**Status: Steps 1–3 complete. Step 4 is built and verified offline; its live run with a real
+Pinecone key is still open.** Next: that live run, then Step 5 (RAG answers).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -43,14 +43,30 @@ OpenAI and Pinecone keys is still open.** Next: that live run, then Step 5 (RAG 
 6. **No secrets, no private data.** Only synthetic or appropriately licensed documents are
    committed. Real keys live in `.env`, which is git-ignored.
 
+## Changes to the specification
+
+The project was specified with OpenAI models. On 2026-11-11 the maintainer chose to build it
+without an OpenAI account:
+
+| Part | Specified | Now | Why |
+|------|-----------|-----|-----|
+| Answer model (and, where the tools allow, evaluation judges) | GPT-4o mini | Claude Haiku 5.5 through the Claude API | The maintainer has Claude API credit. It also removes the dependence on GPT-4o mini, which OpenAI shuts down on 2027-01-14 |
+| Embeddings | OpenAI `text-embedding-3-small` | `llama-text-embed-v2`, hosted by Pinecone | Runs on the same free Pinecone account as the index, so no second paid service is needed |
+
+Everything else is as specified: Pinecone, LangGraph, LangSmith, MCP, Promptfoo, RAGAS and
+DeepEval. The OpenAI embedder built in Step 4 stays in the code as a selectable provider and
+stays tested. Each evaluation tool's support for Claude as the judge model is confirmed in
+that tool's step, before it is used. Wherever this checklist says "the answer model" or "the
+embedding model", these are the ones meant.
+
 ## Requirement map
 
 Every requirement in the project specification, and the step(s) that deliver it.
 
 | ID | Requirement | Steps |
 |----|-------------|-------|
-| R1 | Ingestion for 400+ support and policy documents: clean, normalize, section-aware chunks with metadata, `text-embedding-3-small` embeddings, Pinecone index | 2, 3, 4 |
-| R2 | RAG layer: metadata filtering, configurable top-k, GPT-4o mini answers from retrieved chunks, inline citations, abstain below a configurable confidence threshold | 5 |
+| R1 | Ingestion for 400+ support and policy documents: clean, normalize, section-aware chunks with metadata, embeddings (specified: `text-embedding-3-small`; now Pinecone-hosted `llama-text-embed-v2`), Pinecone index | 2, 3, 4 |
+| R2 | RAG layer: metadata filtering, configurable top-k, answers from retrieved chunks (specified: GPT-4o mini; now Claude Haiku 5.5), inline citations, abstain below a configurable confidence threshold | 5 |
 | R3 | LangGraph ReAct agent: typed state, conditional routing among retrieval, tool calls and direct answers, retry limits, fallback path; LangSmith tracing of latency, token use, tool-call failures and routing | 7, 9 |
 | R4 | MCP servers for ticketing and knowledge-base tools; LangGraph human-in-the-loop interrupt so write actions need explicit approval | 6, 8 |
 | R5 | Few-shot prompts, versions managed in Promptfoo; each version evaluated on 80 representative queries with assertions for format, citation presence and correctness | 10 |
@@ -135,10 +151,11 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 ### Step 4 — Ingestion II: embeddings and vector index, safe to re-run 🟡
 
 **Goal:** chunks become searchable vectors, and re-running never duplicates or wastes work.
-**Depends on:** 3. **Credentials:** OpenAI and Pinecone for the live path.
+**Depends on:** 3. **Credentials:** Pinecone for the live path (free plan).
 
-- [x] An embedding interface with two implementations: OpenAI `text-embedding-3-small`
-      (batched, with retry and backoff) and a deterministic offline embedder.
+- [x] An embedding interface with three implementations, each batched where it calls a
+      service, with retry and backoff: Pinecone-hosted `llama-text-embed-v2`, OpenAI
+      `text-embedding-3-small` (optional), and a deterministic offline embedder.
 - [x] A vector-store interface with two implementations: Pinecone (index created if missing;
       dimension and metric verified) and a local on-disk store with the same query and
       metadata-filter semantics.
@@ -148,18 +165,18 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 - [x] `rag-assistant ingest` runs the whole pipeline; `--dry-run` prints the plan, including a
       token count, before anything is sent.
 - [ ] Live path verified by a real run with keys, with index statistics recorded.
-      *(Open. It needs the maintainer's own OpenAI and Pinecone keys; the commands are in the
-      README under "Going live". Until it is done, the OpenAI and Pinecone code has only been
-      run against local stand-ins for those services.)*
+      *(Open. It needs the maintainer's own Pinecone key; the commands are in the README
+      under "Going live". Until it is done, the Pinecone code has only been run against a
+      local stand-in for the service.)*
 
 ### Step 5 — RAG answers: filtered retrieval, citations, abstention
 
 **Goal:** grounded answers that show their sources and decline when retrieval is weak.
-**Depends on:** 4. **Credentials:** OpenAI (and Pinecone) for the live path.
+**Depends on:** 4. **Credentials:** Claude API and Pinecone for the live path.
 
 - [ ] Retrieval accepts a query, optional metadata filters and top-k; filters, top-k and the
       abstention threshold are all set through settings and overridable per call.
-- [ ] Answers are generated by GPT-4o mini from the retrieved chunks only, with inline markers
+- [ ] Answers are generated by Claude Haiku 5.5 from the retrieved chunks only, with inline markers
       such as `[1]` and a structured list mapping each marker to its chunk ID and source.
 - [ ] A validator guarantees every citation resolves to a chunk that was actually retrieved;
       an answer whose citations fail validation is not returned as sourced.
@@ -185,7 +202,7 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 ### Step 7 — LangGraph ReAct agent
 
 **Goal:** an agent that decides between retrieving, calling a tool, and answering directly.
-**Depends on:** 5, 6. **Credentials:** OpenAI for the live path.
+**Depends on:** 5, 6. **Credentials:** Claude API for the live path.
 
 - [ ] A `StateGraph` with a typed, documented state.
 - [ ] Conditional routing among retrieval, MCP tool calls and direct answers, in a
@@ -222,7 +239,7 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 ### Step 10 — Prompt versions and Promptfoo evaluation
 
 **Goal:** prompt changes judged by a fixed test set instead of by eye.
-**Depends on:** 5. **Credentials:** OpenAI for the live run.
+**Depends on:** 5. **Credentials:** Claude API for the live run.
 
 - [ ] At least two few-shot prompt versions kept as files and compared by Promptfoo.
 - [ ] 80 representative queries in the repository (answerable, unanswerable, multi-source,
@@ -236,7 +253,7 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 ### Step 11 — RAGAS evaluation and tuning
 
 **Goal:** measure retrieval and answer quality, then tune chunk size and top-k on evidence.
-**Depends on:** 4, 5. **Credentials:** OpenAI for the judge model.
+**Depends on:** 4, 5. **Credentials:** Claude API for the judge model.
 
 - [ ] 150 question–answer pairs with reference answers and source documents in the repository,
       spread across document types, with the construction method documented.
@@ -265,7 +282,7 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 ### Step 13 — Red-team evaluation
 
 **Goal:** measure how often attacks succeed, without and with guardrails.
-**Depends on:** 12. **Credentials:** OpenAI for attack generation and judging.
+**Depends on:** 12. **Credentials:** Claude API for attack generation and judging.
 
 - [ ] A red-team suite covers prompt injection, jailbreaks, PII leakage and harmful outputs
       against the agent.
@@ -290,8 +307,9 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 
 | Service | Used for | Steps | Variable | Without it |
 |---------|----------|-------|----------|------------|
-| OpenAI API (paid, usage-based) | embeddings, GPT-4o mini answers, judge models for Promptfoo, RAGAS and red-teaming | 4, 5, 7, 10, 11, 13 | `OPENAI_API_KEY` | deterministic offline embedder and scripted model; evaluation harnesses run as plumbing checks only |
-| Pinecone (account required) | hosted vector index | 4, 5, 11 | `PINECONE_API_KEY` | local on-disk vector store with the same interface |
+| Claude API (paid, usage-based; billed separately from a Claude subscription) | answers, judge models for Promptfoo, RAGAS and red-teaming | 5, 7, 10, 11, 13 | `ANTHROPIC_API_KEY` (added in Step 5) | scripted offline model; evaluation harnesses run as plumbing checks only |
+| Pinecone (account required; the free Starter plan is enough for the sample corpus) | hosted vector index and hosted embeddings | 4, 5, 11 | `PINECONE_API_KEY` | deterministic offline embedder and a local on-disk vector store with the same interface |
+| OpenAI API (optional, paid) | only if OpenAI embeddings are chosen instead of Pinecone's | 4 | `OPENAI_API_KEY` | not needed |
 | LangSmith (account required) | tracing | 9 | `LANGSMITH_API_KEY` | local trace recorder and summary |
 | Promptfoo (local CLI, needs Node ≥ 22.22) | prompt evaluation | 10 | none | runs locally either way |
 
@@ -305,8 +323,9 @@ re-checked in detail at the step that first uses it.
 
 | Specified tool | State on 2026-11-10 | Consequence |
 |-------------------|---------------------|-------------|
-| GPT-4o mini | OpenAI deprecated `gpt-4o-mini-2024-07-18` on 2026-10-14; **shutdown 2027-01-14**; OpenAI recommends `gpt-6-luna` | Stays the default, as specified, while it exists. The model is one setting (`llm.model`). Live baselines must be recorded before the shutdown date, and results always name the model. **Open decision before Step 5:** evaluate on GPT-4o mini only, or also on a successor. |
-| `text-embedding-3-small` | Not listed as deprecated on OpenAI's deprecations page | No change |
+| GPT-4o mini | OpenAI deprecated `gpt-4o-mini-2024-07-18` on 2026-10-14; **shutdown 2027-01-14**; OpenAI recommends `gpt-6-luna` | Replaced by Claude Haiku 5.5 (see changes to the specification). The Claude API is checked in Step 5 |
+| `text-embedding-3-small` | Not listed as deprecated on OpenAI's deprecations page | Replaced as the default by Pinecone-hosted embeddings; still selectable with `embedding.provider: openai` |
+| Pinecone Inference (hosted embeddings) | `pc.inference.embed(model, inputs, parameters)`. `llama-text-embed-v2`: 1,024 values by default (384, 512, 768 or 2,048 on request), at most 2,048 tokens per input and 96 inputs per request, `input_type` of `passage` or `query` required. Starter plan: 5,000,000 embedding tokens a month per model; 250,000 passage or 50,000 query tokens a minute | Used as documented, with `truncate: NONE` so an over-long text is an error instead of being cut. Not yet run against the hosted service |
 | OpenAI Python SDK | `openai` 3.49.0. Embeddings: `client.embeddings.create(model, input, dimensions, encoding_format)`; at most 2,048 inputs and 300,000 tokens per request, 8,192 tokens per input | Used as documented. The client's own retries are switched off because the embedder retries itself, where the attempts are counted and tested |
 | Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Not yet run against the hosted service (see open items) |
 | LangGraph | `langgraph` 1.2.20; human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Check docs in Steps 7 and 8 |
@@ -318,20 +337,22 @@ re-checked in detail at the step that first uses it.
 
 ## Open items
 
-- **Step 4 live run.** Nothing in this repository has called OpenAI or Pinecone yet. The
-  offline tests drive the real `openai` and `pinecone` SDKs against local stand-ins, which
-  proves the calls are well-formed and shows what goes on the wire. It does not prove how the
-  hosted services answer. Three things in particular can only be confirmed live: Pinecone
+- **Step 4 live run.** Nothing in this repository has called Pinecone yet. The offline tests
+  drive the real `pinecone` SDK (and the real `openai` SDK, for the optional embedder)
+  against local stand-ins, which proves the calls are well-formed and shows what goes on the
+  wire. It does not prove how the hosted service answers. Things that can only be confirmed
+  live: the hosted embedding model returning 1,024-value vectors for these requests; Pinecone
   accepting metadata fields that were never declared in the schema and filtering on them;
   `include_fields=["*"]` on search returning the stored fields; and how long Pinecone takes to
   show new writes in its counts.
 - **Token counts are estimates.** Chunk sizes are measured with a built-in estimate
-  (`estimate-v1`), not the OpenAI tokenizer. The first live `ingest` prints the token count
-  OpenAI reports next to the estimate; that ratio has not been measured yet.
+  (`estimate-v1`), not a model's tokenizer. The first live `ingest` prints the token count
+  Pinecone reports next to the estimate; that ratio has not been measured yet.
 - **Default chunk size.** At the default of 400 nearly every sample article fits in one chunk
   (416 chunks for 412 documents). That is the starting point, not a tuned value: Step 11
   measures smaller sizes with RAGAS before anything is claimed about which is better.
-- **Decision before Step 5:** the GPT-4o mini question in the tool notes.
+- **Project description.** Any description of this project elsewhere (resume, profile) that
+  names GPT-4o mini or `text-embedding-3-small` should be updated to match the change above.
 
 ## Progress log
 
@@ -452,3 +473,33 @@ Verified by running:
   ignored, no backoff, dry run writes). The suite failed for every one.
 
 Not verified: anything against the real OpenAI or Pinecone services (see open items).
+
+### 2026-11-11 — macOS, Step 4 commit
+
+The maintainer ran `make setup && make check` on macOS at the Step 4 commit: 361 tests passed.
+`rag-assistant ingest` twice and `search` ran offline there with the same counts as on Linux
+(416 chunks stored; second run: nothing embedded, nothing written).
+
+### 2026-11-11 — Models changed by the maintainer; Pinecone-hosted embeddings added
+
+See "Changes to the specification". Added a third embedder, `embedding.provider: pinecone`,
+which calls Pinecone's hosted `llama-text-embed-v2` with the same key as the index, sending
+stored text as `passage` and questions as `query`. The embedding model setting is now empty by
+default and resolves to the selected provider's default model.
+
+Verified by running:
+
+- The full suite, now 384 tests, from fresh copies on Python 3.11, 3.12 and 3.13, lint and
+  strict type checking clean.
+- The new embedder through the real `pinecone` SDK against the local simulator, which
+  enforces the documented limits (96 inputs per request, 2,048 tokens per input,
+  `input_type` required): request shape, batching, retry with backoff and `Retry-After`,
+  giving up after the configured retries, no retry for a rejected key or a refused request.
+- `ingest` and `search` end to end in the configuration the project now uses (Pinecone for
+  both embeddings and index), and in the OpenAI-embeddings configuration.
+- Nine more deliberate defects (for example: questions embedded as passages, more than 96
+  inputs per request, long texts silently truncated, the SDK's own retries left on). The
+  suite failed for eight; the ninth (SDK retries left on) was not covered, a test was added,
+  and it is caught now.
+
+Not verified: anything against the real Pinecone service (see open items).

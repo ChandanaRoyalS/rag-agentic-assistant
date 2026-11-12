@@ -105,8 +105,9 @@ What leaves your machine:
 - Loading, cleaning and chunking never use the network.
 - With the default offline providers, `ingest` and `search` do not use it either. Vectors,
   chunk text and metadata stay in `data/index/`, which is git-ignored.
-- With `embedding.provider: openai`, `ingest` sends each new or changed chunk's text, with
-  its document title, to OpenAI to be embedded. `search` sends the query.
+- With `embedding.provider: pinecone` (or `openai`), `ingest` sends each new or changed
+  chunk's text, with its document title, to that service to be embedded. `search` sends the
+  query.
 - With `vector_store.provider: pinecone`, `ingest` stores each chunk in your Pinecone index:
   its vector, its full text, and its metadata (document ID, title, source path, section
   headings, type, region, status, version, dates).

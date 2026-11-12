@@ -102,15 +102,21 @@ class IngestionSettings(_Section):
 
 
 class EmbeddingSettings(_Section):
-    provider: Literal["mock", "openai"] = "mock"
-    model: str = "text-embedding-3-small"
+    provider: Literal["mock", "pinecone", "openai"] = "mock"
+    model: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Embedding model. Empty means the provider's default.",
+    )
     dimensions: int | None = Field(
         default=None,
         ge=8,
         le=20000,
         description="Vector length. Empty means the model's own length.",
     )
-    batch_size: int = Field(default=128, ge=1, le=2048, description="Texts per request.")
+    batch_size: int = Field(
+        default=96, ge=1, le=2048, description="Texts per request (Pinecone allows at most 96)."
+    )
     max_retries: int = Field(
         default=5, ge=0, le=10, description="Retries after a rate limit, timeout or server error."
     )

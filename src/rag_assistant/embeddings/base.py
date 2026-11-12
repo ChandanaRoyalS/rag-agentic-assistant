@@ -21,6 +21,23 @@ class EmbeddingUsage:
     retries: int = 0  # extra attempts after a rate limit, timeout or server error
 
 
+MAX_DELAY_SECONDS = 60.0
+
+
+def backoff_delay(attempt: int, retry_after: float | None, jitter: float) -> float:
+    """Seconds to wait before retry number ``attempt`` (0 for the first).
+
+    The server's Retry-After wins when it sent one. Otherwise the wait doubles each
+    time (1, 2, 4, ...) and ``jitter``, a number from 0 to 1, picks a point between
+    half and all of that step, so that many clients do not retry in lockstep.
+    Never more than a minute.
+    """
+    if retry_after is not None:
+        return min(max(retry_after, 0.0), MAX_DELAY_SECONDS)
+    step = min(float(2**attempt), MAX_DELAY_SECONDS)
+    return step * (0.5 + jitter / 2)
+
+
 class Embedder(Protocol):
     """Turns text into vectors of a fixed length."""
 

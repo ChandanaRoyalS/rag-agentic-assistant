@@ -5,13 +5,18 @@
 A support assistant that answers from a knowledge base of support and policy documents, cites
 the passages it used, declines to answer when retrieval is weak, and can act on tickets through
 MCP tools only after a human approves. Every part is built to run two ways: fully offline on
-mock providers, with no accounts or keys, and live against OpenAI, Pinecone and LangSmith.
+mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
+LangSmith.
 
 > **Status: under construction — Steps 1–3 complete; Step 4 works offline and its live run
-> with real keys is still open.**
+> with a real Pinecone key is still open.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
+>
+> **Models.** The project was specified with GPT-4o mini and OpenAI embeddings. It now uses
+> Claude Haiku 5.5 for answers (from Step 5) and a Pinecone-hosted embedding model; the
+> checklist records the change and the reasons.
 
 ## What works today
 
@@ -31,8 +36,9 @@ mock providers, with no accounts or keys, and live against OpenAI, Pinecone and 
 - **Embedding and indexing, safe to re-run.** `rag-assistant ingest` embeds the chunks and
   loads them into a vector index. Run it again and only what changed is embedded; chunks that
   no longer exist are removed. Offline it uses a deterministic embedder and an index in one
-  local file; with keys it uses OpenAI `text-embedding-3-small` and Pinecone. **The OpenAI
-  and Pinecone path has so far only been run against local stand-ins for those services.**
+  local file; with a Pinecone key it uses Pinecone for both: the hosted embedding model
+  `llama-text-embed-v2` and a Pinecone index. **The Pinecone path has so far only been run
+  against a local stand-in for the service.**
 - **`rag-assistant search`.** Shows the chunks closest to a question, with scores and
   optional metadata filters. Retrieval only; answers arrive in Step 5.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
@@ -159,7 +165,7 @@ One line of `data/processed/chunks.jsonl`, shortened:
 ```
 
 Two things to know about the numbers. Token counts come from a built-in estimate, not the
-OpenAI tokenizer, so that chunking works offline; the two have not been compared yet. And at
+model's tokenizer, so that chunking works offline; the two have not been compared yet. And at
 the default size nearly every sample article fits in one chunk; whether smaller chunks retrieve
 better is measured in Step 11, not assumed.
 
@@ -211,7 +217,7 @@ interrupted run continues where it stopped.
 
 | | Offline (default) | Live |
 |---|-------------------|------|
-| Embeddings | `mock`: words and word pairs hashed into 512 values. Deterministic, no download. Matches on shared vocabulary, not on meaning | `openai`: `text-embedding-3-small`, 1,536 values, batched, retried with backoff on rate limits, timeouts and server errors |
+| Embeddings | `mock`: words and word pairs hashed into 512 values. Deterministic, no download. Matches on shared vocabulary, not on meaning | `pinecone`: `llama-text-embed-v2`, hosted by Pinecone, 1,024 values, same key as the index. Or `openai`: `text-embedding-3-small`, 1,536 values. Both batched, and retried with backoff on rate limits, timeouts and server errors |
 | Vector store | `local`: one file under `data/index/`, exact cosine search | `pinecone`: index created on first write, its vector length and metric checked on every run |
 
 Both stores apply the same filter rules. A filter is `field=value`, or `field=a,b` for any-of;
@@ -223,12 +229,13 @@ share, so they show that the pipeline works, not how well a real model retrieves
 
 ### Going live
 
-Needs an OpenAI API key with credit and a Pinecone API key. Keys go in `.env` only.
+Needs one Pinecone API key; the free Starter plan is enough for the sample corpus. The key
+goes in `.env` only.
 
 ```bash
-cp .env.example .env    # add the two keys; uncomment RAG_EMBEDDING__PROVIDER=openai
+cp .env.example .env    # add PINECONE_API_KEY; uncomment RAG_EMBEDDING__PROVIDER=pinecone
                         # and RAG_VECTOR_STORE__PROVIDER=pinecone
-rag-assistant doctor            # both keys found?
+rag-assistant doctor            # key found for both?
 rag-assistant ingest --dry-run  # what would be sent: chunk count and estimated tokens
 rag-assistant ingest            # creates the index "support-kb" if needed, embeds, writes
 rag-assistant ingest            # should report: nothing embedded, nothing written
@@ -237,13 +244,20 @@ rag-assistant search "how long do I have to ask for a refund" --filter region=eu
 
 - The dry run reads the index's stored IDs to build its plan. It sends no document text and
   creates nothing.
-- A live run prints the token count OpenAI reports next to the offline estimate.
-- The providers switch independently. To try OpenAI embeddings before opening a Pinecone
-  account, switch only the embedding provider and run `rag-assistant ingest --rebuild`: the
-  local index was built for 512-value vectors and has to be recreated for 1,536.
+- A live run prints the token count the provider reports next to the offline estimate.
+- Pinecone's free plan allows 5,000,000 embedding tokens a month per model and 250,000 a
+  minute for stored text. The sample corpus is about 93,000 estimated tokens. A run that
+  hits a limit waits and retries, then stops with a message.
+- The providers switch independently. To use hosted embeddings with the local index, switch
+  only the embedding provider and run `rag-assistant ingest --rebuild`: the local index was
+  built for 512-value vectors and has to be recreated for 1,024.
 - `--rebuild` empties the configured namespace and ingests everything again.
 - A new Pinecone index is created in `vector_store.cloud` / `vector_store.region`
-  (`aws` / `us-east-1` by default).
+  (`aws` / `us-east-1` by default; the free plan was limited to that region when this was
+  written).
+- To use OpenAI embeddings instead, set `RAG_EMBEDDING__PROVIDER=openai` and add
+  `OPENAI_API_KEY`. An index holds vectors of one length, so give it its own
+  `vector_store.index_name`.
 
 ## Configuration
 
@@ -270,7 +284,7 @@ keys appear only as present or absent.
 
 **Going live.** Copy `.env.example` to `.env`, add the keys you have, and switch the matching
 providers (the example file shows how). Providers switch independently, so you can, for
-example, use OpenAI with the local vector store before creating a Pinecone account.
+example, keep the offline embedder while trying the Pinecone index, or the reverse.
 `rag-assistant doctor` exits non-zero and names the missing variable if a selected provider has
 no key. Ingestion and search use the embedding and vector-store providers today; the model and
 tracing providers come into use in later steps.
@@ -287,7 +301,7 @@ tracing providers come into use in later steps.
 │   ├── config.py            typed settings, secrets, layered loading
 │   ├── corpus/              generator for the synthetic knowledge base
 │   ├── ingestion/           loaders, cleaning, section-aware chunking, incremental sync
-│   ├── embeddings/          embedder interface: offline hashing, OpenAI
+│   ├── embeddings/          embedder interface: offline hashing, Pinecone-hosted, OpenAI
 │   ├── vectorstores/        vector-store interface: local file, Pinecone
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── data/

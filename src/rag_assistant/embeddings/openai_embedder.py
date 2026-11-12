@@ -12,7 +12,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from rag_assistant.embeddings.base import EmbeddingError, EmbeddingUsage
+from rag_assistant.embeddings.base import EmbeddingError, EmbeddingUsage, backoff_delay
 from rag_assistant.ingestion.chunking import count_tokens
 
 #: Native vector length of known models, so an index can be created before the first call.
@@ -25,7 +25,6 @@ MAX_INPUTS_PER_REQUEST = 2048
 #: Budget per request in *estimated* tokens. The service allows 300,000 real tokens;
 #: the margin covers the difference between the estimate and the real tokenizer.
 MAX_ESTIMATED_TOKENS_PER_REQUEST = 100_000
-_MAX_DELAY_SECONDS = 60.0
 
 
 class OpenAIEmbedder:
@@ -159,13 +158,10 @@ class OpenAIEmbedder:
         return vectors
 
     def _delay(self, attempt: int, exc: Exception) -> float:
-        """Seconds to wait: the server's Retry-After if sent, else 1, 2, 4, ... with jitter."""
         headers = getattr(getattr(exc, "response", None), "headers", None)
-        retry_after = headers.get("retry-after") if headers is not None else None
-        if retry_after is not None:
-            try:
-                return min(max(float(retry_after), 0.0), _MAX_DELAY_SECONDS)
-            except ValueError:
-                pass
-        backoff = min(float(2**attempt), _MAX_DELAY_SECONDS)
-        return backoff * (0.5 + self._jitter() / 2)  # between half and all of the backoff
+        raw = headers.get("retry-after") if headers is not None else None
+        try:
+            retry_after = float(raw) if raw is not None else None
+        except ValueError:
+            retry_after = None
+        return backoff_delay(attempt, retry_after, self._jitter())

@@ -205,3 +205,24 @@ loads a service SDK. The tests still exercise both SDKs for real, against local 
 `tests/simulators.py`, which is how the request shapes and error handling are checked without
 accounts.
 
+## 20. Claude for answers, Pinecone-hosted embeddings
+
+The specification named GPT-4o mini and OpenAI `text-embedding-3-small`. The maintainer chose
+Claude Haiku 5.5 and Pinecone's hosted `llama-text-embed-v2` instead (2026-11-11).
+
+*Why:* one paid account (the Claude API) and one free one (Pinecone) cover the whole project,
+and the answer model is no longer one that is scheduled for shutdown.
+
+*How it fits:* embedders and, from Step 5, answer models sit behind small interfaces, so the
+switch is a provider setting. The hosted embedder goes through Pinecone's Inference API and
+returns vectors like any other embedder, which keeps the local store usable with it and keeps
+the incremental-ingest logic unchanged. Stored text is embedded as `passage` and questions as
+`query`, as the model requires.
+
+*Passed over:* Pinecone's integrated embedding, where the index embeds text itself on write.
+It would tie the pipeline to Pinecone and bypass the embedder interface, the local store and
+the fingerprint that records which model produced each vector.
+
+*Cost of the change:* results will not be comparable with numbers published for the original
+models, and anything that describes this project elsewhere has to name the new ones.
+

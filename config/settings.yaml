@@ -25,10 +25,13 @@ ingestion:                     # tuned with RAGAS in Step 11
   boilerplate_patterns: []     # extra regular expressions for page furniture to drop
 
 embedding:
-  provider: mock               # mock (offline, deterministic, matches on shared words) | openai
-  model: text-embedding-3-small  # used when provider is openai
-  dimensions: null             # vector length; null = the model's own (1536 for this model)
-  batch_size: 128              # texts per embedding request
+  provider: mock               # mock (offline, deterministic, matches on shared words)
+                               # | pinecone (hosted by Pinecone, same key as the index) | openai
+  model: null                  # null = the provider's default:
+                               #   pinecone: llama-text-embed-v2 (1,024 values per vector)
+                               #   openai:   text-embedding-3-small (1,536)
+  dimensions: null             # vector length; null = the model's own
+  batch_size: 96               # texts per embedding request (Pinecone allows at most 96)
   max_retries: 5               # retries after a rate limit, timeout or server error
 
 vector_store:
@@ -46,7 +49,8 @@ retrieval:                     # used from Step 5
 
 llm:                           # used from Step 5
   provider: mock               # mock (offline, deterministic) | openai
-  model: gpt-4o-mini           # OpenAI shuts this model down on 2027-01-14 (see CHECKLIST.md)
+  model: gpt-4o-mini           # Not used yet. Step 5 replaces this with Claude Haiku 5.5
+                               # (see "Changes to the specification" in CHECKLIST.md)
 
 agent:                         # used from Step 7
   max_retries: 2               # failed retrieval/tool attempts before the fallback path

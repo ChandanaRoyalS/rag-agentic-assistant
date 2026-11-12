@@ -29,7 +29,7 @@ def test_defaults_need_no_files_and_keep_every_provider_offline(tmp_path: Path) 
     assert settings.vector_store.provider == "local"
     assert settings.llm.provider == "mock"
     assert settings.tracing.provider == "none"
-    assert settings.embedding.model == "text-embedding-3-small"
+    assert settings.embedding.model is None  # the provider's default
     assert settings.llm.model == "gpt-4o-mini"
     assert config.config_file is None
     assert config.env_file is None
@@ -119,7 +119,7 @@ def test_settings_snapshot_is_plain_json(tmp_path: Path) -> None:
         ({"RAG_RETRIEVAL__TOP_K": "many"}, "retrieval.top_k"),
         ({"RAG_RETRIEVAL__ABSTAIN_THRESHOLD": "1.5"}, "retrieval.abstain_threshold"),
         ({"RAG_INGESTION__CHUNK_OVERLAP": "400"}, "chunk_overlap must be smaller"),
-        ({"RAG_EMBEDDING__PROVIDER": "pinecone"}, "embedding.provider"),
+        ({"RAG_EMBEDDING__PROVIDER": "cohere"}, "embedding.provider"),
         ({"RAG_AGENT__MAX_RETRIES": "-1"}, "agent.max_retries"),
         ({"RAG_RETRIEVAL__TOPK": "5"}, "retrieval.topk"),  # typo in a field name
         ({"RAG_RETREIVAL__TOP_K": "5"}, "retreival"),  # typo in a section name

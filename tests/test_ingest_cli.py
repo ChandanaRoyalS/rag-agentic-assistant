@@ -244,66 +244,104 @@ def test_search_before_ingest_says_what_to_do(docs: Path) -> None:
 # --------------------------------------------------------------------------- #
 
 
-@pytest.fixture
+class Live:
+    """A live configuration under test: Pinecone for the index, and one embedding provider."""
+
+    def __init__(self, provider: str, openai_simulator: Any, pinecone_simulator: Any) -> None:
+        self.provider = provider
+        self.openai = openai_simulator
+        self.pinecone = pinecone_simulator
+
+    @property
+    def embedding_line(self) -> str:
+        if self.provider == "pinecone":
+            return "Embeddings  : pinecone (llama-text-embed-v2, 1024 values per vector)"
+        return "Embeddings  : openai (text-embedding-3-small, 1536 values per vector)"
+
+    def embedding_requests(self) -> int:
+        if self.provider == "pinecone":
+            return len(self.pinecone.calls("/embed"))
+        return len(self.openai.calls("/embeddings"))
+
+    def fail_next_embedding(self, status: int, code: str = "", **headers: str) -> None:
+        if self.provider == "pinecone":
+            self.pinecone.embed_failures = [(status, headers)]
+        else:
+            self.openai.failures = [(status, headers, code)]
+
+
+@pytest.fixture(params=["pinecone", "openai"])
 def live(
-    docs: Path, monkeypatch: pytest.MonkeyPatch, openai_simulator: Any, pinecone_simulator: Any
-) -> tuple[Any, Any]:
-    monkeypatch.setenv("RAG_EMBEDDING__PROVIDER", "openai")
+    request: pytest.FixtureRequest,
+    docs: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    openai_simulator: Any,
+    pinecone_simulator: Any,
+) -> Live:
+    monkeypatch.setenv("RAG_EMBEDDING__PROVIDER", request.param)
     monkeypatch.setenv("RAG_VECTOR_STORE__PROVIDER", "pinecone")
-    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
     monkeypatch.setenv("PINECONE_API_KEY", "test-pinecone-key")
-    monkeypatch.setenv("OPENAI_BASE_URL", openai_simulator.base_url)  # read by the OpenAI SDK
-    monkeypatch.setenv("PINECONE_CONTROLLER_HOST", pinecone_simulator.url)  # and by Pinecone's
-    return openai_simulator, pinecone_simulator
+    monkeypatch.setenv("PINECONE_CONTROLLER_HOST", pinecone_simulator.url)  # read by Pinecone's SDK
+    if request.param == "openai":
+        monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+        monkeypatch.setenv("OPENAI_BASE_URL", openai_simulator.base_url)  # read by OpenAI's SDK
+    return Live(request.param, openai_simulator, pinecone_simulator)
 
 
-def test_live_dry_run_sends_no_text_and_creates_no_index(live: tuple[Any, Any]) -> None:
-    openai_simulator, pinecone_simulator = live
+def test_live_doctor_asks_only_for_the_keys_the_selected_providers_need(live: Live) -> None:
+    result = run("doctor")
 
+    assert result.exit_code == 0, result.output
+    assert "PINECONE_API_KEY found" in result.output
+    assert ("OPENAI_API_KEY" in result.output) == (live.provider == "openai")
+
+
+def test_live_dry_run_sends_no_text_and_creates_no_index(live: Live) -> None:
     result = run("ingest", "--dry-run")
 
     assert result.exit_code == 0, result.output
-    assert "Embeddings  : openai (text-embedding-3-small, 1536 values per vector)" in result.output
+    assert live.embedding_line in result.output
     assert "Vector store: pinecone (index support-kb, namespace default)" in result.output
     assert "to embed  : 3 chunks" in result.output
     assert "in 1 requests" in result.output
-    assert openai_simulator.requests == []
-    assert pinecone_simulator.indexes == {}
-    assert all(method == "GET" for method, _, _ in pinecone_simulator.requests)
+    assert live.embedding_requests() == 0
+    assert live.pinecone.indexes == {}
+    assert all(method == "GET" for method, _, _ in live.pinecone.requests)
 
 
-def test_live_ingest_then_rerun_then_search(live: tuple[Any, Any]) -> None:
-    openai_simulator, pinecone_simulator = live
-
+def test_live_ingest_then_rerun_then_search(live: Live) -> None:
     first = run("ingest")
 
     assert first.exit_code == 0, first.output
     assert "Embedded 3 chunks in 1 requests; the provider counted" in first.output
-    assert "the estimate was 1.00 times that" in first.output  # the stand-in counts the same way
+    assert "the estimate was 1.00 times that" in first.output  # the stand-ins count the same way
     assert "Index now holds 3 chunks; the corpus has 3." in first.output
-    assert len(openai_simulator.calls("/embeddings")) == 1
-    assert len(pinecone_simulator.documents["default"]) == 3
-    embeddings_before = len(openai_simulator.requests)
-    pinecone_before = len(pinecone_simulator.requests)
+    assert live.embedding_requests() == 1
+    assert len(live.pinecone.documents["default"]) == 3
+    [index] = live.pinecone.calls("/indexes")
+    expected = 1024 if live.provider == "pinecone" else 1536
+    assert index["schema"]["fields"]["embedding"]["dimension"] == expected
+    seen = len(live.pinecone.requests)
 
     second = run("ingest")
 
     assert second.exit_code == 0, second.output
     assert "Index is up to date: nothing embedded, nothing written." in second.output
-    assert len(openai_simulator.requests) == embeddings_before  # zero embedding calls
-    later = [path for _, path, _ in pinecone_simulator.requests[pinecone_before:]]
+    assert live.embedding_requests() == 1  # zero embedding calls
+    later = [path for _, path, _ in live.pinecone.requests[seen:]]
     assert not any(path.endswith(("/upsert", "/delete", "/indexes")) for path in later)  # no writes
 
     found = run("search", "when are invoices sent", "--top-k", "1")
 
     assert found.exit_code == 0, found.output
     assert "billing:" in found.output
-    assert len(openai_simulator.requests) == embeddings_before + 1  # only the query was embedded
+    assert live.embedding_requests() == 2  # only the query was embedded
+    if live.provider == "pinecone":
+        assert live.pinecone.calls("/embed")[-1]["parameters"]["input_type"] == "query"
 
 
-def test_live_ingest_reports_a_rejected_key_without_a_traceback(live: tuple[Any, Any]) -> None:
-    openai_simulator, pinecone_simulator = live
-    pinecone_simulator.reject_api_key = True
+def test_live_ingest_reports_a_rejected_key_without_a_traceback(live: Live) -> None:
+    live.pinecone.reject_api_key = True
 
     result = run("ingest")
 
@@ -311,15 +349,29 @@ def test_live_ingest_reports_a_rejected_key_without_a_traceback(live: tuple[Any,
     assert "Pinecone rejected the API key" in result.output
     assert "test-pinecone-key" not in result.output
     assert "Traceback" not in result.output
-    assert openai_simulator.requests == []  # nothing was sent for embedding
+    assert live.embedding_requests() == 0  # nothing was sent for embedding
 
 
-def test_live_ingest_reports_an_account_without_quota(live: tuple[Any, Any]) -> None:
-    openai_simulator, pinecone_simulator = live
-    openai_simulator.failures = [(429, {}, "insufficient_quota")]
+def test_live_ingest_reports_an_embedding_failure_and_stores_nothing(live: Live) -> None:
+    live.fail_next_embedding(400 if live.provider == "pinecone" else 429, "insufficient_quota")
 
     result = run("ingest")
 
     assert result.exit_code == 1
-    assert "no remaining quota" in result.output
-    assert pinecone_simulator.documents.get("default", {}) == {}
+    expected = "refused the embedding request" if live.provider == "pinecone" else "quota"
+    assert expected in result.output
+    assert "Traceback" not in result.output
+    assert live.pinecone.documents.get("default", {}) == {}
+
+
+def test_live_ingest_retries_a_rate_limit_itself_and_reports_the_retry(live: Live) -> None:
+    """The SDKs' own retries are off, so every attempt is counted and shown."""
+    live.fail_next_embedding(429, "rate_limit_exceeded", **{"retry-after": "0"})
+
+    result = run("ingest")
+
+    assert result.exit_code == 0, result.output
+    assert "Embedded 3 chunks in 2 requests" in result.output
+    assert "; 1 retries." in result.output
+    assert live.embedding_requests() == 2
+    assert len(live.pinecone.documents["default"]) == 3
