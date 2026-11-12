@@ -8,7 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–6 complete.**
+> **Status: under construction — Steps 1–6 complete; Step 7 (the agent) works offline and its
+> live run with Claude is still open.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -51,6 +52,12 @@ LangSmith.
   (search, fetch a document) and ticketing (look up and search tickets; create and update
   them) on a local store of synthetic tickets. Every tool has a typed schema, and the two
   that change data are marked so a client can tell before calling them.
+- **A LangGraph agent.** `rag-assistant agent ask` decides for each question whether to
+  search the knowledge base, look up tickets, or reply directly, in a reason, act, observe
+  loop. A reply is shown only after its citations check out; when the agent cannot answer
+  reliably it says so and gives a support address. Offline it is driven by a simple rule
+  set; with a key, by Claude Haiku 5.5. **The Claude path has so far only been run against a
+  local stand-in for the service.**
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -63,7 +70,8 @@ LangSmith.
 | Ingestion: embeddings and vector index, safe to re-run | 4 | done |
 | RAG answers with inline citations and abstention | 5 | done |
 | MCP servers for ticketing and knowledge base | 6 | done |
-| LangGraph ReAct agent with human approval for write actions | 7–8 | planned |
+| LangGraph ReAct agent: routing, retry limits, fallback | 7 | works offline; live run open |
+| Human approval for write actions | 8 | planned |
 | LangSmith tracing | 9 | planned |
 | Promptfoo prompt evaluation (80 queries) | 10 | planned |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
@@ -471,11 +479,117 @@ of its own, so give it absolute paths and the project folder:
 Connecting the ticketing server lets that client create and change tickets in the local
 store. The servers speak stdio only: there is no network port and no authentication.
 
+## The agent
+
+`rag-assistant agent ask` runs a question through a LangGraph graph. The model decides what
+the question needs, the graph carries it out through the MCP servers, and nothing is shown
+to the user until it has been checked.
+
+```mermaid
+flowchart TD
+    start([Start]) --> reason
+    reason -.-> reason
+    reason -.-> retrieve
+    reason -.-> tools
+    reason -.-> finish
+    reason -.-> fallback
+    retrieve -.-> reason
+    retrieve -.-> tools
+    retrieve -.-> fallback
+    tools -.-> reason
+    tools -.-> fallback
+    finish -.-> reason
+    finish -.-> fallback
+    finish -.-> stop([End])
+    fallback --> stop([End])
+```
+
+The diagram is generated from the compiled graph ([docs/agent-graph.md](docs/agent-graph.md),
+which also lists when each edge is taken). Dashed lines are conditional edges.
+
+| Node | What it does |
+|------|--------------|
+| `reason` | Asks the model for the next move: tool calls, or the final reply |
+| `retrieve` | Runs knowledge-base tool calls; the passages become numbered, citable sources |
+| `tools` | Runs every other MCP tool call |
+| `finish` | Checks the final reply before anyone sees it |
+| `fallback` | A fixed, safe message with a way to reach a person. No model call |
+
+```bash
+rag-assistant ingest      # once: the agent searches the index this builds
+rag-assistant agent ask "How many routing rules can I create on the Team plan?"
+```
+
+```text
+The limit depends on your plan: 10 on Team, 40 on Business, 200 on Enterprise [2].
+
+Sources
+  [2] Routing rules in Calderwick Desk: frequently asked questions > Which plans include routing rules?
+      data/corpus/docs/faq/faq-desk-routing-rules.md  (faq-desk-routing-rules:0f0de2520515, score 0.418)
+
+Route: retrieval (reason > retrieve > reason > finish). 2 model turns, 0 failures along the way.
+Tools: search_knowledge_base (read, ok)
+Model: rules-v1, agent prompt v1, 2,492 input and 46 output tokens (estimated).
+```
+
+That output is from the offline rule set (see below), which quotes a sentence from a
+passage. One question for each route:
+
+```bash
+rag-assistant agent ask "What is the status of TCK-1004?"   # tool: a ticket lookup
+rag-assistant agent ask "Hello!"                            # direct: no tool
+rag-assistant agent ask "What is the capital of France?"    # fallback: not in the knowledge base
+rag-assistant agent ask "Please close TCK-1002"             # a write: refused, nothing changes
+rag-assistant agent ask "..." --show-steps                  # also list each tool call
+rag-assistant agent ask "..." --json                        # the whole result as JSON
+rag-assistant agent graph --check                           # is docs/agent-graph.md current?
+```
+
+How it behaves:
+
+- **Every run has a route.** `direct`, `retrieval`, `tool`, `retrieval+tool` or `fallback`,
+  taken from the tools that actually ran, together with the nodes visited in order.
+- **Citations are checked.** Each passage a search returns gets a number that stays the same
+  for the whole run. A reply that cites a number nobody retrieved is not shown: it goes back
+  to the model with the reason. So does a reply that retrieved passages and cites none,
+  unless it also used a ticket tool.
+- **Limits come from settings.** `agent.max_retries` (2) counts failed tool calls, failed
+  model calls and rejected replies together. `agent.max_steps` (6) caps model turns. A tool
+  error is shown to the model, which can correct its call.
+- **The fallback is fixed text.** When the model reports that the knowledge base does not
+  cover the question, or a limit is reached, or the model cannot be called, the reply is a
+  prepared message naming the reason and the support address in
+  `agent.escalation_contact`.
+- **Tools that change data are not run yet.** The model can ask for `create_ticket` or
+  `update_ticket`, and the graph refuses: the ticket store stays untouched and the model is
+  told the action needs a person's approval. That approval is the next step.
+- **The state is typed and documented.** [`agent/state.py`](src/rag_assistant/agent/state.py)
+  lists every key the nodes share and what it means.
+- **The tools are the MCP servers above.** By default they run inside the agent's process and
+  are still reached through the MCP client. `agent.mcp_transport: stdio` starts each one as
+  a separate program instead.
+
+### Which model drives it
+
+| `llm.provider` | Model | What it is |
+|----------------|-------|------------|
+| `mock` (default) | `rules-v1` | A rule set that needs no key. A ticket ID means a ticket lookup, the word "ticket" a ticket search, a greeting a direct reply, anything else a knowledge-base search. It matches words, not meaning: enough to run every route, not a measure of anything |
+| `anthropic` | `claude-haiku-5-5` | Claude, through LangChain's `ChatAnthropic`, with the six tools and the prompt in [`prompts/agent.v1.yaml`](prompts/agent.v1.yaml) |
+
+With the keys from the sections above in `.env` and `RAG_LLM__PROVIDER=anthropic`:
+
+```bash
+rag-assistant agent ask "How long do I have to ask for a refund in the EU?" --show-steps
+```
+
+Each question is a few model calls, each carrying the tool definitions and the conversation
+so far: several thousand input tokens for a typical question.
+
 ## Configuration
 
 | What | Where | Committed? |
 |------|-------|------------|
-| Non-secret settings: chunk size, embedding batch size, index name, top-k, abstention threshold, filters, models, providers | [`config/settings.yaml`](config/settings.yaml) | yes |
+| Non-secret settings: chunk size, embedding batch size, index name, top-k, abstention threshold, filters, models, providers, agent limits | [`config/settings.yaml`](config/settings.yaml) | yes |
 | API keys and personal overrides | `.env`, copied from [`.env.example`](.env.example) | no, git-ignored |
 
 Values are resolved in this order, later wins:
@@ -518,9 +632,11 @@ no key. Tracing comes into use in a later step.
 │   ├── rag/                 retrieval, prompt loading, citation checking, answer pipeline
 │   ├── tickets/             ticket models and the local ticket store
 │   ├── mcp_servers/         knowledge-base and ticketing MCP servers, and the client helpers
+│   ├── agent/               LangGraph agent: state, graph, models, MCP tool adapter
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── prompts/
-│   └── answer.v1.yaml       the answer prompt, versioned
+│   ├── answer.v1.yaml       the answer prompt, versioned
+│   └── agent.v1.yaml        the agent's system prompt, versioned
 ├── data/
 │   ├── corpus/              412 synthetic documents, manifest, facts (see data/README.md)
 │   └── fixtures/            20 synthetic seed tickets
@@ -528,6 +644,7 @@ no key. Tracing comes into use in a later step.
 │   ├── datasets/            evaluation inputs, versioned with the code
 │   └── results/             outputs of real evaluation runs
 ├── docs/
+│   ├── agent-graph.md       the agent's graph, generated from the code
 │   └── decisions.md         technical choices and the reasons for them
 ├── tests/                   offline test suite
 ├── .env.example             placeholders for every key the project can use

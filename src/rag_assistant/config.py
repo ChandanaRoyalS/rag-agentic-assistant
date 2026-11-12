@@ -189,7 +189,30 @@ class AgentSettings(_Section):
         default=2,
         ge=0,
         le=10,
-        description="Failed retrieval or tool attempts allowed before the fallback path.",
+        description="Failures allowed in one run before the fallback path: a tool call that "
+        "returns an error, a model call that fails, or an answer that fails its checks.",
+    )
+    max_steps: int = Field(
+        default=6,
+        ge=1,
+        le=20,
+        description="Most model turns in one run. Reaching it without an answer is a fallback.",
+    )
+    prompt_version: str = Field(
+        default="v1",
+        pattern=r"^v[0-9]+$",
+        description="Which prompts/agent.<version>.yaml to use.",
+    )
+    mcp_transport: Literal["in-process", "stdio"] = Field(
+        default="in-process",
+        description="How the agent reaches the MCP servers: inside its own process, or by "
+        "starting each one as a separate program.",
+    )
+    escalation_contact: str = Field(
+        default="support@calderwick.example",
+        min_length=3,
+        max_length=120,
+        description="Where the fallback message sends people for help from a person.",
     )
 
 

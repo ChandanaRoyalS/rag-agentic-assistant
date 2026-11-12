@@ -363,3 +363,83 @@ working directory, and accepts `--project <folder>`.
 *Why:* desktop clients start a server from a directory of their own. Falling back to
 built-in defaults there would serve an empty ticket store created wherever the server
 happened to start, with nothing to say why the tickets are missing.
+
+## 33. The agent's graph is written out, not taken from a prebuilt agent
+
+Five nodes and their conditional edges are declared in `agent/graph.py` with LangGraph's
+`StateGraph`. LangGraph's prebuilt ReAct agent is not used.
+
+*Why:* the requirements are about the parts a prebuilt agent hides: which route a request
+took, how many failures are allowed, what happens when they run out, and what is checked
+before a reply is shown. Written out, each of those is a node or an edge that can be tested,
+drawn and traced by name.
+
+## 34. Retrieval and other tool calls are separate nodes
+
+Both go through MCP, but calls to the knowledge-base server run in `retrieve` and all other
+calls in `tools`. One model turn can ask for both; `retrieve` runs first.
+
+*Why:* retrieval has work of its own. Passages are numbered, the numbers must stay stable
+across several searches in one run, and they are what the final check validates citations
+against. Keeping it in its own node also makes "did this request use the knowledge base"
+visible in the path and in traces.
+
+## 35. A small adapter between MCP and the agent, and ChatAnthropic for Claude
+
+`agent/tools.py` lists the servers' tools and calls them through the MCP SDK's client; the
+tool definitions go to the model as name, description and JSON schema, unchanged. Claude is
+called through `langchain-anthropic`'s `ChatAnthropic`.
+
+*Why an adapter of our own:* `langchain-mcp-adapters` requires `mcp<2` (decision 27). The
+adapter is under 150 lines, and writing it keeps one thing in our hands that matters here:
+whether a tool reads or writes travels with the tool. *Why ChatAnthropic:* LangSmith traces
+LangChain model calls without extra code, which Step 9 needs; and it was checked to send
+what Claude Haiku 5.5 requires (decision 25): no sampling parameters, and thinking blocks
+returned with tool results. *Limit:* each tool call opens and closes a connection. Inside
+the agent's process that costs almost nothing; with `agent.mcp_transport: stdio` it starts
+a program per call, which is slow and is there to show the servers work as separate
+programs, not for speed.
+
+## 36. Three kinds of failure share one retry budget
+
+A tool call that returns an error, a model call that fails, and a final reply that fails
+its check each add one to `retries`. Past `agent.max_retries` the run goes to the fallback.
+`agent.max_steps` separately caps model turns.
+
+*Why one budget:* the question a limit answers is "how much trouble before we stop", and a
+run that fails once in each of three ways is in as much trouble as one that fails three
+times the same way. *Not counted:* a write tool being refused, which is the system working
+as intended. *Not retried at all:* a model error that cannot pass, such as a rejected key.
+A tool error is shown to the model, which can correct its call; that is the retry.
+
+## 37. The fallback is fixed text, with no model call
+
+When a run cannot be completed, `fallback` writes one of four fixed messages (nothing found,
+too many failures, too many steps, model unavailable) followed by the support address from
+`agent.escalation_contact`.
+
+*Why:* the fallback runs exactly when something has gone wrong, often with the model itself.
+Text that does not depend on a model is the only reply that is safe in all of those cases,
+and it can be tested word for word. *For now* it points to a support address; once Step 8
+adds approval for write actions, the agent will be able to open the ticket itself.
+
+## 38. Write tools are offered to the model but refused in the graph, until Step 8
+
+The model sees all six tools. A call to `create_ticket` or `update_ticket` is not run; the
+model reads "not done, this needs a person's approval" and tells the user.
+
+*Why offer them at all:* hiding them would make the model say it has no way to open a
+ticket, which Step 8 would then have to undo in the prompt and the tests. This way the
+routing, the refusal and the store-is-untouched test are already in place, and Step 8
+replaces one branch (refuse) with another (pause and ask).
+
+## 39. An offline rule set stands in for the agent's model
+
+With `llm.provider: mock` the agent is driven by `rules-v1`: a ticket ID means a ticket
+lookup, the word "ticket" a ticket search, a greeting a direct reply, anything else a
+knowledge-base search; replies are assembled from the tool result.
+
+*Why:* every route, the fallback and the command line can then be run and demonstrated with
+no key. *It is a stand-in:* it matches words, not meaning, and its results are never
+reported as a measure of how well the agent chooses tools or answers.
+

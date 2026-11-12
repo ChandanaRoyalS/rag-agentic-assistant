@@ -31,6 +31,7 @@ from rag_assistant.vectorstores import (
 )
 
 if TYPE_CHECKING:
+    from rag_assistant.agent.runner import AgentResult
     from rag_assistant.mcp_servers.client import ServerInfo, ToolOutcome
 
 app = typer.Typer(
@@ -49,6 +50,10 @@ mcp_app = typer.Typer(
 app.add_typer(mcp_app, name="mcp")
 tickets_app = typer.Typer(help="The local ticket store.", no_args_is_help=True)
 app.add_typer(tickets_app, name="tickets")
+agent_app = typer.Typer(
+    help="The support agent: reasons, uses the MCP tools, and stops safely.", no_args_is_help=True
+)
+app.add_typer(agent_app, name="agent")
 
 
 _CHATTY_LOGGERS = ("pinecone", "openai", "httpx", "httpx2", "httpcore", "httpcore2", "mcp")
@@ -899,3 +904,149 @@ def tickets_reset(
     except TicketStoreError as exc:
         raise _fail(str(exc), 1) from exc
     typer.echo(f"{where} now holds the {count} seed tickets.")
+
+
+# --------------------------------------------------------------------------- #
+# The agent
+# --------------------------------------------------------------------------- #
+
+DEFAULT_GRAPH_FILE = Path("docs/agent-graph.md")
+
+
+def _print_agent_result(result: AgentResult, show_steps: bool) -> None:
+    typer.echo(result.text)
+    if result.citations:
+        typer.echo("")
+        typer.echo("Sources")
+        for source in result.citations:
+            heading = (
+                f"{source['title']} > {source['section']}" if source["section"] else source["title"]
+            )
+            typer.echo(f"  [{source['number']}] {heading}")
+            typer.echo(
+                f"      {source['source']}  ({source['chunk_id']}, score {source['score']:.3f})"
+            )
+    typer.echo("")
+    if result.outcome == "fallback":
+        typer.echo(f"Fallback: {result.fallback_reason.replace('_', ' ')}.")
+    typer.echo(
+        f"Route: {result.route} ({' > '.join(result.path)}). "
+        f"{result.steps} model turn{'s' if result.steps != 1 else ''}, "
+        f"{result.retries} failure{'s' if result.retries != 1 else ''} along the way."
+    )
+    if result.tool_calls:
+        calls = ", ".join(
+            f"{call['name']} ({call['access']}, {call['result']})" for call in result.tool_calls
+        )
+        typer.echo(f"Tools: {calls}")
+    estimated = " (estimated)" if result.model == "rules-v1" else ""
+    typer.echo(
+        f"Model: {result.model}, agent prompt {result.prompt_version}, "
+        f"{result.input_tokens:,} input and {result.output_tokens:,} output tokens{estimated}."
+    )
+    if show_steps:
+        typer.echo("")
+        typer.echo("Tool calls")
+        if not result.tool_calls:
+            typer.echo("  none")
+        for call in result.tool_calls:
+            arguments = json.dumps(call["arguments"], ensure_ascii=False)
+            typer.echo(f"  turn {call['step']}: {call['server']} {call['name']} {arguments}")
+            typer.echo(f"      {call['result']}{': ' + call['detail'] if call['detail'] else ''}")
+
+
+def _agent_json(result: AgentResult) -> dict[str, Any]:
+    return {
+        "outcome": result.outcome,
+        "route": result.route,
+        "fallback_reason": result.fallback_reason,
+        "text": result.text,
+        "citations": [
+            {
+                "number": source["number"],
+                "chunk_id": source["chunk_id"],
+                "doc_id": source["doc_id"],
+                "title": source["title"],
+                "section": source["section"],
+                "source": source["source"],
+                "score": source["score"],
+            }
+            for source in result.citations
+        ],
+        "sources_retrieved": len(result.sources),
+        "tool_calls": list(result.tool_calls),
+        "path": list(result.path),
+        "steps": result.steps,
+        "retries": result.retries,
+        "error": result.error,
+        "model": result.model,
+        "prompt_version": result.prompt_version,
+        "tokens": {"input": result.input_tokens, "output": result.output_tokens},
+    }
+
+
+@agent_app.command("ask")
+def agent_ask(
+    question: Annotated[str, typer.Argument(help="What to ask the agent.")],
+    show_steps: Annotated[
+        bool, typer.Option("--show-steps", help="Also list each tool call and its arguments.")
+    ] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
+) -> None:
+    """Run one question through the agent.
+
+    The agent decides whether to search the knowledge base, look up tickets, or reply
+    directly. A reply is shown only after its citations check out; when the agent cannot
+    answer reliably it says so and points to a person. Tools that change data are refused
+    in this version.
+    """
+    from rag_assistant.agent.runner import build_agent
+    from rag_assistant.agent.tools import ToolBoxError
+
+    if not question.strip():
+        raise _fail("The question is empty.", 2)
+    config = _load()
+    _require_keys(config, ("embeddings", "vector store", "llm"))
+    try:
+        agent = build_agent(config)
+    except PromptError as exc:
+        raise _fail(str(exc), 2) from exc
+    except (EmbeddingError, VectorStoreError, LLMError, ToolBoxError) as exc:
+        raise _fail(str(exc), 1) from exc
+    result = agent.ask(question)
+    if as_json:
+        typer.echo(json.dumps(_agent_json(result), indent=2, ensure_ascii=False))
+    else:
+        _print_agent_result(result, show_steps)
+
+
+@agent_app.command("graph")
+def agent_graph(
+    output: Annotated[
+        Path | None,
+        typer.Option(help="File to write. Defaults to docs/agent-graph.md in the project."),
+    ] = None,
+    check: Annotated[
+        bool,
+        typer.Option("--check", help="Change nothing; exit 1 if the file differs from the code."),
+    ] = False,
+) -> None:
+    """Write the agent's graph as a Mermaid diagram, generated from the compiled graph."""
+    from rag_assistant.agent.diagram import diagram_markdown
+
+    config = _load()
+    path = output or config.resolve(DEFAULT_GRAPH_FILE)
+    where = _display(path, config.root)
+    wanted = diagram_markdown()
+    current = path.read_text(encoding="utf-8") if path.is_file() else None
+    if check:
+        if current != wanted:
+            raise _fail(f"{where} does not match the code. Run `rag-assistant agent graph`.", 1)
+        typer.echo(f"{where} matches the code.")
+        return
+    if current == wanted:
+        typer.echo(f"{where} is already up to date.")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(wanted, encoding="utf-8")
+    typer.echo(f"Wrote {where}.")

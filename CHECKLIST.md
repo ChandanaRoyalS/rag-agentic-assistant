@@ -3,7 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–6 complete.** Next: Step 7 (LangGraph ReAct agent).
+**Status: Steps 1–6 complete. Step 7 is built and verified offline; its live run with Claude
+is still open.** Next: that live run, then Step 8 (human approval for write actions).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -13,8 +14,8 @@ actually been verified. Updated at the end of every step.
 | 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ✅ done |
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ✅ done |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ✅ done |
-| 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ next |
-| 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ |
+| 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | 🟡 offline done, live run open |
+| 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ next |
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ⬜ |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ⬜ |
@@ -204,19 +205,29 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
       and with JSON-RPC messages written by hand. Not tried with MCP Inspector or a desktop
       client: see open items.)*
 
-### Step 7 — LangGraph ReAct agent
+### Step 7 — LangGraph ReAct agent 🟡
 
 **Goal:** an agent that decides between retrieving, calling a tool, and answering directly.
 **Depends on:** 5, 6. **Credentials:** Claude API for the live path.
 
-- [ ] A `StateGraph` with a typed, documented state.
-- [ ] Conditional routing among retrieval, MCP tool calls and direct answers, in a
+- [x] A `StateGraph` with a typed, documented state. *(`agent/state.py`; a test fails if a
+      key is added without a description.)*
+- [x] Conditional routing among retrieval, MCP tool calls and direct answers, in a
       reason → act → observe loop.
-- [ ] Retry limits are enforced from settings; when they are exhausted, or the question cannot
-      be resolved, a fallback node responds safely and offers escalation.
-- [ ] A scripted offline model makes each route deterministic in tests: retrieval, tool,
+- [x] Retry limits are enforced from settings; when they are exhausted, or the question cannot
+      be resolved, a fallback node responds safely and offers escalation. *(The fallback is a
+      fixed message with a support address; it makes no model call.)*
+- [x] A scripted offline model makes each route deterministic in tests: retrieval, tool,
       direct, and retry-exhausted → fallback.
-- [ ] A diagram of the compiled graph is generated from the code and committed.
+- [x] A diagram of the compiled graph is generated from the code and committed.
+      *(`docs/agent-graph.md`; a test fails when it and the code disagree.)*
+- [ ] Live path verified by a real run with the Claude API. *(Added during this step, to match
+      Steps 4 and 5. Open: it needs the maintainer's key. Until it is done, nothing is known
+      about how Claude Haiku 5.5 chooses tools or follows the agent prompt.)*
+
+Not in this step, on purpose: the two tools that change data are offered to the model but
+never run. A call to one comes back as "not done, this needs approval". Step 8 replaces that
+refusal with a pause for a person's decision.
 
 ### Step 8 — Human approval for write actions
 
@@ -334,7 +345,8 @@ re-checked in detail at the step that first uses it.
 | Pinecone Inference (hosted embeddings) | `pc.inference.embed(model, inputs, parameters)`. `llama-text-embed-v2`: 1,024 values by default (384, 512, 768 or 2,048 on request), at most 2,048 tokens per input and 96 inputs per request, `input_type` of `passage` or `query` required. Starter plan: 5,000,000 embedding tokens a month per model; 250,000 passage or 50,000 query tokens a minute | Used as documented, with `truncate: NONE` so an over-long text is an error instead of being cut. Run against the hosted service on 2026-11-11 |
 | OpenAI Python SDK | `openai` 3.49.0. Embeddings: `client.embeddings.create(model, input, dimensions, encoding_format)`; at most 2,048 inputs and 300,000 tokens per request, 8,192 tokens per input | Used as documented. The client's own retries are switched off because the embedder retries itself, where the attempts are counted and tested |
 | Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Run against the hosted service on 2026-11-11 |
-| LangGraph | `langgraph` 1.2.20; human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Check docs in Steps 7 and 8 |
+| LangGraph | `langgraph` 1.2.20 (checked 2026-11-12): `StateGraph(State)`, `add_node`, `add_conditional_edges(source, path, path_map)`, `compile()`, `invoke(state, {"recursion_limit": n})`, `get_graph()`; state keys take reducers through `Annotated`. Human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Step 7 uses the graph API as documented. Interrupts are checked again in Step 8 |
+| Claude in the agent | `langchain-anthropic` 1.7.10 with `langchain-core` 1.8.0 (checked 2026-11-12 by inspecting the requests it sends): `ChatAnthropic(...).bind_tools([...])` accepts tools in the Claude API's own format, sends no sampling parameter unless one is set, and keeps a turn's thinking blocks in the message so they go back with the tool results. Errors are `anthropic.APIStatusError` subclasses carrying the status code | The agent's Claude calls go through `ChatAnthropic`, so LangSmith can trace them in Step 9 without extra code. `ask` (Step 5) still uses the `anthropic` SDK directly |
 | LangSmith | `langsmith` 0.14.17; variables are `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT` | `.env.example` uses these names |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28; the 1.x line is in maintenance, last release 1.30.0). **Changed in 2.0:** `FastMCP` is now `mcp.server.MCPServer`; a new `mcp.Client` replaces the transport + session + initialize setup; fields are snake_case in Python (`input_schema`, `is_error`). It implements protocol 2026-07-28 and still serves 2025-11-25 clients. `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 uses `mcp` 2.3 as documented. Consequence for Step 7: the LangChain adapter cannot be installed next to it, so the agent gets a small adapter in this repo unless the adapter library supports `mcp` 2 by then (re-check in Step 7) |
 | Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published | Node 22.22+ needed locally for Step 10 |
@@ -357,7 +369,7 @@ re-checked in detail at the step that first uses it.
   includes such questions.
 - **The MCP servers have not been tried with a third-party client.** They were exercised
   with the official Python SDK's client (both protocol versions) and with hand-written
-  JSON-RPC. MCP Inspector could not be run in the build environment, and no desktop client
+  JSON-RPC, and the knowledge-base server was run against real Pinecone on 2026-11-12. MCP Inspector could not be run in the build environment, and no desktop client
   was used. The README gives the commands for both.
 - **The servers speak stdio only.** There is no HTTP transport and so no authentication:
   whoever can start the program can use every tool. That fits a local demo and nothing more.
@@ -368,6 +380,18 @@ re-checked in detail at the step that first uses it.
 - **The ticket store is a demo store.** One JSON file, rewritten whole on each change. Calls
   inside one server process are serialized; two processes writing at the same moment are not
   coordinated.
+- **Step 7 live run.** The agent has run only with the offline rule set, with scripted
+  turns, and with the real Claude packages against a local stand-in. Whether Claude Haiku
+  5.5 picks the right tool, cites from passages, and declines when it should under agent
+  prompt v1 is unknown until it is run and, properly, until Step 10 measures it.
+- **The agent cannot change tickets yet.** `create_ticket` and `update_ticket` are refused
+  inside the graph. The fallback message therefore points to the support address instead of
+  offering to open a ticket itself. Step 8 adds approval and with it the write path.
+- **One question per run.** `agent ask` starts a new conversation each time. The state can
+  hold a longer conversation; the chat command that uses it comes with Step 8.
+- **The citation check is the same as in Step 5.** It confirms a cited passage was retrieved,
+  not that the passage supports the sentence. A reply that uses only ticket data is not
+  checked against the ticket at all.
 - **Abstention thresholds are starting values.** 0.2 for the offline embedder and 0.3 for
   Pinecone's are guesses from a handful of questions, not tuned numbers. Live scores seen so
   far: best match 0.574 to 0.590 for answerable questions, 0.118 for an off-topic one, and
@@ -703,3 +727,83 @@ model uses these tools, which starts in Step 7.
 
 Corrected in passing: the README still said the Claude path had only been run against a
 stand-in. It now reflects the live run of 2026-11-11.
+
+### 2026-11-12 — Step 6 on macOS, with the knowledge-base server against real Pinecone
+
+Run by the maintainer at commit `ff4455e`: 690 tests passing on macOS (Python 3.12.14), then
+the commands by hand with `embedding.provider` and `vector_store.provider` set to `pinecone`.
+
+| Command | Result |
+|---------|--------|
+| `mcp tools` | Both servers started; 2 and 4 tools listed, the two write tools marked; protocol 2026-07-28 |
+| `mcp call ticketing search_tickets` (query "routing rule") | 1 match, TCK-1001 |
+| `mcp call knowledge-base search_knowledge_base` (refund question, `region: eu`, `top_k: 2`) | 2 passages, both `region=eu` and current: the EU refunds FAQ (0.59) and the EU refund policy (0.5377). `threshold` 0.3, `confident` true |
+
+This is the first run of the knowledge-base server against the real index; until then that
+path had only met the simulator. The scores match what `ask` reported for the same question
+on 2026-11-11 (0.590 and 0.538), as they should: both read the same index the same way.
+
+### 2026-11-12 — Step 7 built and verified offline; live run open
+
+The agent is a LangGraph `StateGraph` with five nodes (diagram and edge table in
+`docs/agent-graph.md`):
+
+| Node | Does |
+|------|------|
+| `reason` | Asks the model for the next move: tool calls, or the final reply |
+| `retrieve` | Runs knowledge-base tool calls through the MCP server; each passage gets a number that stays the same for the whole run and is the citation marker |
+| `tools` | Runs every other MCP tool call. A tool marked as a write is not run |
+| `finish` | Checks the final reply: every `[n]` must be a retrieved passage; passages retrieved but none cited is rejected unless a ticket tool was also used; empty and cut-off replies are rejected. A rejected reply goes back to the model with the reason |
+| `fallback` | A fixed message that says why the run stopped and gives the support address. No model call |
+
+A run is labelled by what actually happened: `direct`, `retrieval`, `tool`,
+`retrieval+tool` or `fallback`. Limits come from settings: `agent.max_retries` (2) counts
+failed tool calls, failed model calls and rejected replies; `agent.max_steps` (6) caps model
+turns. Fallback reasons are `not_covered`, `retries_exhausted`, `step_limit` and
+`model_unavailable`.
+
+Three models can drive it: Claude through `ChatAnthropic` (`llm.provider: anthropic`); a
+rule set that needs no key and picks a tool from words in the question
+(`llm.provider: mock`, reported as `rules-v1`); and a script, used by tests. The tools are
+the Step 6 servers, reached through the MCP client either inside the agent's process (the
+default) or as separate programs (`agent.mcp_transport: stdio`).
+
+Commands: `rag-assistant agent ask` (`--show-steps`, `--json`) and `rag-assistant agent
+graph` (`--check`). The system prompt is `prompts/agent.v1.yaml`.
+
+Choices made along the way (reasons in `docs/decisions.md`): an adapter of this project's own
+between MCP and the agent, because the LangChain one cannot be installed next to `mcp` 2;
+`ChatAnthropic` for the agent's Claude calls; knowledge-base calls and other tool calls as
+separate nodes; a deterministic fallback; write tools refused until Step 8.
+
+Verified by running:
+
+- The full suite, 803 tests (113 of them new), from fresh copies on Python 3.11, 3.12 and
+  3.13, lint and strict type checking clean, and on Python 3.11 with the lowest allowed
+  dependency versions.
+- Each route with scripted turns and the real MCP servers: retrieval, tool, direct, both in
+  one turn, and retries exhausted leading to the fallback, each asserting the exact nodes
+  visited.
+- Limits: the third failure with a limit of two ends the run and the model is not called
+  again; two failures do not; a limit of zero ends it on the first; the step limit stops a
+  model that keeps searching; a model error that cannot pass (rejected key) is not retried.
+- The reply check: a reply citing a passage nobody retrieved is sent back and, if it never
+  passes, never shown.
+- Write tools: the store file is byte-for-byte unchanged after the model asks for
+  `create_ticket` or `update_ticket`.
+- Text from a document cannot forge a source tag, and a number forged that way is rejected
+  as a citation.
+- The Claude path through the real `langchain-anthropic` and `anthropic` packages against a
+  local stand-in that rejects, as the service does, sampling parameters and a tool turn sent
+  back without its thinking block or without a result for every call. Also the whole
+  `agent ask` command in the live configuration (Claude and Pinecone) against stand-ins.
+- Every route with no key, using the rule set, through the command line.
+- 35 deliberate defects (for example: write tools executed, the retry limit off by one, the
+  step limit ignored, invalid citations accepted, the decline shown as an answer, tools not
+  sent to Claude). On the first pass the suite failed for 32. One was not covered (a search
+  always reported as confident) and got a test. Two were mistakes in the planted defects
+  themselves (one did not apply, one changed nothing the commands use) and were corrected.
+  All 35 are caught now.
+
+Not verified: anything against the real Claude API (see open items). The rule set's replies
+show that the graph works; they say nothing about how well a model would do.

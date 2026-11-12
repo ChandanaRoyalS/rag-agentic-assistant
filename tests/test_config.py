@@ -128,6 +128,11 @@ def test_settings_snapshot_is_plain_json(tmp_path: Path) -> None:
         ({"RAG_INGESTION__CHUNK_OVERLAP": "400"}, "chunk_overlap must be smaller"),
         ({"RAG_EMBEDDING__PROVIDER": "cohere"}, "embedding.provider"),
         ({"RAG_AGENT__MAX_RETRIES": "-1"}, "agent.max_retries"),
+        ({"RAG_AGENT__MAX_STEPS": "0"}, "agent.max_steps"),
+        ({"RAG_AGENT__MAX_STEPS": "21"}, "agent.max_steps"),
+        ({"RAG_AGENT__MCP_TRANSPORT": "http"}, "agent.mcp_transport"),
+        ({"RAG_AGENT__PROMPT_VERSION": "latest"}, "agent.prompt_version"),
+        ({"RAG_AGENT__ESCALATION_CONTACT": ""}, "agent.escalation_contact"),
         ({"RAG_RETRIEVAL__TOPK": "5"}, "retrieval.topk"),  # typo in a field name
         ({"RAG_RETREIVAL__TOP_K": "5"}, "retreival"),  # typo in a section name
         ({"RAG_RETRIEVAL__FILTERS": "{not json"}, "RAG_RETRIEVAL__FILTERS"),

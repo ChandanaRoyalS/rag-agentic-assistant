@@ -61,8 +61,12 @@ llm:
   max_retries: 5               # retries after a rate limit, timeout or server error
   prompt_version: v1           # prompts/answer.v1.yaml
 
-agent:                         # used from Step 7
-  max_retries: 2               # failed retrieval/tool attempts before the fallback path
+agent:
+  max_retries: 2               # failures allowed in one run before the fallback path
+  max_steps: 6                 # most model turns in one run
+  prompt_version: v1           # prompts/agent.v1.yaml
+  mcp_transport: in-process    # in-process | stdio (each server as a separate program)
+  escalation_contact: support@calderwick.example   # where the fallback sends people
 
 tracing:                       # used from Step 9
   provider: none               # none | langsmith

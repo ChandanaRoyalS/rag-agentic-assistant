@@ -170,6 +170,9 @@ class ClaudeSimulator(_JsonServer):
         super().__init__()
         self.replies: list[tuple[str, str]] = []
         self.failures: list[tuple[int, dict[str, str], str]] = []
+        # Scripted replies as lists of content blocks, for conversations with tools:
+        # {"type": "text", ...} and {"type": "tool_use", "id", "name", "input"} blocks.
+        self.turns: list[list[dict[str, Any]]] = []
 
     def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
         def error(status: int, kind: str, message: str) -> tuple[int, Any, dict[str, str]]:
@@ -186,6 +189,30 @@ class ClaudeSimulator(_JsonServer):
                 return error(400, "invalid_request_error", f"{sampling} is not supported")
         if not isinstance(body.get("max_tokens"), int) or not body.get("messages"):
             return error(400, "invalid_request_error", "max_tokens and messages are required")
+
+        problem = _tool_use_problem(body)
+        if problem:
+            return error(400, "invalid_request_error", problem)
+        if self.turns:
+            blocks = self.turns.pop(0)
+            calls_tool = any(block["type"] == "tool_use" for block in blocks)
+            return (
+                200,
+                {
+                    "id": "msg_simulated",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": body["model"],
+                    "content": [
+                        {"type": "thinking", "thinking": "(private reasoning)", "signature": "sig"},
+                        *blocks,
+                    ],
+                    "stop_reason": "tool_use" if calls_tool else "end_turn",
+                    "stop_sequence": None,
+                    "usage": {"input_tokens": 100, "output_tokens": 20},
+                },
+                {},
+            )
 
         system = body.get("system", "")
         messages = [Message(turn["role"], turn["content"]) for turn in body["messages"]]
@@ -214,6 +241,37 @@ class ClaudeSimulator(_JsonServer):
             },
             {},
         )
+
+
+def _tool_use_problem(body: Any) -> str:
+    """What the Claude API would reject in a request that involves tools, or ``""``."""
+    for tool in body.get("tools", []):
+        schema = tool.get("input_schema")
+        if not tool.get("name") or not isinstance(schema, dict) or schema.get("type") != "object":
+            return "tools: each tool needs a name and an object input_schema"
+    turns = body["messages"]
+    for index, turn in enumerate(turns):
+        content = turn["content"]
+        if turn["role"] != "assistant" or not isinstance(content, list):
+            continue
+        asked = [block["id"] for block in content if block.get("type") == "tool_use"]
+        if not asked:
+            continue
+        if content[0].get("type") != "thinking" or not content[0].get("signature"):
+            return "a turn with tool_use must be sent back with its thinking block unchanged"
+        following = turns[index + 1] if index + 1 < len(turns) else {"role": "", "content": []}
+        answered = (
+            [
+                block.get("tool_use_id")
+                for block in following["content"]
+                if isinstance(block, dict) and block.get("type") == "tool_result"
+            ]
+            if following["role"] == "user" and isinstance(following["content"], list)
+            else []
+        )
+        if sorted(asked) != sorted(answered):
+            return "tool_use ids were found without tool_result blocks immediately after"
+    return ""
 
 
 class PineconeSimulator(_JsonServer):
