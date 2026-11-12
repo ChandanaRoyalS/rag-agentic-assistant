@@ -37,3 +37,9 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# --- Promptfoo: its own history, and results of runs on stand-ins or part of the queries ---
+.promptfoo/
+evals/results/promptfoo/*-mock.*
+evals/results/promptfoo/*-mixed.*
+evals/results/promptfoo/*-partial.*

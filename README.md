@@ -8,7 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–9 complete.**
+> **Status: under construction — Steps 1–9 complete; Step 10 (prompt evaluation) built and
+> verified offline, its live run still to do.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -71,6 +72,12 @@ LangSmith.
   fingerprint of the settings. Verified against LangSmith on 2026-11-12: six questions sent,
   then read back through its API with the route tags, the failed tool call and the same
   token totals as the local trace.
+- **Prompt changes judged by a fixed test set.** `rag-assistant eval prompts` has
+  [Promptfoo](https://www.promptfoo.dev) run 80 queries (answerable, unanswerable,
+  multi-source and filter-specific) through this project's own answer pipeline, once per
+  version of the answer prompt, and checks every reply for format, citations and
+  correctness. Two few-shot versions are in `prompts/`. The harness is verified offline; a
+  live run, which is what produces numbers worth quoting, is still to do.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -86,7 +93,7 @@ LangSmith.
 | LangGraph ReAct agent: routing, retry limits, fallback | 7 | done |
 | Human approval for write actions | 8 | done |
 | Tracing: local trace and LangSmith | 9 | done |
-| Promptfoo prompt evaluation (80 queries) | 10 | planned |
+| Promptfoo prompt evaluation (80 queries) | 10 | built; live run open |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
 | Guardrails and red-team evaluation | 12–13 | planned |
 
@@ -698,6 +705,30 @@ without the text.
 [docs/tracing.md](docs/tracing.md) has a sample summary, what each trace contains, where to
 find each of the four signals on the LangSmith website, and what is not traced.
 
+## Evaluating a prompt change
+
+The answer prompt is a file with a version in its name. To change it, copy it to the next
+version, edit the copy, and let a fixed set of queries say whether the change helped:
+
+```bash
+rag-assistant eval prompts
+```
+
+Promptfoo sends each of the 80 queries in
+[`evals/datasets/prompt_queries.yaml`](evals/datasets/prompt_queries.yaml) through the answer
+pipeline once per prompt version and applies four checks: the reply's **format**, **citation
+presence**, **citation support** (each expected fact is stated in a passage the answer
+cites) and **correctness**. The command needs Node.js 22.22 or newer and writes a report and
+a result file, with the run's commit, models and settings, to `evals/results/promptfoo/`.
+
+With the default settings the run is offline and only shows that the harness works; the
+report says so at the top and the files are git-ignored. With the Claude and Pinecone keys
+in `.env` it is a live run. No results are quoted here yet because no live run has been
+recorded.
+
+[evals/README.md](evals/README.md) describes the two prompt versions, how the queries were
+built, and exactly what each check does and does not establish.
+
 ## Configuration
 
 | What | Where | Committed? |
@@ -747,15 +778,18 @@ no key.
 │   ├── mcp_servers/         knowledge-base and ticketing MCP servers, and the client helpers
 │   ├── agent/               LangGraph agent: state, graph, models, MCP tool adapter
 │   ├── tracing/             local trace recorder, settings fingerprint, LangSmith wiring
+│   ├── evals/               query-set builder, the four checks, the Promptfoo runner
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── prompts/
 │   ├── answer.v1.yaml       the answer prompt, versioned
+│   ├── answer.v2.yaml       a second few-shot version, compared with v1 in evals
 │   └── agent.v1.yaml        the agent's system prompt, versioned
 ├── data/
 │   ├── corpus/              412 synthetic documents, manifest, facts (see data/README.md)
 │   └── fixtures/            20 synthetic seed tickets
 ├── evals/
-│   ├── datasets/            evaluation inputs, versioned with the code
+│   ├── datasets/            evaluation inputs, versioned with the code (80 prompt queries)
+│   ├── promptfoo/           Promptfoo configuration, provider and assertions
 │   └── results/             outputs of real evaluation runs
 ├── docs/
 │   ├── agent-graph.md       the agent's graph, generated from the code

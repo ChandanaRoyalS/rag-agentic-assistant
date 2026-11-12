@@ -4,14 +4,112 @@ Kept apart from application code (`src/`) and configuration (`config/`).
 
 | Path | Contents |
 |------|----------|
-| `evals/datasets/` | Evaluation inputs, versioned with the code: the 80 Promptfoo queries (Step 10), the 150 RAGAS question–answer pairs (Step 11), red-team fixtures (Step 13). Synthetic data only. |
+| `evals/datasets/` | Evaluation inputs, versioned with the code: the 80 prompt-evaluation queries (Step 10), the 150 RAGAS question–answer pairs (Step 11), red-team fixtures (Step 13). Synthetic data only. |
+| `evals/promptfoo/` | The Promptfoo configuration, and the provider and assertions it calls. |
 | `evals/results/` | Outputs of real evaluation runs, committed so that every number quoted in the README can be traced to a file. |
 
 ## Results policy
 
 1. A number is reported only if a run of this project produced it.
-2. Every result file records: date, git commit, mode (`mock` or `live`), the models used, and
-   the settings in effect.
-3. `mock` runs prove the harness works end to end. They are never quoted as quality results.
+2. Every result file records: date, git commit, mode (`mock`, `mixed` or `live`), the models
+   used, and the settings in effect.
+3. `mock` runs prove the harness works end to end. They are never quoted as quality results,
+   and their files are git-ignored so they cannot be committed by accident.
 4. Improvement targets are hypotheses to test. The README reports whatever is measured,
    including when a target is not met.
+
+## Prompt evaluation with Promptfoo
+
+**The question it answers:** does a change to the answer prompt make the assistant's answers
+better or worse, on a fixed set of 80 queries?
+
+```bash
+rag-assistant eval prompts          # or: make eval-prompts
+```
+
+That one command starts [Promptfoo](https://www.promptfoo.dev) (pinned to 0.125.1, fetched
+with `npx` on first use; needs Node.js 22.22 or newer), which sends every query to every
+prompt version and applies the checks. Each version is this project's own answer pipeline,
+the one behind `rag-assistant ask`: retrieve, decide whether to answer, generate, check the
+citations. With the default settings everything is offline and the run is a harness check;
+with the Claude and Pinecone keys in `.env` and the providers switched on, it is a live run.
+
+Two files are written to `evals/results/promptfoo/`, named by time and mode:
+
+| File | What it is |
+|------|------------|
+| `<time>-<mode>.md` | The report: pass counts per version, per check and per kind of query; what the pipeline did; the queries the versions disagree on; every failing query with the reason |
+| `<time>-<mode>.json` | The same numbers, the run's metadata, and one row per query with each version's answer, what it cited and what was retrieved |
+
+`rag-assistant eval view` opens Promptfoo's own viewer on the same runs, with every answer
+side by side. Useful options: `--first 10`, `--pattern '^una-'` (one kind of query),
+`--concurrency 4`. A run over part of the queries gets `-partial` in its file names and is
+git-ignored, like a mock run: only a live run of all 80 leaves files that can be committed.
+
+### The prompt versions
+
+Prompts are files: `prompts/answer.v1.yaml`, `prompts/answer.v2.yaml`. A released version is
+never edited; a change is a new file. `evals/promptfoo/promptfooconfig.yaml` lists the
+versions to compare, one provider entry each, so adding `answer.v3.yaml` to the comparison
+is one more entry there.
+
+| Version | Worked examples | What it changes |
+|---------|-----------------|-----------------|
+| v1 | 2 | The prompt used since Step 5 |
+| v2 | 4 | Says a citation must point at the source that states the fact, not one that is merely on the topic; names "on the topic but does not say" as a reason to decline; asks for one cited sentence per part of a multi-part question. Adds a two-part example and an on-topic-but-unanswerable example |
+
+Whether v2 is better is what the run measures. Nothing here claims it is.
+
+### The 80 queries
+
+`evals/datasets/prompt_queries.yaml`, in Promptfoo's test format. They are built from the
+sample corpus's own fact list (`data/corpus/facts.jsonl`) with a fixed seed, so the file can
+be rebuilt and compared: `rag-assistant eval queries`.
+
+| Kind | Count | What it is |
+|------|-------|------------|
+| answerable | 40 | One fact with one right answer: 6 from FAQs, 8 how-to, 8 policy (two per region), 5 reference, 6 release notes, 7 troubleshooting |
+| multi-source | 14 | Two facts from two documents in one message: 7 ask the same thing for two regions whose answers differ, 7 combine unrelated documents |
+| filter-specific | 12 | A metadata filter decides which document may answer: 8 with a region filter and a question that names no region, 4 asking about the superseded 2025 version of a policy |
+| unanswerable | 14 | Nothing in the corpus answers it: 5 unrelated to the product, 9 about the product. A test checks that no corpus document mentions what each one turns on |
+
+Only facts whose answer is a short exact value are used (a number, a duration, a code, a plan
+or role name, an amount), because correctness is checked by string.
+
+### The four checks
+
+Each is pass or fail, with a reason. A query passes when all four pass.
+
+| Check | Passes when |
+|-------|-------------|
+| `format` | The reply is the fixed "not enough information" message, or an answer of at most four sentences, each ending in a citation, with no prompt markup. A reply the pipeline had to reject fails |
+| `citation_presence` | An expected answer cites at least one retrieved passage. For an unanswerable query: nothing is cited |
+| `citation_support` | Every expected fact is stated in a passage the answer cites, from the right region; and with a filter, nothing was retrieved from outside it |
+| `correctness` | The answer states every expected fact. For an unanswerable query: the assistant abstained |
+
+What these checks are and are not:
+
+- **No model grades anything.** "States a fact" means the text contains the value as a whole
+  value: `14 days`, `fourteen days` or `14-day`, but not `114 days`. Repeatable and free, and
+  blind to paraphrase: an answer that says "two weeks" fails.
+- **They can pass a wrong answer.** An answer that states the expected value and also
+  something false passes. Faithfulness is measured in Step 11, with a model as judge.
+- **For an unanswerable query, three of the four say the same thing** (the assistant
+  answered when it should not have), so the per-check counts overlap there.
+- **`citation_support` is stricter than the pipeline's own check**, which only confirms that
+  a cited passage was retrieved.
+
+The report also says, for each version, how often retrieval returned a passage stating every
+expected fact. When that is low, the prompt is not what is failing.
+
+### Reading a comparison
+
+- **One run is one sample.** Claude Haiku 5.5 takes no temperature setting, so its answers
+  are not pinned and the same prompt can pass a few queries more or fewer the next time.
+  Run the comparison more than once before believing a small gap; each run writes its own
+  pair of files.
+- **These 80 queries are the set the prompts were written against.** Version 2 was written
+  by someone who knew the kinds of query in the set, and there is no held-out set. A gain
+  here is a gain on these queries.
+- **Both versions see the same retrieved passages for a query** (retrieval does not depend on
+  the prompt), so a difference between them is the prompt's and the model's doing.

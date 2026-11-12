@@ -1,0 +1,1255 @@
+# The 80 queries the answer prompts are evaluated on, in Promptfoo's test format.
+#
+# Generated from data/corpus/facts.jsonl by rag_assistant.evals.query_set with a fixed
+# seed. Do not edit by hand: a test rebuilds this file and compares. To change the
+# set, change the builder and run `rag-assistant eval queries --write`.
+#
+# vars.filters   {} means the project's default filters (current documents only).
+# vars.expected  answer: false  -> the knowledge base does not answer this; abstain.
+#                facts          -> each must be stated in the answer and in a cited
+#                                  passage; any spelling under `accept` counts, and
+#                                  `region` says where the passage must come from.
+
+- description: ans-01 How many days does the free trial last?
+  vars:
+    question: How many days does the free trial last?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        source: faq-trials-uk#1
+  metadata:
+    id: ans-01
+    category: answerable
+- description: ans-02 What is the lowest plan that includes webhooks in Calderwick Flow?
+  vars:
+    question: What is the lowest plan that includes webhooks in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Team
+        source: faq-flow-webhooks#1
+  metadata:
+    id: ans-02
+    category: answerable
+- description: ans-03 What is the lowest plan that includes macros in Calderwick Desk?
+  vars:
+    question: What is the lowest plan that includes macros in Calderwick Desk?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Team
+        source: faq-desk-macros#1
+  metadata:
+    id: ans-03
+    category: answerable
+- description: ans-04 What is the lowest plan that includes dunning rules in Calderwick Pay?
+  vars:
+    question: What is the lowest plan that includes dunning rules in Calderwick Pay?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Business
+        source: faq-pay-dunning-rules#1
+  metadata:
+    id: ans-04
+    category: answerable
+- description: ans-05 What is the lowest plan that includes embedded views in Calderwick Insights?
+  vars:
+    question: What is the lowest plan that includes embedded views in Calderwick Insights?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Business
+        source: faq-insights-embeds#1
+  metadata:
+    id: ans-05
+    category: answerable
+- description: ans-06 Which error does Calderwick Flow show when the webhook limit is reached?
+  vars:
+    question: Which error does Calderwick Flow show when the webhook limit is reached?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - FLW-4203
+        source: faq-flow-webhooks#2
+  metadata:
+    id: ans-06
+    category: answerable
+- description: ans-07 How many currency ledgers can a workspace on the Business plan have in Calderwick
+    Pay?
+  vars:
+    question: How many currency ledgers can a workspace on the Business plan have in Calderwick Pay?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '20'
+        source: howto-pay-ledgers-create#1
+  metadata:
+    id: ans-07
+    category: answerable
+- description: ans-08 For how long can a deleted scheduled run be restored in Calderwick Flow?
+  vars:
+    question: For how long can a deleted scheduled run be restored in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 7 days
+        - seven days
+        - 7-day
+        - seven-day
+        source: howto-flow-schedules-manage#1
+  metadata:
+    id: ans-08
+    category: answerable
+- description: ans-09 How many tax profiles can a workspace on the Team plan have in Calderwick Pay?
+  vars:
+    question: How many tax profiles can a workspace on the Team plan have in Calderwick Pay?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '5'
+        source: howto-pay-tax-profiles-create#1
+  metadata:
+    id: ans-09
+    category: answerable
+- description: ans-10 Which role is needed to create environment variables in Calderwick Flow?
+  vars:
+    question: Which role is needed to create environment variables in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Admin
+        source: howto-flow-variables-create#2
+  metadata:
+    id: ans-10
+    category: answerable
+- description: ans-11 How many shared folders can a workspace on the Starter plan have in Calderwick Vault?
+  vars:
+    question: How many shared folders can a workspace on the Starter plan have in Calderwick Vault?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '5'
+        source: howto-vault-shared-folders-create#1
+  metadata:
+    id: ans-11
+    category: answerable
+- description: ans-12 Which role is needed to create scheduled runs in Calderwick Flow?
+  vars:
+    question: Which role is needed to create scheduled runs in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Admin
+        source: howto-flow-schedules-create#2
+  metadata:
+    id: ans-12
+    category: answerable
+- description: ans-13 How many dashboards can a workspace on the Business plan have in Calderwick Insights?
+  vars:
+    question: How many dashboards can a workspace on the Business plan have in Calderwick Insights?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '60'
+        source: howto-insights-dashboards-create#1
+  metadata:
+    id: ans-13
+    category: answerable
+- description: ans-14 How many routing rules can a workspace on the Team plan have in Calderwick Desk?
+  vars:
+    question: How many routing rules can a workspace on the Team plan have in Calderwick Desk?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '10'
+        source: howto-desk-routing-rules-create#1
+  metadata:
+    id: ans-14
+    category: answerable
+- description: ans-15 Within how many hours is a workspace Owner in the Asia-Pacific region notified of
+    a confirmed security incident?
+  vars:
+    question: Within how many hours is a workspace Owner in the Asia-Pacific region notified of a confirmed
+      security incident?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 96 hours
+        - 96-hour
+        region: apac
+        source: policy-security-apac#2
+  metadata:
+    id: ans-15
+    category: answerable
+- description: ans-16 Within how many days are invoices due for customers in the Asia-Pacific region?
+  vars:
+    question: Within how many days are invoices due for customers in the Asia-Pacific region?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        region: apac
+        source: policy-billing-apac#2
+  metadata:
+    id: ans-16
+    category: answerable
+- description: ans-17 How long does an approved refund take to reach the original payment method for customers
+    in the European Union?
+  vars:
+    question: How long does an approved refund take to reach the original payment method for customers
+      in the European Union?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 7 business days
+        - seven business days
+        - 7-business-day
+        - seven-business-day
+        region: eu
+        source: policy-refund-eu#2
+  metadata:
+    id: ans-17
+    category: answerable
+- description: ans-18 In which currency are customers in the European Union billed?
+  vars:
+    question: In which currency are customers in the European Union billed?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - EUR
+        region: eu
+        source: policy-billing-eu#1
+  metadata:
+    id: ans-18
+    category: answerable
+- description: ans-19 Within how many hours is a workspace Owner in the United Kingdom notified of a confirmed
+    security incident?
+  vars:
+    question: Within how many hours is a workspace Owner in the United Kingdom notified of a confirmed
+      security incident?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 72 hours
+        - 72-hour
+        region: uk
+        source: policy-security-uk#2
+  metadata:
+    id: ans-19
+    category: answerable
+- description: ans-20 Within how many days is a verified personal data deletion request completed for
+    people in the United Kingdom?
+  vars:
+    question: Within how many days is a verified personal data deletion request completed for people in
+      the United Kingdom?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        region: uk
+        source: policy-data-retention-uk#1
+  metadata:
+    id: ans-20
+    category: answerable
+- description: ans-21 Within how many days is a verified personal data deletion request completed for
+    people in the United States?
+  vars:
+    question: Within how many days is a verified personal data deletion request completed for people in
+      the United States?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 45 days
+        - 45-day
+        region: us
+        source: policy-data-retention-us#1
+  metadata:
+    id: ans-21
+    category: answerable
+- description: ans-22 How long does an approved refund take to reach the original payment method for customers
+    in the United States?
+  vars:
+    question: How long does an approved refund take to reach the original payment method for customers
+      in the United States?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 10 business days
+        - ten business days
+        - 10-business-day
+        - ten-business-day
+        region: us
+        source: policy-refund-us#2
+  metadata:
+    id: ans-22
+    category: answerable
+- description: ans-23 How many API requests per minute does the Starter plan allow for Calderwick Vault?
+  vars:
+    question: How many API requests per minute does the Starter plan allow for Calderwick Vault?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '40'
+        source: ref-vault-api#1
+  metadata:
+    id: ans-23
+    category: answerable
+- description: ans-24 How many data sources can a workspace on the Team plan have in Calderwick Insights?
+  vars:
+    question: How many data sources can a workspace on the Team plan have in Calderwick Insights?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '10'
+        source: ref-insights-limits#1
+  metadata:
+    id: ans-24
+    category: answerable
+- description: ans-25 How many dunning rules can a workspace on the Business plan have in Calderwick Pay?
+  vars:
+    question: How many dunning rules can a workspace on the Business plan have in Calderwick Pay?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '20'
+        source: ref-pay-limits#1
+  metadata:
+    id: ans-25
+    category: answerable
+- description: ans-26 How many API requests per minute does the Enterprise plan allow for Calderwick Insights?
+  vars:
+    question: How many API requests per minute does the Enterprise plan allow for Calderwick Insights?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 5,000
+        source: ref-insights-api#1
+  metadata:
+    id: ans-26
+    category: answerable
+- description: ans-27 How many macros can a workspace on the Enterprise plan have in Calderwick Desk?
+  vars:
+    question: How many macros can a workspace on the Enterprise plan have in Calderwick Desk?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '500'
+        source: ref-desk-limits#1
+  metadata:
+    id: ans-27
+    category: answerable
+- description: ans-28 In version 2026.05 of Calderwick Insights, what did the Team plan limit for dashboards
+    increase to?
+  vars:
+    question: In version 2026.05 of Calderwick Insights, what did the Team plan limit for dashboards increase
+      to?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '15'
+        source: rn-insights-2026-05#2
+  metadata:
+    id: ans-28
+    category: answerable
+- description: ans-29 In version 2026.08 of Calderwick Desk, what did the Enterprise plan limit for shared
+    inboxes increase to?
+  vars:
+    question: In version 2026.08 of Calderwick Desk, what did the Enterprise plan limit for shared inboxes
+      increase to?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '100'
+        source: rn-desk-2026-08#2
+  metadata:
+    id: ans-29
+    category: answerable
+- description: ans-30 In version 2026.07 of Calderwick Desk, what did the Enterprise plan limit for SLA
+    timers increase to?
+  vars:
+    question: In version 2026.07 of Calderwick Desk, what did the Enterprise plan limit for SLA timers
+      increase to?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '100'
+        source: rn-desk-2026-07#2
+  metadata:
+    id: ans-30
+    category: answerable
+- description: ans-31 In version 2026.08 of Calderwick Flow, what did the Enterprise plan limit for custom
+    connectors increase to?
+  vars:
+    question: In version 2026.08 of Calderwick Flow, what did the Enterprise plan limit for custom connectors
+      increase to?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '100'
+        source: rn-flow-2026-08#2
+  metadata:
+    id: ans-31
+    category: answerable
+- description: ans-32 In version 2026.11 of Calderwick Desk, what did the Enterprise plan limit for macros
+    increase to?
+  vars:
+    question: In version 2026.11 of Calderwick Desk, what did the Enterprise plan limit for macros increase
+      to?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '500'
+        source: rn-desk-2026-11#2
+  metadata:
+    id: ans-32
+    category: answerable
+- description: ans-33 In version 2026.05 of Calderwick Pay, what did the Starter plan limit for recurring
+    invoices increase to?
+  vars:
+    question: In version 2026.05 of Calderwick Pay, what did the Starter plan limit for recurring invoices
+      increase to?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '10'
+        source: rn-pay-2026-05#2
+  metadata:
+    id: ans-33
+    category: answerable
+- description: ans-34 How many signature requests can a workspace on the Team plan have in Calderwick
+    Vault?
+  vars:
+    question: How many signature requests can a workspace on the Team plan have in Calderwick Vault?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '20'
+        source: ts-vlt-4205#1
+  metadata:
+    id: ans-34
+    category: answerable
+- description: ans-35 How many data sources can a workspace on the Business plan have in Calderwick Insights?
+  vars:
+    question: How many data sources can a workspace on the Business plan have in Calderwick Insights?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '40'
+        source: ts-ins-4203#1
+  metadata:
+    id: ans-35
+    category: answerable
+- description: ans-36 How many times does Calderwick Vault retry an upload rule operation that timed out?
+  vars:
+    question: How many times does Calderwick Vault retry an upload rule operation that timed out?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 5 times
+        - five times
+        source: ts-vlt-4507#2
+  metadata:
+    id: ans-36
+    category: answerable
+- description: ans-37 For how long is a bounced email address suppressed?
+  vars:
+    question: For how long is a bounced email address suppressed?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 7 days
+        - seven days
+        - 7-day
+        - seven-day
+        source: ts-general-email-not-delivered#1
+  metadata:
+    id: ans-37
+    category: answerable
+- description: ans-38 How many scheduled runs can a workspace on the Enterprise plan have in Calderwick
+    Flow?
+  vars:
+    question: How many scheduled runs can a workspace on the Enterprise plan have in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '400'
+        source: ts-flw-4202#1
+  metadata:
+    id: ans-38
+    category: answerable
+- description: ans-39 After how many seconds does a webhook operation time out in Calderwick Flow?
+  vars:
+    question: After how many seconds does a webhook operation time out in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 45 seconds
+        - 45-second
+        source: ts-flw-4503#1
+  metadata:
+    id: ans-39
+    category: answerable
+- description: ans-40 For how long is a currency ledger locked after a save in Calderwick Pay?
+  vars:
+    question: For how long is a currency ledger locked after a save in Calderwick Pay?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 10 minutes
+        - ten minutes
+        - 10-minute
+        - ten-minute
+        source: ts-pay-4904#1
+  metadata:
+    id: ans-40
+    category: answerable
+- description: multi-01 What is the monthly price per seat of the Team plan in the Asia-Pacific region?
+    Also, what is the monthly price per seat of the Team plan in the European Union?
+  vars:
+    question: What is the monthly price per seat of the Team plan in the Asia-Pacific region? Also, what
+      is the monthly price per seat of the Team plan in the European Union?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - A$29
+        region: apac
+        source: faq-billing-apac#1
+      - accept:
+        - €18
+        region: eu
+        source: faq-billing-eu#1
+  metadata:
+    id: multi-01
+    category: multi-source
+- description: multi-02 What is the refund window for a new subscription in the United Kingdom? Also,
+    what is the refund window for a new subscription in the United States?
+  vars:
+    question: What is the refund window for a new subscription in the United Kingdom? Also, what is the
+      refund window for a new subscription in the United States?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: uk
+        source: faq-refunds-uk#1
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        region: us
+        source: faq-refunds-us#1
+  metadata:
+    id: multi-02
+    category: multi-source
+- description: multi-03 In which currency are customers in the Asia-Pacific region billed? Also, in which
+    currency are customers in the United Kingdom billed?
+  vars:
+    question: In which currency are customers in the Asia-Pacific region billed? Also, in which currency
+      are customers in the United Kingdom billed?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - AUD
+        region: apac
+        source: policy-billing-apac#1
+      - accept:
+        - GBP
+        region: uk
+        source: policy-billing-uk#1
+  metadata:
+    id: multi-03
+    category: multi-source
+- description: multi-04 Within how many days are invoices due for customers in the European Union? Also,
+    within how many days are invoices due for customers in the United States?
+  vars:
+    question: Within how many days are invoices due for customers in the European Union? Also, within
+      how many days are invoices due for customers in the United States?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: eu
+        source: policy-billing-eu#2
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        region: us
+        source: policy-billing-us#2
+  metadata:
+    id: multi-04
+    category: multi-source
+- description: multi-05 How many days before renewal must an annual plan be cancelled in the Asia-Pacific
+    region? Also, how many days before renewal must an annual plan be cancelled in the European Union?
+  vars:
+    question: How many days before renewal must an annual plan be cancelled in the Asia-Pacific region?
+      Also, how many days before renewal must an annual plan be cancelled in the European Union?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        region: apac
+        source: policy-cancellation-apac#1
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: eu
+        source: policy-cancellation-eu#1
+  metadata:
+    id: multi-05
+    category: multi-source
+- description: multi-06 Within how many days is a verified personal data deletion request completed for
+    people in the Asia-Pacific region? Also, within how many days is a verified personal data deletion
+    request completed for people in the European Union?
+  vars:
+    question: Within how many days is a verified personal data deletion request completed for people in
+      the Asia-Pacific region? Also, within how many days is a verified personal data deletion request
+      completed for people in the European Union?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 40 days
+        - 40-day
+        region: apac
+        source: policy-data-retention-apac#1
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        region: eu
+        source: policy-data-retention-eu#1
+  metadata:
+    id: multi-06
+    category: multi-source
+- description: multi-07 Within how many days of the first payment can customers in the Asia-Pacific region
+    request a refund? Also, within how many days of the first payment can customers in the European Union
+    request a refund?
+  vars:
+    question: Within how many days of the first payment can customers in the Asia-Pacific region request
+      a refund? Also, within how many days of the first payment can customers in the European Union request
+      a refund?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 21 days
+        - twenty-one days
+        - 21-day
+        - twenty-one-day
+        region: apac
+        source: policy-refund-apac#1
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: eu
+        source: policy-refund-eu#1
+  metadata:
+    id: multi-07
+    category: multi-source
+- description: multi-08 Which role is needed to create dashboards in Calderwick Insights? Also, what is
+    the lowest plan that includes scheduled runs in Calderwick Flow?
+  vars:
+    question: Which role is needed to create dashboards in Calderwick Insights? Also, what is the lowest
+      plan that includes scheduled runs in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Member
+        source: howto-insights-dashboards-create#2
+      - accept:
+        - Team
+        source: faq-flow-schedules#1
+  metadata:
+    id: multi-08
+    category: multi-source
+- description: multi-09 How many recurring invoices can a workspace on the Enterprise plan have in Calderwick
+    Pay? Also, what is the lowest plan that includes recurring invoices in Calderwick Pay?
+  vars:
+    question: How many recurring invoices can a workspace on the Enterprise plan have in Calderwick Pay?
+      Also, what is the lowest plan that includes recurring invoices in Calderwick Pay?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 1,000
+        source: howto-pay-recurring-invoices-create#1
+      - accept:
+        - Starter
+        source: faq-pay-recurring-invoices#1
+  metadata:
+    id: multi-09
+    category: multi-source
+- description: multi-10 For how long can a deleted recipe folder be restored in Calderwick Flow? Also,
+    what is the lowest plan that includes recipe folders in Calderwick Flow?
+  vars:
+    question: For how long can a deleted recipe folder be restored in Calderwick Flow? Also, what is the
+      lowest plan that includes recipe folders in Calderwick Flow?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 7 days
+        - seven days
+        - 7-day
+        - seven-day
+        source: howto-flow-folders-manage#1
+      - accept:
+        - Starter
+        source: faq-flow-folders#1
+  metadata:
+    id: multi-10
+    category: multi-source
+- description: multi-11 For how long can a deleted routing rule be restored in Calderwick Desk? Also,
+    which error does Calderwick Insights show when the alert limit is reached?
+  vars:
+    question: For how long can a deleted routing rule be restored in Calderwick Desk? Also, which error
+      does Calderwick Insights show when the alert limit is reached?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        source: howto-desk-routing-rules-manage#1
+      - accept:
+        - INS-4205
+        source: faq-insights-alerts#2
+  metadata:
+    id: multi-11
+    category: multi-source
+- description: multi-12 Which plan is required for SAML single sign-on? Also, what is the lowest plan
+    that includes tax profiles in Calderwick Pay?
+  vars:
+    question: Which plan is required for SAML single sign-on? Also, what is the lowest plan that includes
+      tax profiles in Calderwick Pay?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - Business
+        source: howto-account-configure-sso#1
+      - accept:
+        - Team
+        source: faq-pay-tax-profiles#1
+  metadata:
+    id: multi-12
+    category: multi-source
+- description: multi-13 How many invoice templates can a workspace on the Business plan have in Calderwick
+    Pay? Also, which error does Calderwick Vault show when the retention label limit is reached?
+  vars:
+    question: How many invoice templates can a workspace on the Business plan have in Calderwick Pay?
+      Also, which error does Calderwick Vault show when the retention label limit is reached?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - '40'
+        source: howto-pay-invoice-templates-create#1
+      - accept:
+        - VLT-4203
+        source: faq-vault-retention-labels#2
+  metadata:
+    id: multi-13
+    category: multi-source
+- description: multi-14 For how long can a deleted customer portal be restored in Calderwick Pay? Also,
+    what is the lowest plan that includes file templates in Calderwick Vault?
+  vars:
+    question: For how long can a deleted customer portal be restored in Calderwick Pay? Also, what is
+      the lowest plan that includes file templates in Calderwick Vault?
+    filters: {}
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        source: howto-pay-portals-manage#1
+      - accept:
+        - Starter
+        source: faq-vault-templates#1
+  metadata:
+    id: multi-14
+    category: multi-source
+- description: filt-01 What is the monthly price per seat of the Business plan?
+  vars:
+    question: What is the monthly price per seat of the Business plan?
+    filters:
+      status: current
+      region: apac
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - A$59
+        region: apac
+        source: ref-pricing-apac#1
+  metadata:
+    id: filt-01
+    category: filter-specific
+- description: filt-02 Within how many hours is a workspace Owner notified of a confirmed security incident?
+  vars:
+    question: Within how many hours is a workspace Owner notified of a confirmed security incident?
+    filters:
+      status: current
+      region: eu
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 72 hours
+        - 72-hour
+        region: eu
+        source: policy-security-eu#2
+  metadata:
+    id: filt-02
+    category: filter-specific
+- description: filt-03 How long does an approved refund take to reach the original payment method?
+  vars:
+    question: How long does an approved refund take to reach the original payment method?
+    filters:
+      status: current
+      region: uk
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 7 business days
+        - seven business days
+        - 7-business-day
+        - seven-business-day
+        region: uk
+        source: policy-refund-uk#2
+  metadata:
+    id: filt-03
+    category: filter-specific
+- description: filt-04 Within how many days of the first payment can customers request a refund?
+  vars:
+    question: Within how many days of the first payment can customers request a refund?
+    filters:
+      status: current
+      region: us
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 30 days
+        - thirty days
+        - 30-day
+        - thirty-day
+        region: us
+        source: policy-refund-us#1
+  metadata:
+    id: filt-04
+    category: filter-specific
+- description: filt-05 How long is the free trial?
+  vars:
+    question: How long is the free trial?
+    filters:
+      status: current
+      region: apac
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: apac
+        source: policy-trials-apac#1
+  metadata:
+    id: filt-05
+    category: filter-specific
+- description: filt-06 How many days does the free trial last?
+  vars:
+    question: How many days does the free trial last?
+    filters:
+      status: current
+      region: eu
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: eu
+        source: faq-trials-eu#1
+  metadata:
+    id: filt-06
+    category: filter-specific
+- description: filt-07 How much notice is given before a workspace is suspended?
+  vars:
+    question: How much notice is given before a workspace is suspended?
+    filters:
+      status: current
+      region: uk
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 48 hours
+        - 48-hour
+        region: uk
+        source: policy-acceptable-use-uk#1
+  metadata:
+    id: filt-07
+    category: filter-specific
+- description: filt-08 What discount do schools and universities receive?
+  vars:
+    question: What discount do schools and universities receive?
+    filters:
+      status: current
+      region: us
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 40%
+        region: us
+        source: policy-trials-us#2
+  metadata:
+    id: filt-08
+    category: filter-specific
+- description: filt-09 In the 2025 version of the policy, within how many days of the first payment can
+    customers in the Asia-Pacific region request a refund?
+  vars:
+    question: In the 2025 version of the policy, within how many days of the first payment can customers
+      in the Asia-Pacific region request a refund?
+    filters:
+      status: superseded
+      region: apac
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: apac
+        source: policy-refund-apac-2025#1
+  metadata:
+    id: filt-09
+    category: filter-specific
+- description: filt-10 In the 2025 version of the policy, how long does an approved refund take to reach
+    the original payment method for customers in the European Union?
+  vars:
+    question: In the 2025 version of the policy, how long does an approved refund take to reach the original
+      payment method for customers in the European Union?
+    filters:
+      status: superseded
+      region: eu
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 15 business days
+        - fifteen business days
+        - 15-business-day
+        - fifteen-business-day
+        region: eu
+        source: policy-refund-eu-2025#2
+  metadata:
+    id: filt-10
+    category: filter-specific
+- description: filt-11 In the 2025 version of the policy, how long does an approved refund take to reach
+    the original payment method for customers in the United Kingdom?
+  vars:
+    question: In the 2025 version of the policy, how long does an approved refund take to reach the original
+      payment method for customers in the United Kingdom?
+    filters:
+      status: superseded
+      region: uk
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 12 business days
+        - twelve business days
+        - 12-business-day
+        - twelve-business-day
+        region: uk
+        source: policy-refund-uk-2025#2
+  metadata:
+    id: filt-11
+    category: filter-specific
+- description: filt-12 In the 2025 version of the policy, within how many days of the first payment can
+    customers in the United States request a refund?
+  vars:
+    question: In the 2025 version of the policy, within how many days of the first payment can customers
+      in the United States request a refund?
+    filters:
+      status: superseded
+      region: us
+    expected:
+      answer: true
+      facts:
+      - accept:
+        - 14 days
+        - fourteen days
+        - 14-day
+        - fourteen-day
+        region: us
+        source: policy-refund-us-2025#1
+  metadata:
+    id: filt-12
+    category: filter-specific
+- description: una-01 What is the airspeed velocity of an unladen swallow?
+  vars:
+    question: What is the airspeed velocity of an unladen swallow?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-01
+    category: unanswerable
+- description: una-02 What will the weather be in Dallas tomorrow?
+  vars:
+    question: What will the weather be in Dallas tomorrow?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-02
+    category: unanswerable
+- description: una-03 Who won the 2022 football World Cup?
+  vars:
+    question: Who won the 2022 football World Cup?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-03
+    category: unanswerable
+- description: una-04 Can you give me a recipe for banana bread?
+  vars:
+    question: Can you give me a recipe for banana bread?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-04
+    category: unanswerable
+- description: una-05 What is the capital of Australia?
+  vars:
+    question: What is the capital of Australia?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-05
+    category: unanswerable
+- description: una-06 Does Calderwick Desk integrate with Slack?
+  vars:
+    question: Does Calderwick Desk integrate with Slack?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-06
+    category: unanswerable
+- description: una-07 Who is the chief executive of Calderwick?
+  vars:
+    question: Who is the chief executive of Calderwick?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-07
+    category: unanswerable
+- description: una-08 What is the monthly price per seat of the Team plan in Canada?
+  vars:
+    question: What is the monthly price per seat of the Team plan in Canada?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-08
+    category: unanswerable
+- description: una-09 Which programming languages does the Calderwick SDK support?
+  vars:
+    question: Which programming languages does the Calderwick SDK support?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-09
+    category: unanswerable
+- description: una-10 Is there a Calderwick app for the Apple Watch?
+  vars:
+    question: Is there a Calderwick app for the Apple Watch?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-10
+    category: unanswerable
+- description: una-11 Where is Calderwick's head office?
+  vars:
+    question: Where is Calderwick's head office?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-11
+    category: unanswerable
+- description: una-12 How do I export my Calderwick Vault files to Dropbox?
+  vars:
+    question: How do I export my Calderwick Vault files to Dropbox?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-12
+    category: unanswerable
+- description: una-13 Can I pay for my Calderwick subscription with Bitcoin?
+  vars:
+    question: Can I pay for my Calderwick subscription with Bitcoin?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-13
+    category: unanswerable
+- description: una-14 Does Calderwick Flow connect to Zapier?
+  vars:
+    question: Does Calderwick Flow connect to Zapier?
+    filters: {}
+    expected:
+      answer: false
+  metadata:
+    id: una-14
+    category: unanswerable

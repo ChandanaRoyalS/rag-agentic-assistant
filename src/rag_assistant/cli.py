@@ -61,6 +61,11 @@ traces_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(traces_app, name="traces")
+eval_app = typer.Typer(
+    help="Evaluations: the prompt comparison run by Promptfoo.",
+    no_args_is_help=True,
+)
+app.add_typer(eval_app, name="eval")
 
 
 _CHATTY_LOGGERS = ("pinecone", "openai", "httpx", "httpx2", "httpcore", "httpcore2", "mcp")
@@ -1485,3 +1490,132 @@ def traces_clear(
         typer.echo(f"Deleted {where}.")
         return
     typer.echo(f"Deleted {where} ({count} trace{'s' if count != 1 else ''}).")
+
+
+# --------------------------------------------------------------------------- #
+# Evaluations
+# --------------------------------------------------------------------------- #
+
+
+@eval_app.command("prompts")
+def eval_prompts(
+    first: Annotated[
+        int | None,
+        typer.Option("--first", min=1, help="Only the first N queries.", show_default=False),
+    ] = None,
+    pattern: Annotated[
+        str | None,
+        typer.Option(
+            "--pattern",
+            help="Only queries whose description matches this regular expression, "
+            "for example '^una-' or 'refund'.",
+            show_default=False,
+        ),
+    ] = None,
+    concurrency: Annotated[
+        int, typer.Option("--concurrency", min=1, max=8, help="Queries in flight at once.")
+    ] = 2,
+) -> None:
+    """Compare the answer prompt versions on the 80 queries, with Promptfoo.
+
+    Every query goes through this project's own answer pipeline once per prompt
+    version, with the providers the settings select, and is judged by four checks:
+    format, citation presence, citation support and correctness. Writes a result
+    file and a report under evals/results/promptfoo. Needs Node.js 22.22 or newer;
+    the first run downloads Promptfoo.
+    """
+    from rag_assistant.evals import promptfoo
+
+    config = _load()
+    _require_keys(config, ("embeddings", "vector store", "llm"))
+    mode = promptfoo.run_mode(config)
+    typer.echo(
+        f"Running Promptfoo {promptfoo.PROMPTFOO_VERSION} in {mode} mode "
+        f"(answers: {config.settings.llm.provider}, embeddings: "
+        f"{config.settings.embedding.provider}, index: {config.settings.vector_store.provider}). "
+        "This takes a few minutes."
+    )
+    try:
+        result, json_path, report_path = promptfoo.run(
+            config, first=first, pattern=pattern, concurrency=concurrency
+        )
+    except promptfoo.PromptfooError as exc:
+        raise _fail(str(exc), 1) from exc
+
+    run = result["run"]
+    typer.echo("")
+    if mode != "live":
+        typer.secho(
+            "Not a quality result: at least one provider is an offline stand-in. This run "
+            "shows that the harness works.",
+            fg=typer.colors.YELLOW,
+        )
+    if run["queries_run"] != run["queries_in_file"]:
+        typer.echo(f"Partial run: {run['queries_run']} of {run['queries_in_file']} queries.")
+    width = max(len(version["label"]) for version in result["versions"])
+    for version in result["versions"]:
+        checks = ", ".join(
+            f"{metric} {version['by_metric'][metric]}" for metric in version["by_metric"]
+        )
+        typer.echo(
+            f"{version['label']:<{width}}  {version['passed']:>3} of {version['queries']} pass "
+            f"({version['pass_rate']:.1%})   {checks}"
+            + (f"   errors {version['errors']}" if version["errors"] else "")
+        )
+    typer.echo("")
+    typer.echo(f"Report : {_display(report_path, config.root)}")
+    typer.echo(f"Numbers: {_display(json_path, config.root)}")
+    typer.echo("Browse every answer with `rag-assistant eval view`.")
+
+
+@eval_app.command("view")
+def eval_view() -> None:
+    """Open Promptfoo's own viewer on the runs made from this project."""
+    import os
+    import subprocess
+
+    from rag_assistant.evals import promptfoo
+
+    config = _load()
+    try:
+        _, npx, _ = promptfoo.find_node()
+    except promptfoo.PromptfooError as exc:
+        raise _fail(str(exc), 1) from exc
+    args = [npx, "--yes", f"promptfoo@{promptfoo.PROMPTFOO_VERSION}", "view", "--yes"]
+    raise typer.Exit(
+        subprocess.run(
+            args, env=promptfoo.environment(config.root, os.environ), check=False
+        ).returncode
+    )
+
+
+@eval_app.command("queries")
+def eval_queries(
+    write: Annotated[
+        bool, typer.Option("--write", help="Rewrite the file from the corpus's fact list.")
+    ] = False,
+) -> None:
+    """Check that the query file matches what the builder produces, or rewrite it."""
+    from collections import Counter
+
+    from rag_assistant.evals import promptfoo
+    from rag_assistant.evals.query_set import build_queries, render
+
+    config = _load()
+    path = config.root / promptfoo.QUERIES_FILE
+    try:
+        tests = build_queries(config.resolve(config.settings.paths.corpus))
+    except (OSError, ValueError) as exc:
+        raise _fail(str(exc), 1) from exc
+    text = render(tests)
+    counts = Counter(test["metadata"]["category"] for test in tests)
+    described = ", ".join(f"{count} {name}" for name, count in counts.items())
+    where = _display(path, config.root)
+    if write:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        typer.echo(f"Wrote {len(tests)} queries to {where}: {described}.")
+    elif not path.is_file() or path.read_text(encoding="utf-8") != text:
+        raise _fail(f"{where} does not match the builder. Run with --write to rebuild it.", 1)
+    else:
+        typer.echo(f"{where} is up to date: {len(tests)} queries ({described}).")

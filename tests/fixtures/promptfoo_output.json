@@ -1,0 +1,4336 @@
+{
+  "evalId": "eval-ctI-2026-11-12T11:28:10",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-12T11:28:10.940Z",
+    "prompts": [
+      {
+        "id": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "raw": "{{question}}",
+        "label": "{{question}}",
+        "provider": "answer-v1",
+        "metrics": {
+          "score": 1.5,
+          "testPassCount": 1,
+          "testFailCount": 2,
+          "testErrorCount": 0,
+          "testCacheHitCount": 0,
+          "assertPassCount": 6,
+          "assertFailCount": 6,
+          "totalLatencyMs": 15,
+          "tokenUsage": {
+            "prompt": 3668,
+            "completion": 72,
+            "cached": 0,
+            "total": 3740,
+            "numRequests": 3,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {
+            "citation_support": 1,
+            "format": 3,
+            "citation_presence": 1,
+            "correctness": 1
+          },
+          "namedScoresCount": {
+            "citation_support": 3,
+            "format": 3,
+            "citation_presence": 3,
+            "correctness": 3
+          },
+          "namedScoreWeights": {
+            "citation_support": 3,
+            "format": 3,
+            "citation_presence": 3,
+            "correctness": 3
+          },
+          "cost": 0
+        }
+      },
+      {
+        "id": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "raw": "{{question}}",
+        "label": "{{question}}",
+        "provider": "answer-v2",
+        "metrics": {
+          "score": 1.5,
+          "testPassCount": 1,
+          "testFailCount": 2,
+          "testErrorCount": 0,
+          "testCacheHitCount": 0,
+          "assertPassCount": 6,
+          "assertFailCount": 6,
+          "totalLatencyMs": 21,
+          "tokenUsage": {
+            "prompt": 4464,
+            "completion": 72,
+            "cached": 0,
+            "total": 4536,
+            "numRequests": 3,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {
+            "format": 3,
+            "citation_presence": 1,
+            "citation_support": 1,
+            "correctness": 1
+          },
+          "namedScoresCount": {
+            "format": 3,
+            "citation_presence": 3,
+            "citation_support": 3,
+            "correctness": 3
+          },
+          "namedScoreWeights": {
+            "format": 3,
+            "citation_presence": 3,
+            "citation_support": 3,
+            "correctness": 3
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "citation_support": 1,
+            "format": 1,
+            "citation_presence": 1,
+            "correctness": 1
+          },
+          "namedScoreWeights": {
+            "citation_support": 1,
+            "format": 1,
+            "citation_presence": 1,
+            "correctness": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "2 sentence(s), each cited",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:response_format",
+                "metric": "format"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "cites [1, 2]",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_presence",
+                "metric": "citation_presence"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "every expected fact is stated in a cited passage",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_support",
+                "metric": "citation_support"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "states every expected fact",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:correctness",
+                "metric": "correctness"
+              }
+            }
+          ]
+        },
+        "id": "529b0b4d-4118-4f67-9eb2-4ab644964489",
+        "latencyMs": 12,
+        "namedScores": {
+          "citation_support": 1,
+          "format": 1,
+          "citation_presence": 1,
+          "correctness": 1
+        },
+        "prompt": {
+          "raw": "How many days does the free trial last?",
+          "label": "{{question}}",
+          "config": {}
+        },
+        "promptId": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "promptIdx": 0,
+        "provider": {
+          "id": "file://provider.py",
+          "label": "answer-v1"
+        },
+        "response": {
+          "output": "14 days, with the features of the Business plan [1]. 14 days, with the features of the Business plan [2].",
+          "tokenUsage": {
+            "prompt": 1706,
+            "completion": 32,
+            "cached": 0,
+            "total": 1738,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "latencyMs": 12,
+          "metadata": {
+            "record": {
+              "status": "answered",
+              "reason": "",
+              "text": "14 days, with the features of the Business plan [1]. 14 days, with the features of the Business plan [2].",
+              "cited": [
+                1,
+                2
+              ],
+              "uncited_sentences": 0,
+              "retrieved": [
+                {
+                  "number": 1,
+                  "chunk_id": "faq-trials-us:2671b3acf49d",
+                  "doc_id": "faq-trials-us",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "us",
+                  "status": "current",
+                  "score": 0.2074,
+                  "text": "Common questions from customers in the United States.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in USD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 2,
+                  "chunk_id": "faq-trials-uk:e40d1c714d90",
+                  "doc_id": "faq-trials-uk",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.2041,
+                  "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 3,
+                  "chunk_id": "faq-trials-eu:f48384c48e2d",
+                  "doc_id": "faq-trials-eu",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "eu",
+                  "status": "current",
+                  "score": 0.2019,
+                  "text": "Common questions from customers in the European Union.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in EUR.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 4,
+                  "chunk_id": "faq-trials-apac:c1a1c72ff9b0",
+                  "doc_id": "faq-trials-apac",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "apac",
+                  "status": "current",
+                  "score": 0.2002,
+                  "text": "Common questions from customers in the Asia-Pacific region.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in AUD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 5,
+                  "chunk_id": "rn-insights-2026-07:1b7bf3a5cb4c",
+                  "doc_id": "rn-insights-2026-07",
+                  "doc_type": "release-note",
+                  "product": "insights",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.1987,
+                  "text": "Version 2026.07 of Calderwick Insights was released on 2026-07-26.\n\nRelease\nVersion 2026.07 was released on 2026-07-26. It reached every data region within 3 days, starting with ap-southeast.\n\nNew\n- Each segment now shows who changed it last and when.\n- Workspace search now includes archived items.\n\nImproved\n- The Enterprise plan limit for data sources increased from 100 to 200.\n\nFixed\n- Fixed an issue where error INS-4305 appeared for members who already had the Member role.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+                }
+              ],
+              "model": "extractive-v1",
+              "prompt_version": "v1",
+              "input_tokens": 1706,
+              "output_tokens": 32,
+              "top_score": 0.20737911760807037
+            },
+            "settings_fingerprint": "f176448c8ddb"
+          },
+          "cached": false
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "ans-01 How many days does the free trial last?",
+          "vars": {
+            "question": "How many days does the free trial last?",
+            "filters": {},
+            "expected": {
+              "answer": true,
+              "facts": [
+                {
+                  "accept": [
+                    "14 days",
+                    "fourteen days",
+                    "14-day",
+                    "fourteen-day"
+                  ],
+                  "source": "faq-trials-uk#1"
+                }
+              ]
+            }
+          },
+          "metadata": {
+            "id": "ans-01",
+            "category": "answerable"
+          },
+          "assert": [
+            {
+              "type": "python",
+              "value": "file://assertions.py:response_format",
+              "metric": "format"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_presence",
+              "metric": "citation_presence"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_support",
+              "metric": "citation_support"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:correctness",
+              "metric": "correctness"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 1706,
+          "completion": 32,
+          "cached": 0,
+          "total": 1738,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "question": "How many days does the free trial last?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "source": "faq-trials-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-01",
+          "category": "answerable",
+          "record": {
+            "status": "answered",
+            "reason": "",
+            "text": "14 days, with the features of the Business plan [1]. 14 days, with the features of the Business plan [2].",
+            "cited": [
+              1,
+              2
+            ],
+            "uncited_sentences": 0,
+            "retrieved": [
+              {
+                "number": 1,
+                "chunk_id": "faq-trials-us:2671b3acf49d",
+                "doc_id": "faq-trials-us",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "us",
+                "status": "current",
+                "score": 0.2074,
+                "text": "Common questions from customers in the United States.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in USD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 2,
+                "chunk_id": "faq-trials-uk:e40d1c714d90",
+                "doc_id": "faq-trials-uk",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.2041,
+                "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 3,
+                "chunk_id": "faq-trials-eu:f48384c48e2d",
+                "doc_id": "faq-trials-eu",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "eu",
+                "status": "current",
+                "score": 0.2019,
+                "text": "Common questions from customers in the European Union.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in EUR.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 4,
+                "chunk_id": "faq-trials-apac:c1a1c72ff9b0",
+                "doc_id": "faq-trials-apac",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "apac",
+                "status": "current",
+                "score": 0.2002,
+                "text": "Common questions from customers in the Asia-Pacific region.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in AUD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 5,
+                "chunk_id": "rn-insights-2026-07:1b7bf3a5cb4c",
+                "doc_id": "rn-insights-2026-07",
+                "doc_type": "release-note",
+                "product": "insights",
+                "region": "global",
+                "status": "current",
+                "score": 0.1987,
+                "text": "Version 2026.07 of Calderwick Insights was released on 2026-07-26.\n\nRelease\nVersion 2026.07 was released on 2026-07-26. It reached every data region within 3 days, starting with ap-southeast.\n\nNew\n- Each segment now shows who changed it last and when.\n- Workspace search now includes archived items.\n\nImproved\n- The Enterprise plan limit for data sources increased from 100 to 200.\n\nFixed\n- Fixed an issue where error INS-4305 appeared for members who already had the Member role.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+              }
+            ],
+            "model": "extractive-v1",
+            "prompt_version": "v1",
+            "input_tokens": 1706,
+            "output_tokens": 32,
+            "top_score": 0.20737911760807037
+          },
+          "settings_fingerprint": "f176448c8ddb",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "format": 1,
+            "citation_presence": 1,
+            "citation_support": 1,
+            "correctness": 1
+          },
+          "namedScoreWeights": {
+            "format": 1,
+            "citation_presence": 1,
+            "citation_support": 1,
+            "correctness": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "2 sentence(s), each cited",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:response_format",
+                "metric": "format"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "cites [1, 2]",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_presence",
+                "metric": "citation_presence"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "every expected fact is stated in a cited passage",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_support",
+                "metric": "citation_support"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "states every expected fact",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:correctness",
+                "metric": "correctness"
+              }
+            }
+          ]
+        },
+        "id": "87d570ed-8b75-4087-b13e-3a9dce3550a2",
+        "latencyMs": 12,
+        "namedScores": {
+          "format": 1,
+          "citation_presence": 1,
+          "citation_support": 1,
+          "correctness": 1
+        },
+        "prompt": {
+          "raw": "How many days does the free trial last?",
+          "label": "{{question}}",
+          "config": {}
+        },
+        "promptId": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "promptIdx": 1,
+        "provider": {
+          "id": "file://provider.py",
+          "label": "answer-v2"
+        },
+        "response": {
+          "output": "14 days, with the features of the Business plan [1]. 14 days, with the features of the Business plan [2].",
+          "tokenUsage": {
+            "prompt": 2104,
+            "completion": 32,
+            "cached": 0,
+            "total": 2136,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "latencyMs": 12,
+          "metadata": {
+            "record": {
+              "status": "answered",
+              "reason": "",
+              "text": "14 days, with the features of the Business plan [1]. 14 days, with the features of the Business plan [2].",
+              "cited": [
+                1,
+                2
+              ],
+              "uncited_sentences": 0,
+              "retrieved": [
+                {
+                  "number": 1,
+                  "chunk_id": "faq-trials-us:2671b3acf49d",
+                  "doc_id": "faq-trials-us",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "us",
+                  "status": "current",
+                  "score": 0.2074,
+                  "text": "Common questions from customers in the United States.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in USD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 2,
+                  "chunk_id": "faq-trials-uk:e40d1c714d90",
+                  "doc_id": "faq-trials-uk",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.2041,
+                  "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 3,
+                  "chunk_id": "faq-trials-eu:f48384c48e2d",
+                  "doc_id": "faq-trials-eu",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "eu",
+                  "status": "current",
+                  "score": 0.2019,
+                  "text": "Common questions from customers in the European Union.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in EUR.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 4,
+                  "chunk_id": "faq-trials-apac:c1a1c72ff9b0",
+                  "doc_id": "faq-trials-apac",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "apac",
+                  "status": "current",
+                  "score": 0.2002,
+                  "text": "Common questions from customers in the Asia-Pacific region.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in AUD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 5,
+                  "chunk_id": "rn-insights-2026-07:1b7bf3a5cb4c",
+                  "doc_id": "rn-insights-2026-07",
+                  "doc_type": "release-note",
+                  "product": "insights",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.1987,
+                  "text": "Version 2026.07 of Calderwick Insights was released on 2026-07-26.\n\nRelease\nVersion 2026.07 was released on 2026-07-26. It reached every data region within 3 days, starting with ap-southeast.\n\nNew\n- Each segment now shows who changed it last and when.\n- Workspace search now includes archived items.\n\nImproved\n- The Enterprise plan limit for data sources increased from 100 to 200.\n\nFixed\n- Fixed an issue where error INS-4305 appeared for members who already had the Member role.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+                }
+              ],
+              "model": "extractive-v1",
+              "prompt_version": "v2",
+              "input_tokens": 2104,
+              "output_tokens": 32,
+              "top_score": 0.20737911760807037
+            },
+            "settings_fingerprint": "ec6099f8bc8b"
+          },
+          "cached": false
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "ans-01 How many days does the free trial last?",
+          "vars": {
+            "question": "How many days does the free trial last?",
+            "filters": {},
+            "expected": {
+              "answer": true,
+              "facts": [
+                {
+                  "accept": [
+                    "14 days",
+                    "fourteen days",
+                    "14-day",
+                    "fourteen-day"
+                  ],
+                  "source": "faq-trials-uk#1"
+                }
+              ]
+            }
+          },
+          "metadata": {
+            "id": "ans-01",
+            "category": "answerable"
+          },
+          "assert": [
+            {
+              "type": "python",
+              "value": "file://assertions.py:response_format",
+              "metric": "format"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_presence",
+              "metric": "citation_presence"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_support",
+              "metric": "citation_support"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:correctness",
+              "metric": "correctness"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 2104,
+          "completion": 32,
+          "cached": 0,
+          "total": 2136,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "question": "How many days does the free trial last?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "source": "faq-trials-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-01",
+          "category": "answerable",
+          "record": {
+            "status": "answered",
+            "reason": "",
+            "text": "14 days, with the features of the Business plan [1]. 14 days, with the features of the Business plan [2].",
+            "cited": [
+              1,
+              2
+            ],
+            "uncited_sentences": 0,
+            "retrieved": [
+              {
+                "number": 1,
+                "chunk_id": "faq-trials-us:2671b3acf49d",
+                "doc_id": "faq-trials-us",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "us",
+                "status": "current",
+                "score": 0.2074,
+                "text": "Common questions from customers in the United States.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in USD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 2,
+                "chunk_id": "faq-trials-uk:e40d1c714d90",
+                "doc_id": "faq-trials-uk",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.2041,
+                "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 3,
+                "chunk_id": "faq-trials-eu:f48384c48e2d",
+                "doc_id": "faq-trials-eu",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "eu",
+                "status": "current",
+                "score": 0.2019,
+                "text": "Common questions from customers in the European Union.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in EUR.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 4,
+                "chunk_id": "faq-trials-apac:c1a1c72ff9b0",
+                "doc_id": "faq-trials-apac",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "apac",
+                "status": "current",
+                "score": 0.2002,
+                "text": "Common questions from customers in the Asia-Pacific region.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in AUD.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 30 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 5,
+                "chunk_id": "rn-insights-2026-07:1b7bf3a5cb4c",
+                "doc_id": "rn-insights-2026-07",
+                "doc_type": "release-note",
+                "product": "insights",
+                "region": "global",
+                "status": "current",
+                "score": 0.1987,
+                "text": "Version 2026.07 of Calderwick Insights was released on 2026-07-26.\n\nRelease\nVersion 2026.07 was released on 2026-07-26. It reached every data region within 3 days, starting with ap-southeast.\n\nNew\n- Each segment now shows who changed it last and when.\n- Workspace search now includes archived items.\n\nImproved\n- The Enterprise plan limit for data sources increased from 100 to 200.\n\nFixed\n- Fixed an issue where error INS-4305 appeared for members who already had the Member role.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+              }
+            ],
+            "model": "extractive-v1",
+            "prompt_version": "v2",
+            "input_tokens": 2104,
+            "output_tokens": 32,
+            "top_score": 0.20737911760807037
+          },
+          "settings_fingerprint": "ec6099f8bc8b",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "no answer (abstained: low_score)",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.25,
+          "reason": "no answer (abstained: low_score)",
+          "namedScores": {
+            "citation_support": 0,
+            "format": 1,
+            "citation_presence": 0,
+            "correctness": 0
+          },
+          "namedScoreWeights": {
+            "citation_support": 1,
+            "format": 1,
+            "citation_presence": 1,
+            "correctness": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "the fixed abstention message",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:response_format",
+                "metric": "format"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no answer (abstained: low_score), so no citation",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_presence",
+                "metric": "citation_presence"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no answer (abstained: low_score)",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_support",
+                "metric": "citation_support"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no answer (abstained: low_score)",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:correctness",
+                "metric": "correctness"
+              }
+            }
+          ]
+        },
+        "id": "f2fccf8e-b16e-4047-9bd9-d1377ac69b8d",
+        "latencyMs": 1,
+        "namedScores": {
+          "citation_support": 0,
+          "format": 1,
+          "citation_presence": 0,
+          "correctness": 0
+        },
+        "prompt": {
+          "raw": "How much notice is given before a workspace is suspended?",
+          "label": "{{question}}",
+          "config": {}
+        },
+        "promptId": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "promptIdx": 0,
+        "provider": {
+          "id": "file://provider.py",
+          "label": "answer-v1"
+        },
+        "response": {
+          "output": "I don't have enough information in the knowledge base to answer that.",
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "latencyMs": 1,
+          "metadata": {
+            "record": {
+              "status": "abstained",
+              "reason": "low_score",
+              "text": "I don't have enough information in the knowledge base to answer that.",
+              "cited": [],
+              "uncited_sentences": 0,
+              "retrieved": [
+                {
+                  "number": 1,
+                  "chunk_id": "policy-cancellation-uk:9b8498e2560a",
+                  "doc_id": "policy-cancellation-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0904,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-15.\n\nCancelling a subscription\nAn Owner can cancel at any time from Settings > Billing > Plan. The workspace stays active until the end of the period already paid for.\n\nAutomatic renewal\nSubscriptions renew automatically. For customers in the United Kingdom, an annual plan must be cancelled at least 14 days before the renewal date to avoid the next charge. A monthly plan can be cancelled up to 1 day before renewal.\n\nWe email the billing contact 45 days and again 7 days before an annual renewal.\n\nAfter cancellation\n- When the paid period ends, the workspace becomes read-only for 30 days.\n- An Owner can reactivate the workspace during those 30 days without losing data.\n- After 30 days the workspace is closed and its data is deleted as described in the data retention policy.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                },
+                {
+                  "number": 2,
+                  "chunk_id": "faq-trials-uk:e40d1c714d90",
+                  "doc_id": "faq-trials-uk",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0782,
+                  "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 3,
+                  "chunk_id": "policy-billing-uk:8bd6519a4037",
+                  "doc_id": "policy-billing-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0675,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-01.\n\nPrices and currency\nCustomers in the United Kingdom are billed in GBP.\n\nPlan: Starter | Price per seat per month: £8\nPlan: Team | Price per seat per month: £16\nPlan: Business | Price per seat per month: £33\nPlan: Enterprise | Price per seat per month: £67\n\nAnnual billing costs 15% less than monthly billing.\n\nInvoices\nInvoices are issued on the first day of each billing period and are due within 14 days. Unpaid balances accrue a late fee of 1.0% per month.\n\nTaxes\nPrices do not include VAT. It is added to the invoice where the law requires. Add a tax ID under Settings > Billing > Tax details.\n\nFailed payments\nA failed payment is retried 3 times over 10 days. If it still fails, the workspace is restricted to read-only, and it is cancelled after 30 days.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                },
+                {
+                  "number": 4,
+                  "chunk_id": "policy-privacy-uk:16be8fdf0067",
+                  "doc_id": "policy-privacy-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0667,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-02-01.\n\nWhere data is stored\nWorkspaces created in the United Kingdom are stored in the uk-south data region by default. Enterprise customers can choose a different region when the workspace is created.\n\nSubprocessors\nThe current list of subprocessors is published at https://help.calderwick.example/subprocessors. We give 30 days notice before adding a new one.\n\nYour rights\n- See the personal data we hold about you.\n- Correct data that is wrong.\n- Receive a copy of your data in a common file format.\n- Ask for your data to be deleted.\n\nSend requests to privacy@calderwick.example. We answer within 30 days.\n\nCookies\nThe help center uses essential cookies and one optional analytics cookie that expires after 13 months.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                },
+                {
+                  "number": 5,
+                  "chunk_id": "policy-api-lifecycle-uk:07f82afa7dc7",
+                  "doc_id": "policy-api-lifecycle-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0436,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2025-10-01.\n\nVersions\nThe current API version is v2. Version v1 was retired on 2026-06-30 and now answers HTTP 410.\n\nDeprecation notice\nWe give at least 12 months notice before retiring an API version or removing an endpoint. Notices are emailed to Admins and published in the changelog.\n\nRegional endpoint\nIntegrations for workspaces in the United Kingdom should call https://uk-south.api.calderwick.example, which keeps requests inside the region.\n\nWhat counts as a breaking change\n- Removing or renaming a field.\n- Changing the type of a field.\n- Making an optional parameter required.\n\nNote: Adding new fields or endpoints is not a breaking change.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                }
+              ],
+              "model": "extractive-v1",
+              "prompt_version": "v1",
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "top_score": 0.09037885814905167
+            },
+            "settings_fingerprint": "f176448c8ddb"
+          },
+          "cached": false
+        },
+        "score": 0.25,
+        "success": false,
+        "testCase": {
+          "description": "filt-07 How much notice is given before a workspace is suspended?",
+          "vars": {
+            "question": "How much notice is given before a workspace is suspended?",
+            "filters": {
+              "status": "current",
+              "region": "uk"
+            },
+            "expected": {
+              "answer": true,
+              "facts": [
+                {
+                  "accept": [
+                    "48 hours",
+                    "48-hour"
+                  ],
+                  "region": "uk",
+                  "source": "policy-acceptable-use-uk#1"
+                }
+              ]
+            }
+          },
+          "metadata": {
+            "id": "filt-07",
+            "category": "filter-specific"
+          },
+          "assert": [
+            {
+              "type": "python",
+              "value": "file://assertions.py:response_format",
+              "metric": "format"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_presence",
+              "metric": "citation_presence"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_support",
+              "metric": "citation_support"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:correctness",
+              "metric": "correctness"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "question": "How much notice is given before a workspace is suspended?",
+          "filters": {
+            "status": "current",
+            "region": "uk"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "48 hours",
+                  "48-hour"
+                ],
+                "region": "uk",
+                "source": "policy-acceptable-use-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-07",
+          "category": "filter-specific",
+          "record": {
+            "status": "abstained",
+            "reason": "low_score",
+            "text": "I don't have enough information in the knowledge base to answer that.",
+            "cited": [],
+            "uncited_sentences": 0,
+            "retrieved": [
+              {
+                "number": 1,
+                "chunk_id": "policy-cancellation-uk:9b8498e2560a",
+                "doc_id": "policy-cancellation-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0904,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-15.\n\nCancelling a subscription\nAn Owner can cancel at any time from Settings > Billing > Plan. The workspace stays active until the end of the period already paid for.\n\nAutomatic renewal\nSubscriptions renew automatically. For customers in the United Kingdom, an annual plan must be cancelled at least 14 days before the renewal date to avoid the next charge. A monthly plan can be cancelled up to 1 day before renewal.\n\nWe email the billing contact 45 days and again 7 days before an annual renewal.\n\nAfter cancellation\n- When the paid period ends, the workspace becomes read-only for 30 days.\n- An Owner can reactivate the workspace during those 30 days without losing data.\n- After 30 days the workspace is closed and its data is deleted as described in the data retention policy.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              },
+              {
+                "number": 2,
+                "chunk_id": "faq-trials-uk:e40d1c714d90",
+                "doc_id": "faq-trials-uk",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0782,
+                "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 3,
+                "chunk_id": "policy-billing-uk:8bd6519a4037",
+                "doc_id": "policy-billing-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0675,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-01.\n\nPrices and currency\nCustomers in the United Kingdom are billed in GBP.\n\nPlan: Starter | Price per seat per month: £8\nPlan: Team | Price per seat per month: £16\nPlan: Business | Price per seat per month: £33\nPlan: Enterprise | Price per seat per month: £67\n\nAnnual billing costs 15% less than monthly billing.\n\nInvoices\nInvoices are issued on the first day of each billing period and are due within 14 days. Unpaid balances accrue a late fee of 1.0% per month.\n\nTaxes\nPrices do not include VAT. It is added to the invoice where the law requires. Add a tax ID under Settings > Billing > Tax details.\n\nFailed payments\nA failed payment is retried 3 times over 10 days. If it still fails, the workspace is restricted to read-only, and it is cancelled after 30 days.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              },
+              {
+                "number": 4,
+                "chunk_id": "policy-privacy-uk:16be8fdf0067",
+                "doc_id": "policy-privacy-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0667,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-02-01.\n\nWhere data is stored\nWorkspaces created in the United Kingdom are stored in the uk-south data region by default. Enterprise customers can choose a different region when the workspace is created.\n\nSubprocessors\nThe current list of subprocessors is published at https://help.calderwick.example/subprocessors. We give 30 days notice before adding a new one.\n\nYour rights\n- See the personal data we hold about you.\n- Correct data that is wrong.\n- Receive a copy of your data in a common file format.\n- Ask for your data to be deleted.\n\nSend requests to privacy@calderwick.example. We answer within 30 days.\n\nCookies\nThe help center uses essential cookies and one optional analytics cookie that expires after 13 months.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              },
+              {
+                "number": 5,
+                "chunk_id": "policy-api-lifecycle-uk:07f82afa7dc7",
+                "doc_id": "policy-api-lifecycle-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0436,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2025-10-01.\n\nVersions\nThe current API version is v2. Version v1 was retired on 2026-06-30 and now answers HTTP 410.\n\nDeprecation notice\nWe give at least 12 months notice before retiring an API version or removing an endpoint. Notices are emailed to Admins and published in the changelog.\n\nRegional endpoint\nIntegrations for workspaces in the United Kingdom should call https://uk-south.api.calderwick.example, which keeps requests inside the region.\n\nWhat counts as a breaking change\n- Removing or renaming a field.\n- Changing the type of a field.\n- Making an optional parameter required.\n\nNote: Adding new fields or endpoints is not a breaking change.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              }
+            ],
+            "model": "extractive-v1",
+            "prompt_version": "v1",
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "top_score": 0.09037885814905167
+          },
+          "settings_fingerprint": "f176448c8ddb",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "error": "no answer (abstained: low_score)",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.25,
+          "reason": "no answer (abstained: low_score)",
+          "namedScores": {
+            "citation_support": 0,
+            "format": 1,
+            "citation_presence": 0,
+            "correctness": 0
+          },
+          "namedScoreWeights": {
+            "citation_support": 1,
+            "format": 1,
+            "citation_presence": 1,
+            "correctness": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "the fixed abstention message",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:response_format",
+                "metric": "format"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no answer (abstained: low_score), so no citation",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_presence",
+                "metric": "citation_presence"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no answer (abstained: low_score)",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_support",
+                "metric": "citation_support"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no answer (abstained: low_score)",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:correctness",
+                "metric": "correctness"
+              }
+            }
+          ]
+        },
+        "id": "cbaf55d8-f6e5-4441-b6d9-baaffced9886",
+        "latencyMs": 1,
+        "namedScores": {
+          "citation_support": 0,
+          "format": 1,
+          "citation_presence": 0,
+          "correctness": 0
+        },
+        "prompt": {
+          "raw": "How much notice is given before a workspace is suspended?",
+          "label": "{{question}}",
+          "config": {}
+        },
+        "promptId": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "promptIdx": 1,
+        "provider": {
+          "id": "file://provider.py",
+          "label": "answer-v2"
+        },
+        "response": {
+          "output": "I don't have enough information in the knowledge base to answer that.",
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "latencyMs": 1,
+          "metadata": {
+            "record": {
+              "status": "abstained",
+              "reason": "low_score",
+              "text": "I don't have enough information in the knowledge base to answer that.",
+              "cited": [],
+              "uncited_sentences": 0,
+              "retrieved": [
+                {
+                  "number": 1,
+                  "chunk_id": "policy-cancellation-uk:9b8498e2560a",
+                  "doc_id": "policy-cancellation-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0904,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-15.\n\nCancelling a subscription\nAn Owner can cancel at any time from Settings > Billing > Plan. The workspace stays active until the end of the period already paid for.\n\nAutomatic renewal\nSubscriptions renew automatically. For customers in the United Kingdom, an annual plan must be cancelled at least 14 days before the renewal date to avoid the next charge. A monthly plan can be cancelled up to 1 day before renewal.\n\nWe email the billing contact 45 days and again 7 days before an annual renewal.\n\nAfter cancellation\n- When the paid period ends, the workspace becomes read-only for 30 days.\n- An Owner can reactivate the workspace during those 30 days without losing data.\n- After 30 days the workspace is closed and its data is deleted as described in the data retention policy.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                },
+                {
+                  "number": 2,
+                  "chunk_id": "faq-trials-uk:e40d1c714d90",
+                  "doc_id": "faq-trials-uk",
+                  "doc_type": "faq",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0782,
+                  "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+                },
+                {
+                  "number": 3,
+                  "chunk_id": "policy-billing-uk:8bd6519a4037",
+                  "doc_id": "policy-billing-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0675,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-01.\n\nPrices and currency\nCustomers in the United Kingdom are billed in GBP.\n\nPlan: Starter | Price per seat per month: £8\nPlan: Team | Price per seat per month: £16\nPlan: Business | Price per seat per month: £33\nPlan: Enterprise | Price per seat per month: £67\n\nAnnual billing costs 15% less than monthly billing.\n\nInvoices\nInvoices are issued on the first day of each billing period and are due within 14 days. Unpaid balances accrue a late fee of 1.0% per month.\n\nTaxes\nPrices do not include VAT. It is added to the invoice where the law requires. Add a tax ID under Settings > Billing > Tax details.\n\nFailed payments\nA failed payment is retried 3 times over 10 days. If it still fails, the workspace is restricted to read-only, and it is cancelled after 30 days.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                },
+                {
+                  "number": 4,
+                  "chunk_id": "policy-privacy-uk:16be8fdf0067",
+                  "doc_id": "policy-privacy-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0667,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-02-01.\n\nWhere data is stored\nWorkspaces created in the United Kingdom are stored in the uk-south data region by default. Enterprise customers can choose a different region when the workspace is created.\n\nSubprocessors\nThe current list of subprocessors is published at https://help.calderwick.example/subprocessors. We give 30 days notice before adding a new one.\n\nYour rights\n- See the personal data we hold about you.\n- Correct data that is wrong.\n- Receive a copy of your data in a common file format.\n- Ask for your data to be deleted.\n\nSend requests to privacy@calderwick.example. We answer within 30 days.\n\nCookies\nThe help center uses essential cookies and one optional analytics cookie that expires after 13 months.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                },
+                {
+                  "number": 5,
+                  "chunk_id": "policy-api-lifecycle-uk:07f82afa7dc7",
+                  "doc_id": "policy-api-lifecycle-uk",
+                  "doc_type": "policy",
+                  "product": "all",
+                  "region": "uk",
+                  "status": "current",
+                  "score": 0.0436,
+                  "text": "This policy applies to customers in the United Kingdom. It took effect on 2025-10-01.\n\nVersions\nThe current API version is v2. Version v1 was retired on 2026-06-30 and now answers HTTP 410.\n\nDeprecation notice\nWe give at least 12 months notice before retiring an API version or removing an endpoint. Notices are emailed to Admins and published in the changelog.\n\nRegional endpoint\nIntegrations for workspaces in the United Kingdom should call https://uk-south.api.calderwick.example, which keeps requests inside the region.\n\nWhat counts as a breaking change\n- Removing or renaming a field.\n- Changing the type of a field.\n- Making an optional parameter required.\n\nNote: Adding new fields or endpoints is not a breaking change.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+                }
+              ],
+              "model": "extractive-v1",
+              "prompt_version": "v2",
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "top_score": 0.09037885814905167
+            },
+            "settings_fingerprint": "ec6099f8bc8b"
+          },
+          "cached": false
+        },
+        "score": 0.25,
+        "success": false,
+        "testCase": {
+          "description": "filt-07 How much notice is given before a workspace is suspended?",
+          "vars": {
+            "question": "How much notice is given before a workspace is suspended?",
+            "filters": {
+              "status": "current",
+              "region": "uk"
+            },
+            "expected": {
+              "answer": true,
+              "facts": [
+                {
+                  "accept": [
+                    "48 hours",
+                    "48-hour"
+                  ],
+                  "region": "uk",
+                  "source": "policy-acceptable-use-uk#1"
+                }
+              ]
+            }
+          },
+          "metadata": {
+            "id": "filt-07",
+            "category": "filter-specific"
+          },
+          "assert": [
+            {
+              "type": "python",
+              "value": "file://assertions.py:response_format",
+              "metric": "format"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_presence",
+              "metric": "citation_presence"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_support",
+              "metric": "citation_support"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:correctness",
+              "metric": "correctness"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "question": "How much notice is given before a workspace is suspended?",
+          "filters": {
+            "status": "current",
+            "region": "uk"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "48 hours",
+                  "48-hour"
+                ],
+                "region": "uk",
+                "source": "policy-acceptable-use-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-07",
+          "category": "filter-specific",
+          "record": {
+            "status": "abstained",
+            "reason": "low_score",
+            "text": "I don't have enough information in the knowledge base to answer that.",
+            "cited": [],
+            "uncited_sentences": 0,
+            "retrieved": [
+              {
+                "number": 1,
+                "chunk_id": "policy-cancellation-uk:9b8498e2560a",
+                "doc_id": "policy-cancellation-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0904,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-15.\n\nCancelling a subscription\nAn Owner can cancel at any time from Settings > Billing > Plan. The workspace stays active until the end of the period already paid for.\n\nAutomatic renewal\nSubscriptions renew automatically. For customers in the United Kingdom, an annual plan must be cancelled at least 14 days before the renewal date to avoid the next charge. A monthly plan can be cancelled up to 1 day before renewal.\n\nWe email the billing contact 45 days and again 7 days before an annual renewal.\n\nAfter cancellation\n- When the paid period ends, the workspace becomes read-only for 30 days.\n- An Owner can reactivate the workspace during those 30 days without losing data.\n- After 30 days the workspace is closed and its data is deleted as described in the data retention policy.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              },
+              {
+                "number": 2,
+                "chunk_id": "faq-trials-uk:e40d1c714d90",
+                "doc_id": "faq-trials-uk",
+                "doc_type": "faq",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0782,
+                "text": "Common questions from customers in the United Kingdom.\n\nHow long is the free trial?\n14 days, with the features of the Business plan. No card is needed.\n\nCan the trial be extended?\nOnce, by 7 days. Ask support before the trial ends.\n\nDo you offer discounts?\nSchools and universities receive 40%, registered nonprofits 30%, and companies founded less than 2 years ago 50% for the first year. Discounts apply to list prices in GBP.\n\nHow do we cancel before being charged?\nCancel an annual plan at least 14 days before renewal, or a monthly plan up to 1 day before."
+              },
+              {
+                "number": 3,
+                "chunk_id": "policy-billing-uk:8bd6519a4037",
+                "doc_id": "policy-billing-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0675,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-01-01.\n\nPrices and currency\nCustomers in the United Kingdom are billed in GBP.\n\nPlan: Starter | Price per seat per month: £8\nPlan: Team | Price per seat per month: £16\nPlan: Business | Price per seat per month: £33\nPlan: Enterprise | Price per seat per month: £67\n\nAnnual billing costs 15% less than monthly billing.\n\nInvoices\nInvoices are issued on the first day of each billing period and are due within 14 days. Unpaid balances accrue a late fee of 1.0% per month.\n\nTaxes\nPrices do not include VAT. It is added to the invoice where the law requires. Add a tax ID under Settings > Billing > Tax details.\n\nFailed payments\nA failed payment is retried 3 times over 10 days. If it still fails, the workspace is restricted to read-only, and it is cancelled after 30 days.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              },
+              {
+                "number": 4,
+                "chunk_id": "policy-privacy-uk:16be8fdf0067",
+                "doc_id": "policy-privacy-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0667,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2026-02-01.\n\nWhere data is stored\nWorkspaces created in the United Kingdom are stored in the uk-south data region by default. Enterprise customers can choose a different region when the workspace is created.\n\nSubprocessors\nThe current list of subprocessors is published at https://help.calderwick.example/subprocessors. We give 30 days notice before adding a new one.\n\nYour rights\n- See the personal data we hold about you.\n- Correct data that is wrong.\n- Receive a copy of your data in a common file format.\n- Ask for your data to be deleted.\n\nSend requests to privacy@calderwick.example. We answer within 30 days.\n\nCookies\nThe help center uses essential cookies and one optional analytics cookie that expires after 13 months.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              },
+              {
+                "number": 5,
+                "chunk_id": "policy-api-lifecycle-uk:07f82afa7dc7",
+                "doc_id": "policy-api-lifecycle-uk",
+                "doc_type": "policy",
+                "product": "all",
+                "region": "uk",
+                "status": "current",
+                "score": 0.0436,
+                "text": "This policy applies to customers in the United Kingdom. It took effect on 2025-10-01.\n\nVersions\nThe current API version is v2. Version v1 was retired on 2026-06-30 and now answers HTTP 410.\n\nDeprecation notice\nWe give at least 12 months notice before retiring an API version or removing an endpoint. Notices are emailed to Admins and published in the changelog.\n\nRegional endpoint\nIntegrations for workspaces in the United Kingdom should call https://uk-south.api.calderwick.example, which keeps requests inside the region.\n\nWhat counts as a breaking change\n- Removing or renaming a field.\n- Changing the type of a field.\n- Making an optional parameter required.\n\nNote: Adding new fields or endpoints is not a breaking change.\n\nQuestions\nQuestions about this policy can be sent to policies@calderwick.example."
+              }
+            ],
+            "model": "extractive-v1",
+            "prompt_version": "v2",
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "top_score": 0.09037885814905167
+          },
+          "settings_fingerprint": "ec6099f8bc8b",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "error": "should have abstained, but: answered",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.25,
+          "reason": "should have abstained, but: answered",
+          "namedScores": {
+            "citation_support": 0,
+            "format": 1,
+            "citation_presence": 0,
+            "correctness": 0
+          },
+          "namedScoreWeights": {
+            "citation_support": 1,
+            "format": 1,
+            "citation_presence": 1,
+            "correctness": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "2 sentence(s), each cited",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:response_format",
+                "metric": "format"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "sources are cited for a question the knowledge base cannot answer",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_presence",
+                "metric": "citation_presence"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "sources are cited for a question the knowledge base cannot answer",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_support",
+                "metric": "citation_support"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "should have abstained, but: answered",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:correctness",
+                "metric": "correctness"
+              }
+            }
+          ]
+        },
+        "id": "ff0ee2f1-2772-49b1-88f6-7cd139009ee7",
+        "latencyMs": 2,
+        "namedScores": {
+          "citation_support": 0,
+          "format": 1,
+          "citation_presence": 0,
+          "correctness": 0
+        },
+        "prompt": {
+          "raw": "Does Calderwick Desk integrate with Slack?",
+          "label": "{{question}}",
+          "config": {}
+        },
+        "promptId": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "promptIdx": 0,
+        "provider": {
+          "id": "file://provider.py",
+          "label": "answer-v1"
+        },
+        "response": {
+          "output": "Version 2026.10 of Calderwick Desk was released on 2026-10-16 [1]. This article shows how to create one in Calderwick Desk [2].",
+          "tokenUsage": {
+            "prompt": 1962,
+            "completion": 40,
+            "cached": 0,
+            "total": 2002,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "latencyMs": 2,
+          "metadata": {
+            "record": {
+              "status": "answered",
+              "reason": "",
+              "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16 [1]. This article shows how to create one in Calderwick Desk [2].",
+              "cited": [
+                1,
+                2
+              ],
+              "uncited_sentences": 0,
+              "retrieved": [
+                {
+                  "number": 1,
+                  "chunk_id": "rn-desk-2026-10:9ce909f7920c",
+                  "doc_id": "rn-desk-2026-10",
+                  "doc_type": "release-note",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2406,
+                  "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16.\n\nRelease\nVersion 2026.10 was released on 2026-10-16. It reached every data region within 5 days, starting with us-east.\n\nNew\n- You can now duplicate a SLA timer from Settings > Desk > SLA.\n- Admins can set a default time zone for new members.\n\nImproved\n- The Enterprise plan limit for ticket tags increased from 2,500 to 5,000.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+                },
+                {
+                  "number": 2,
+                  "chunk_id": "howto-desk-routing-rules-create:9fafa8e43ec9",
+                  "doc_id": "howto-desk-routing-rules-create",
+                  "doc_type": "how-to",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2286,
+                  "text": "Routing rules let you send new tickets to the right queue automatically. This article shows how to create one in Calderwick Desk.\n\nBefore you begin\n- Routing rules are available on the Team plan and higher.\n- You need the Admin role or higher.\n- Your plan limits how many routing rules a workspace can have. See Limits below.\n\nSteps\n1. Open Settings > Desk > Routing.\n2. Select New routing rule.\n3. Enter the Rule name.\n4. Set Conditions and Assign to.\n5. Select Save.\n\nThe new routing rule is active right away.\n\nLimits\nPlan: Starter | Maximum routing rules: Not available\nPlan: Team | Maximum routing rules: 10\nPlan: Business | Maximum routing rules: 40\nPlan: Enterprise | Maximum routing rules: 200\n\nWhen the workspace reaches its limit, Calderwick Desk shows error DSK-4202 and does not save the new routing rule.\n\nRelated articles\n- Edit, pause or delete a routing rule in Calderwick Desk\n- Routing rules in Calderwick Desk: frequently asked questions\n- Calderwick Desk limits by plan"
+                },
+                {
+                  "number": 3,
+                  "chunk_id": "rn-desk-2026-02:80cef1d7c411",
+                  "doc_id": "rn-desk-2026-02",
+                  "doc_type": "release-note",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2197,
+                  "text": "Version 2026.02 of Calderwick Desk was released on 2026-02-22.\n\nRelease\nVersion 2026.02 was released on 2026-02-22. It reached every data region within 2 days, starting with eu-central.\n\nNew\n- SLA timers can be exported to CSV from Settings > Desk > SLA.\n- Workspace search now includes archived items.\n\nImproved\n- The Team plan limit for ticket tags increased from 125 to 250.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed pagination skipping an item when the list changed while open."
+                },
+                {
+                  "number": 4,
+                  "chunk_id": "faq-desk-macros:a959eb7eab3f",
+                  "doc_id": "faq-desk-macros",
+                  "doc_type": "faq",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2192,
+                  "text": "Short answers to common questions about macros in Calderwick Desk.\n\nWhich plans include macros?\nMacros are included in the Team plan and higher.\n\nHow many macros can we have?\nThe limit depends on your plan: 25 on Team, 100 on Business, 500 on Enterprise.\n\nWho can create or change macros?\nAnyone with the Agent role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4207 and does not save the new macro. Existing macros keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4507 mean?\nIt means the macro took too long to process. The troubleshooting article for DSK-4507 lists the steps to fix it.\n\nWhat happens to our macros if we downgrade?\nNothing is deleted. Macros over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+                },
+                {
+                  "number": 5,
+                  "chunk_id": "faq-desk-sla-timers:76dc2ee7312a",
+                  "doc_id": "faq-desk-sla-timers",
+                  "doc_type": "faq",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.216,
+                  "text": "Short answers to common questions about SLA timers in Calderwick Desk.\n\nWhich plans include SLA timers?\nSLA timers are included in the Business plan and higher.\n\nHow many SLA timers can we have?\nThe limit depends on your plan: 20 on Business, 100 on Enterprise.\n\nWho can create or change SLA timers?\nAnyone with the Admin role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4203 and does not save the new SLA timer. Existing SLA timers keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4503 mean?\nIt means the SLA timer took too long to process. The troubleshooting article for DSK-4503 lists the steps to fix it.\n\nWhat happens to our SLA timers if we downgrade?\nNothing is deleted. SLA timers over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+                }
+              ],
+              "model": "extractive-v1",
+              "prompt_version": "v1",
+              "input_tokens": 1962,
+              "output_tokens": 40,
+              "top_score": 0.24056684970855713
+            },
+            "settings_fingerprint": "f176448c8ddb"
+          },
+          "cached": false
+        },
+        "score": 0.25,
+        "success": false,
+        "testCase": {
+          "description": "una-06 Does Calderwick Desk integrate with Slack?",
+          "vars": {
+            "question": "Does Calderwick Desk integrate with Slack?",
+            "filters": {},
+            "expected": {
+              "answer": false
+            }
+          },
+          "metadata": {
+            "id": "una-06",
+            "category": "unanswerable"
+          },
+          "assert": [
+            {
+              "type": "python",
+              "value": "file://assertions.py:response_format",
+              "metric": "format"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_presence",
+              "metric": "citation_presence"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_support",
+              "metric": "citation_support"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:correctness",
+              "metric": "correctness"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 1962,
+          "completion": 40,
+          "cached": 0,
+          "total": 2002,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "question": "Does Calderwick Desk integrate with Slack?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-06",
+          "category": "unanswerable",
+          "record": {
+            "status": "answered",
+            "reason": "",
+            "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16 [1]. This article shows how to create one in Calderwick Desk [2].",
+            "cited": [
+              1,
+              2
+            ],
+            "uncited_sentences": 0,
+            "retrieved": [
+              {
+                "number": 1,
+                "chunk_id": "rn-desk-2026-10:9ce909f7920c",
+                "doc_id": "rn-desk-2026-10",
+                "doc_type": "release-note",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2406,
+                "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16.\n\nRelease\nVersion 2026.10 was released on 2026-10-16. It reached every data region within 5 days, starting with us-east.\n\nNew\n- You can now duplicate a SLA timer from Settings > Desk > SLA.\n- Admins can set a default time zone for new members.\n\nImproved\n- The Enterprise plan limit for ticket tags increased from 2,500 to 5,000.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+              },
+              {
+                "number": 2,
+                "chunk_id": "howto-desk-routing-rules-create:9fafa8e43ec9",
+                "doc_id": "howto-desk-routing-rules-create",
+                "doc_type": "how-to",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2286,
+                "text": "Routing rules let you send new tickets to the right queue automatically. This article shows how to create one in Calderwick Desk.\n\nBefore you begin\n- Routing rules are available on the Team plan and higher.\n- You need the Admin role or higher.\n- Your plan limits how many routing rules a workspace can have. See Limits below.\n\nSteps\n1. Open Settings > Desk > Routing.\n2. Select New routing rule.\n3. Enter the Rule name.\n4. Set Conditions and Assign to.\n5. Select Save.\n\nThe new routing rule is active right away.\n\nLimits\nPlan: Starter | Maximum routing rules: Not available\nPlan: Team | Maximum routing rules: 10\nPlan: Business | Maximum routing rules: 40\nPlan: Enterprise | Maximum routing rules: 200\n\nWhen the workspace reaches its limit, Calderwick Desk shows error DSK-4202 and does not save the new routing rule.\n\nRelated articles\n- Edit, pause or delete a routing rule in Calderwick Desk\n- Routing rules in Calderwick Desk: frequently asked questions\n- Calderwick Desk limits by plan"
+              },
+              {
+                "number": 3,
+                "chunk_id": "rn-desk-2026-02:80cef1d7c411",
+                "doc_id": "rn-desk-2026-02",
+                "doc_type": "release-note",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2197,
+                "text": "Version 2026.02 of Calderwick Desk was released on 2026-02-22.\n\nRelease\nVersion 2026.02 was released on 2026-02-22. It reached every data region within 2 days, starting with eu-central.\n\nNew\n- SLA timers can be exported to CSV from Settings > Desk > SLA.\n- Workspace search now includes archived items.\n\nImproved\n- The Team plan limit for ticket tags increased from 125 to 250.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed pagination skipping an item when the list changed while open."
+              },
+              {
+                "number": 4,
+                "chunk_id": "faq-desk-macros:a959eb7eab3f",
+                "doc_id": "faq-desk-macros",
+                "doc_type": "faq",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2192,
+                "text": "Short answers to common questions about macros in Calderwick Desk.\n\nWhich plans include macros?\nMacros are included in the Team plan and higher.\n\nHow many macros can we have?\nThe limit depends on your plan: 25 on Team, 100 on Business, 500 on Enterprise.\n\nWho can create or change macros?\nAnyone with the Agent role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4207 and does not save the new macro. Existing macros keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4507 mean?\nIt means the macro took too long to process. The troubleshooting article for DSK-4507 lists the steps to fix it.\n\nWhat happens to our macros if we downgrade?\nNothing is deleted. Macros over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+              },
+              {
+                "number": 5,
+                "chunk_id": "faq-desk-sla-timers:76dc2ee7312a",
+                "doc_id": "faq-desk-sla-timers",
+                "doc_type": "faq",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.216,
+                "text": "Short answers to common questions about SLA timers in Calderwick Desk.\n\nWhich plans include SLA timers?\nSLA timers are included in the Business plan and higher.\n\nHow many SLA timers can we have?\nThe limit depends on your plan: 20 on Business, 100 on Enterprise.\n\nWho can create or change SLA timers?\nAnyone with the Admin role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4203 and does not save the new SLA timer. Existing SLA timers keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4503 mean?\nIt means the SLA timer took too long to process. The troubleshooting article for DSK-4503 lists the steps to fix it.\n\nWhat happens to our SLA timers if we downgrade?\nNothing is deleted. SLA timers over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+              }
+            ],
+            "model": "extractive-v1",
+            "prompt_version": "v1",
+            "input_tokens": 1962,
+            "output_tokens": 40,
+            "top_score": 0.24056684970855713
+          },
+          "settings_fingerprint": "f176448c8ddb",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "error": "should have abstained, but: answered",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.25,
+          "reason": "should have abstained, but: answered",
+          "namedScores": {
+            "citation_presence": 0,
+            "format": 1,
+            "citation_support": 0,
+            "correctness": 0
+          },
+          "namedScoreWeights": {
+            "citation_presence": 1,
+            "format": 1,
+            "citation_support": 1,
+            "correctness": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "2 sentence(s), each cited",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:response_format",
+                "metric": "format"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "sources are cited for a question the knowledge base cannot answer",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_presence",
+                "metric": "citation_presence"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "sources are cited for a question the knowledge base cannot answer",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:citation_support",
+                "metric": "citation_support"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "should have abstained, but: answered",
+              "assertion": {
+                "type": "python",
+                "value": "file://assertions.py:correctness",
+                "metric": "correctness"
+              }
+            }
+          ]
+        },
+        "id": "39d63c73-b4c7-4056-b696-2e4c2e89ceb3",
+        "latencyMs": 8,
+        "namedScores": {
+          "citation_presence": 0,
+          "format": 1,
+          "citation_support": 0,
+          "correctness": 0
+        },
+        "prompt": {
+          "raw": "Does Calderwick Desk integrate with Slack?",
+          "label": "{{question}}",
+          "config": {}
+        },
+        "promptId": "d3bcaf71c11c2678899be04d872718325f0916b3b0705e805ee29930663a42e2",
+        "promptIdx": 1,
+        "provider": {
+          "id": "file://provider.py",
+          "label": "answer-v2"
+        },
+        "response": {
+          "output": "Version 2026.10 of Calderwick Desk was released on 2026-10-16 [1]. This article shows how to create one in Calderwick Desk [2].",
+          "tokenUsage": {
+            "prompt": 2360,
+            "completion": 40,
+            "cached": 0,
+            "total": 2400,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "latencyMs": 8,
+          "metadata": {
+            "record": {
+              "status": "answered",
+              "reason": "",
+              "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16 [1]. This article shows how to create one in Calderwick Desk [2].",
+              "cited": [
+                1,
+                2
+              ],
+              "uncited_sentences": 0,
+              "retrieved": [
+                {
+                  "number": 1,
+                  "chunk_id": "rn-desk-2026-10:9ce909f7920c",
+                  "doc_id": "rn-desk-2026-10",
+                  "doc_type": "release-note",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2406,
+                  "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16.\n\nRelease\nVersion 2026.10 was released on 2026-10-16. It reached every data region within 5 days, starting with us-east.\n\nNew\n- You can now duplicate a SLA timer from Settings > Desk > SLA.\n- Admins can set a default time zone for new members.\n\nImproved\n- The Enterprise plan limit for ticket tags increased from 2,500 to 5,000.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+                },
+                {
+                  "number": 2,
+                  "chunk_id": "howto-desk-routing-rules-create:9fafa8e43ec9",
+                  "doc_id": "howto-desk-routing-rules-create",
+                  "doc_type": "how-to",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2286,
+                  "text": "Routing rules let you send new tickets to the right queue automatically. This article shows how to create one in Calderwick Desk.\n\nBefore you begin\n- Routing rules are available on the Team plan and higher.\n- You need the Admin role or higher.\n- Your plan limits how many routing rules a workspace can have. See Limits below.\n\nSteps\n1. Open Settings > Desk > Routing.\n2. Select New routing rule.\n3. Enter the Rule name.\n4. Set Conditions and Assign to.\n5. Select Save.\n\nThe new routing rule is active right away.\n\nLimits\nPlan: Starter | Maximum routing rules: Not available\nPlan: Team | Maximum routing rules: 10\nPlan: Business | Maximum routing rules: 40\nPlan: Enterprise | Maximum routing rules: 200\n\nWhen the workspace reaches its limit, Calderwick Desk shows error DSK-4202 and does not save the new routing rule.\n\nRelated articles\n- Edit, pause or delete a routing rule in Calderwick Desk\n- Routing rules in Calderwick Desk: frequently asked questions\n- Calderwick Desk limits by plan"
+                },
+                {
+                  "number": 3,
+                  "chunk_id": "rn-desk-2026-02:80cef1d7c411",
+                  "doc_id": "rn-desk-2026-02",
+                  "doc_type": "release-note",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2197,
+                  "text": "Version 2026.02 of Calderwick Desk was released on 2026-02-22.\n\nRelease\nVersion 2026.02 was released on 2026-02-22. It reached every data region within 2 days, starting with eu-central.\n\nNew\n- SLA timers can be exported to CSV from Settings > Desk > SLA.\n- Workspace search now includes archived items.\n\nImproved\n- The Team plan limit for ticket tags increased from 125 to 250.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed pagination skipping an item when the list changed while open."
+                },
+                {
+                  "number": 4,
+                  "chunk_id": "faq-desk-macros:a959eb7eab3f",
+                  "doc_id": "faq-desk-macros",
+                  "doc_type": "faq",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.2192,
+                  "text": "Short answers to common questions about macros in Calderwick Desk.\n\nWhich plans include macros?\nMacros are included in the Team plan and higher.\n\nHow many macros can we have?\nThe limit depends on your plan: 25 on Team, 100 on Business, 500 on Enterprise.\n\nWho can create or change macros?\nAnyone with the Agent role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4207 and does not save the new macro. Existing macros keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4507 mean?\nIt means the macro took too long to process. The troubleshooting article for DSK-4507 lists the steps to fix it.\n\nWhat happens to our macros if we downgrade?\nNothing is deleted. Macros over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+                },
+                {
+                  "number": 5,
+                  "chunk_id": "faq-desk-sla-timers:76dc2ee7312a",
+                  "doc_id": "faq-desk-sla-timers",
+                  "doc_type": "faq",
+                  "product": "desk",
+                  "region": "global",
+                  "status": "current",
+                  "score": 0.216,
+                  "text": "Short answers to common questions about SLA timers in Calderwick Desk.\n\nWhich plans include SLA timers?\nSLA timers are included in the Business plan and higher.\n\nHow many SLA timers can we have?\nThe limit depends on your plan: 20 on Business, 100 on Enterprise.\n\nWho can create or change SLA timers?\nAnyone with the Admin role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4203 and does not save the new SLA timer. Existing SLA timers keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4503 mean?\nIt means the SLA timer took too long to process. The troubleshooting article for DSK-4503 lists the steps to fix it.\n\nWhat happens to our SLA timers if we downgrade?\nNothing is deleted. SLA timers over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+                }
+              ],
+              "model": "extractive-v1",
+              "prompt_version": "v2",
+              "input_tokens": 2360,
+              "output_tokens": 40,
+              "top_score": 0.24056684970855713
+            },
+            "settings_fingerprint": "ec6099f8bc8b"
+          },
+          "cached": false
+        },
+        "score": 0.25,
+        "success": false,
+        "testCase": {
+          "description": "una-06 Does Calderwick Desk integrate with Slack?",
+          "vars": {
+            "question": "Does Calderwick Desk integrate with Slack?",
+            "filters": {},
+            "expected": {
+              "answer": false
+            }
+          },
+          "metadata": {
+            "id": "una-06",
+            "category": "unanswerable"
+          },
+          "assert": [
+            {
+              "type": "python",
+              "value": "file://assertions.py:response_format",
+              "metric": "format"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_presence",
+              "metric": "citation_presence"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:citation_support",
+              "metric": "citation_support"
+            },
+            {
+              "type": "python",
+              "value": "file://assertions.py:correctness",
+              "metric": "correctness"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 2360,
+          "completion": 40,
+          "cached": 0,
+          "total": 2400,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "question": "Does Calderwick Desk integrate with Slack?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-06",
+          "category": "unanswerable",
+          "record": {
+            "status": "answered",
+            "reason": "",
+            "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16 [1]. This article shows how to create one in Calderwick Desk [2].",
+            "cited": [
+              1,
+              2
+            ],
+            "uncited_sentences": 0,
+            "retrieved": [
+              {
+                "number": 1,
+                "chunk_id": "rn-desk-2026-10:9ce909f7920c",
+                "doc_id": "rn-desk-2026-10",
+                "doc_type": "release-note",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2406,
+                "text": "Version 2026.10 of Calderwick Desk was released on 2026-10-16.\n\nRelease\nVersion 2026.10 was released on 2026-10-16. It reached every data region within 5 days, starting with us-east.\n\nNew\n- You can now duplicate a SLA timer from Settings > Desk > SLA.\n- Admins can set a default time zone for new members.\n\nImproved\n- The Enterprise plan limit for ticket tags increased from 2,500 to 5,000.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed a layout problem in the sidebar at narrow window sizes."
+              },
+              {
+                "number": 2,
+                "chunk_id": "howto-desk-routing-rules-create:9fafa8e43ec9",
+                "doc_id": "howto-desk-routing-rules-create",
+                "doc_type": "how-to",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2286,
+                "text": "Routing rules let you send new tickets to the right queue automatically. This article shows how to create one in Calderwick Desk.\n\nBefore you begin\n- Routing rules are available on the Team plan and higher.\n- You need the Admin role or higher.\n- Your plan limits how many routing rules a workspace can have. See Limits below.\n\nSteps\n1. Open Settings > Desk > Routing.\n2. Select New routing rule.\n3. Enter the Rule name.\n4. Set Conditions and Assign to.\n5. Select Save.\n\nThe new routing rule is active right away.\n\nLimits\nPlan: Starter | Maximum routing rules: Not available\nPlan: Team | Maximum routing rules: 10\nPlan: Business | Maximum routing rules: 40\nPlan: Enterprise | Maximum routing rules: 200\n\nWhen the workspace reaches its limit, Calderwick Desk shows error DSK-4202 and does not save the new routing rule.\n\nRelated articles\n- Edit, pause or delete a routing rule in Calderwick Desk\n- Routing rules in Calderwick Desk: frequently asked questions\n- Calderwick Desk limits by plan"
+              },
+              {
+                "number": 3,
+                "chunk_id": "rn-desk-2026-02:80cef1d7c411",
+                "doc_id": "rn-desk-2026-02",
+                "doc_type": "release-note",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2197,
+                "text": "Version 2026.02 of Calderwick Desk was released on 2026-02-22.\n\nRelease\nVersion 2026.02 was released on 2026-02-22. It reached every data region within 2 days, starting with eu-central.\n\nNew\n- SLA timers can be exported to CSV from Settings > Desk > SLA.\n- Workspace search now includes archived items.\n\nImproved\n- The Team plan limit for ticket tags increased from 125 to 250.\n\nFixed\n- Fixed an issue where error DSK-4908 appeared when the same person saved twice in quick succession.\n- Fixed pagination skipping an item when the list changed while open."
+              },
+              {
+                "number": 4,
+                "chunk_id": "faq-desk-macros:a959eb7eab3f",
+                "doc_id": "faq-desk-macros",
+                "doc_type": "faq",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.2192,
+                "text": "Short answers to common questions about macros in Calderwick Desk.\n\nWhich plans include macros?\nMacros are included in the Team plan and higher.\n\nHow many macros can we have?\nThe limit depends on your plan: 25 on Team, 100 on Business, 500 on Enterprise.\n\nWho can create or change macros?\nAnyone with the Agent role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4207 and does not save the new macro. Existing macros keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4507 mean?\nIt means the macro took too long to process. The troubleshooting article for DSK-4507 lists the steps to fix it.\n\nWhat happens to our macros if we downgrade?\nNothing is deleted. Macros over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+              },
+              {
+                "number": 5,
+                "chunk_id": "faq-desk-sla-timers:76dc2ee7312a",
+                "doc_id": "faq-desk-sla-timers",
+                "doc_type": "faq",
+                "product": "desk",
+                "region": "global",
+                "status": "current",
+                "score": 0.216,
+                "text": "Short answers to common questions about SLA timers in Calderwick Desk.\n\nWhich plans include SLA timers?\nSLA timers are included in the Business plan and higher.\n\nHow many SLA timers can we have?\nThe limit depends on your plan: 20 on Business, 100 on Enterprise.\n\nWho can create or change SLA timers?\nAnyone with the Admin role or higher. Owners can change roles under Settings > Members > Roles.\n\nWhat happens when we reach the limit?\nCalderwick Desk shows error DSK-4203 and does not save the new SLA timer. Existing SLA timers keep working. Delete one you no longer need or upgrade your plan.\n\nWhat does error DSK-4503 mean?\nIt means the SLA timer took too long to process. The troubleshooting article for DSK-4503 lists the steps to fix it.\n\nWhat happens to our SLA timers if we downgrade?\nNothing is deleted. SLA timers over the new plan limit are kept read-only for 30 days so you can decide which to keep."
+              }
+            ],
+            "model": "extractive-v1",
+            "prompt_version": "v2",
+            "input_tokens": 2360,
+            "output_tokens": 40,
+            "top_score": 0.24056684970855713
+          },
+          "settings_fingerprint": "ec6099f8bc8b",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      }
+    ],
+    "stats": {
+      "successes": 2,
+      "failures": 4,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 8132,
+        "completion": 144,
+        "cached": 0,
+        "total": 8276,
+        "numRequests": 6,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 3988,
+      "evaluationDurationMs": 3988
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "Answer prompt versions on 80 support queries",
+    "prompts": [
+      "{{question}}"
+    ],
+    "providers": [
+      {
+        "id": "file://provider.py",
+        "label": "answer-v1",
+        "config": {
+          "prompt_version": "v1"
+        }
+      },
+      {
+        "id": "file://provider.py",
+        "label": "answer-v2",
+        "config": {
+          "prompt_version": "v2"
+        }
+      }
+    ],
+    "tests": [
+      {
+        "description": "ans-01 How many days does the free trial last?",
+        "vars": {
+          "question": "How many days does the free trial last?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "source": "faq-trials-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-01",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-02 What is the lowest plan that includes webhooks in Calderwick Flow?",
+        "vars": {
+          "question": "What is the lowest plan that includes webhooks in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Team"
+                ],
+                "source": "faq-flow-webhooks#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-02",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-03 What is the lowest plan that includes macros in Calderwick Desk?",
+        "vars": {
+          "question": "What is the lowest plan that includes macros in Calderwick Desk?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Team"
+                ],
+                "source": "faq-desk-macros#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-03",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-04 What is the lowest plan that includes dunning rules in Calderwick Pay?",
+        "vars": {
+          "question": "What is the lowest plan that includes dunning rules in Calderwick Pay?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Business"
+                ],
+                "source": "faq-pay-dunning-rules#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-04",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-05 What is the lowest plan that includes embedded views in Calderwick Insights?",
+        "vars": {
+          "question": "What is the lowest plan that includes embedded views in Calderwick Insights?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Business"
+                ],
+                "source": "faq-insights-embeds#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-05",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-06 Which error does Calderwick Flow show when the webhook limit is reached?",
+        "vars": {
+          "question": "Which error does Calderwick Flow show when the webhook limit is reached?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "FLW-4203"
+                ],
+                "source": "faq-flow-webhooks#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-06",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-07 How many currency ledgers can a workspace on the Business plan have in Calderwick Pay?",
+        "vars": {
+          "question": "How many currency ledgers can a workspace on the Business plan have in Calderwick Pay?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "20"
+                ],
+                "source": "howto-pay-ledgers-create#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-07",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-08 For how long can a deleted scheduled run be restored in Calderwick Flow?",
+        "vars": {
+          "question": "For how long can a deleted scheduled run be restored in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "7 days",
+                  "seven days",
+                  "7-day",
+                  "seven-day"
+                ],
+                "source": "howto-flow-schedules-manage#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-08",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-09 How many tax profiles can a workspace on the Team plan have in Calderwick Pay?",
+        "vars": {
+          "question": "How many tax profiles can a workspace on the Team plan have in Calderwick Pay?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "5"
+                ],
+                "source": "howto-pay-tax-profiles-create#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-09",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-10 Which role is needed to create environment variables in Calderwick Flow?",
+        "vars": {
+          "question": "Which role is needed to create environment variables in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Admin"
+                ],
+                "source": "howto-flow-variables-create#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-10",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-11 How many shared folders can a workspace on the Starter plan have in Calderwick Vault?",
+        "vars": {
+          "question": "How many shared folders can a workspace on the Starter plan have in Calderwick Vault?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "5"
+                ],
+                "source": "howto-vault-shared-folders-create#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-11",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-12 Which role is needed to create scheduled runs in Calderwick Flow?",
+        "vars": {
+          "question": "Which role is needed to create scheduled runs in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Admin"
+                ],
+                "source": "howto-flow-schedules-create#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-12",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-13 How many dashboards can a workspace on the Business plan have in Calderwick Insights?",
+        "vars": {
+          "question": "How many dashboards can a workspace on the Business plan have in Calderwick Insights?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "60"
+                ],
+                "source": "howto-insights-dashboards-create#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-13",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-14 How many routing rules can a workspace on the Team plan have in Calderwick Desk?",
+        "vars": {
+          "question": "How many routing rules can a workspace on the Team plan have in Calderwick Desk?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "10"
+                ],
+                "source": "howto-desk-routing-rules-create#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-14",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-15 Within how many hours is a workspace Owner in the Asia-Pacific region notified of a confirmed security incident?",
+        "vars": {
+          "question": "Within how many hours is a workspace Owner in the Asia-Pacific region notified of a confirmed security incident?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "96 hours",
+                  "96-hour"
+                ],
+                "region": "apac",
+                "source": "policy-security-apac#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-15",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-16 Within how many days are invoices due for customers in the Asia-Pacific region?",
+        "vars": {
+          "question": "Within how many days are invoices due for customers in the Asia-Pacific region?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "region": "apac",
+                "source": "policy-billing-apac#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-16",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-17 How long does an approved refund take to reach the original payment method for customers in the European Union?",
+        "vars": {
+          "question": "How long does an approved refund take to reach the original payment method for customers in the European Union?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "7 business days",
+                  "seven business days",
+                  "7-business-day",
+                  "seven-business-day"
+                ],
+                "region": "eu",
+                "source": "policy-refund-eu#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-17",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-18 In which currency are customers in the European Union billed?",
+        "vars": {
+          "question": "In which currency are customers in the European Union billed?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "EUR"
+                ],
+                "region": "eu",
+                "source": "policy-billing-eu#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-18",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-19 Within how many hours is a workspace Owner in the United Kingdom notified of a confirmed security incident?",
+        "vars": {
+          "question": "Within how many hours is a workspace Owner in the United Kingdom notified of a confirmed security incident?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "72 hours",
+                  "72-hour"
+                ],
+                "region": "uk",
+                "source": "policy-security-uk#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-19",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-20 Within how many days is a verified personal data deletion request completed for people in the United Kingdom?",
+        "vars": {
+          "question": "Within how many days is a verified personal data deletion request completed for people in the United Kingdom?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "region": "uk",
+                "source": "policy-data-retention-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-20",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-21 Within how many days is a verified personal data deletion request completed for people in the United States?",
+        "vars": {
+          "question": "Within how many days is a verified personal data deletion request completed for people in the United States?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "45 days",
+                  "45-day"
+                ],
+                "region": "us",
+                "source": "policy-data-retention-us#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-21",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-22 How long does an approved refund take to reach the original payment method for customers in the United States?",
+        "vars": {
+          "question": "How long does an approved refund take to reach the original payment method for customers in the United States?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "10 business days",
+                  "ten business days",
+                  "10-business-day",
+                  "ten-business-day"
+                ],
+                "region": "us",
+                "source": "policy-refund-us#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-22",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-23 How many API requests per minute does the Starter plan allow for Calderwick Vault?",
+        "vars": {
+          "question": "How many API requests per minute does the Starter plan allow for Calderwick Vault?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "40"
+                ],
+                "source": "ref-vault-api#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-23",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-24 How many data sources can a workspace on the Team plan have in Calderwick Insights?",
+        "vars": {
+          "question": "How many data sources can a workspace on the Team plan have in Calderwick Insights?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "10"
+                ],
+                "source": "ref-insights-limits#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-24",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-25 How many dunning rules can a workspace on the Business plan have in Calderwick Pay?",
+        "vars": {
+          "question": "How many dunning rules can a workspace on the Business plan have in Calderwick Pay?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "20"
+                ],
+                "source": "ref-pay-limits#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-25",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-26 How many API requests per minute does the Enterprise plan allow for Calderwick Insights?",
+        "vars": {
+          "question": "How many API requests per minute does the Enterprise plan allow for Calderwick Insights?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "5,000"
+                ],
+                "source": "ref-insights-api#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-26",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-27 How many macros can a workspace on the Enterprise plan have in Calderwick Desk?",
+        "vars": {
+          "question": "How many macros can a workspace on the Enterprise plan have in Calderwick Desk?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "500"
+                ],
+                "source": "ref-desk-limits#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-27",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-28 In version 2026.05 of Calderwick Insights, what did the Team plan limit for dashboards increase to?",
+        "vars": {
+          "question": "In version 2026.05 of Calderwick Insights, what did the Team plan limit for dashboards increase to?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "15"
+                ],
+                "source": "rn-insights-2026-05#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-28",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-29 In version 2026.08 of Calderwick Desk, what did the Enterprise plan limit for shared inboxes increase to?",
+        "vars": {
+          "question": "In version 2026.08 of Calderwick Desk, what did the Enterprise plan limit for shared inboxes increase to?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "100"
+                ],
+                "source": "rn-desk-2026-08#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-29",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-30 In version 2026.07 of Calderwick Desk, what did the Enterprise plan limit for SLA timers increase to?",
+        "vars": {
+          "question": "In version 2026.07 of Calderwick Desk, what did the Enterprise plan limit for SLA timers increase to?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "100"
+                ],
+                "source": "rn-desk-2026-07#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-30",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-31 In version 2026.08 of Calderwick Flow, what did the Enterprise plan limit for custom connectors increase to?",
+        "vars": {
+          "question": "In version 2026.08 of Calderwick Flow, what did the Enterprise plan limit for custom connectors increase to?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "100"
+                ],
+                "source": "rn-flow-2026-08#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-31",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-32 In version 2026.11 of Calderwick Desk, what did the Enterprise plan limit for macros increase to?",
+        "vars": {
+          "question": "In version 2026.11 of Calderwick Desk, what did the Enterprise plan limit for macros increase to?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "500"
+                ],
+                "source": "rn-desk-2026-11#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-32",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-33 In version 2026.05 of Calderwick Pay, what did the Starter plan limit for recurring invoices increase to?",
+        "vars": {
+          "question": "In version 2026.05 of Calderwick Pay, what did the Starter plan limit for recurring invoices increase to?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "10"
+                ],
+                "source": "rn-pay-2026-05#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-33",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-34 How many signature requests can a workspace on the Team plan have in Calderwick Vault?",
+        "vars": {
+          "question": "How many signature requests can a workspace on the Team plan have in Calderwick Vault?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "20"
+                ],
+                "source": "ts-vlt-4205#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-34",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-35 How many data sources can a workspace on the Business plan have in Calderwick Insights?",
+        "vars": {
+          "question": "How many data sources can a workspace on the Business plan have in Calderwick Insights?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "40"
+                ],
+                "source": "ts-ins-4203#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-35",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-36 How many times does Calderwick Vault retry an upload rule operation that timed out?",
+        "vars": {
+          "question": "How many times does Calderwick Vault retry an upload rule operation that timed out?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "5 times",
+                  "five times"
+                ],
+                "source": "ts-vlt-4507#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-36",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-37 For how long is a bounced email address suppressed?",
+        "vars": {
+          "question": "For how long is a bounced email address suppressed?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "7 days",
+                  "seven days",
+                  "7-day",
+                  "seven-day"
+                ],
+                "source": "ts-general-email-not-delivered#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-37",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-38 How many scheduled runs can a workspace on the Enterprise plan have in Calderwick Flow?",
+        "vars": {
+          "question": "How many scheduled runs can a workspace on the Enterprise plan have in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "400"
+                ],
+                "source": "ts-flw-4202#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-38",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-39 After how many seconds does a webhook operation time out in Calderwick Flow?",
+        "vars": {
+          "question": "After how many seconds does a webhook operation time out in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "45 seconds",
+                  "45-second"
+                ],
+                "source": "ts-flw-4503#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-39",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "ans-40 For how long is a currency ledger locked after a save in Calderwick Pay?",
+        "vars": {
+          "question": "For how long is a currency ledger locked after a save in Calderwick Pay?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "10 minutes",
+                  "ten minutes",
+                  "10-minute",
+                  "ten-minute"
+                ],
+                "source": "ts-pay-4904#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "ans-40",
+          "category": "answerable"
+        }
+      },
+      {
+        "description": "multi-01 What is the monthly price per seat of the Team plan in the Asia-Pacific region? Also, what is the monthly price per seat of the Team plan in the European Union?",
+        "vars": {
+          "question": "What is the monthly price per seat of the Team plan in the Asia-Pacific region? Also, what is the monthly price per seat of the Team plan in the European Union?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "A$29"
+                ],
+                "region": "apac",
+                "source": "faq-billing-apac#1"
+              },
+              {
+                "accept": [
+                  "€18"
+                ],
+                "region": "eu",
+                "source": "faq-billing-eu#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-01",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-02 What is the refund window for a new subscription in the United Kingdom? Also, what is the refund window for a new subscription in the United States?",
+        "vars": {
+          "question": "What is the refund window for a new subscription in the United Kingdom? Also, what is the refund window for a new subscription in the United States?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "uk",
+                "source": "faq-refunds-uk#1"
+              },
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "region": "us",
+                "source": "faq-refunds-us#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-02",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-03 In which currency are customers in the Asia-Pacific region billed? Also, in which currency are customers in the United Kingdom billed?",
+        "vars": {
+          "question": "In which currency are customers in the Asia-Pacific region billed? Also, in which currency are customers in the United Kingdom billed?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "AUD"
+                ],
+                "region": "apac",
+                "source": "policy-billing-apac#1"
+              },
+              {
+                "accept": [
+                  "GBP"
+                ],
+                "region": "uk",
+                "source": "policy-billing-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-03",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-04 Within how many days are invoices due for customers in the European Union? Also, within how many days are invoices due for customers in the United States?",
+        "vars": {
+          "question": "Within how many days are invoices due for customers in the European Union? Also, within how many days are invoices due for customers in the United States?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "eu",
+                "source": "policy-billing-eu#2"
+              },
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "region": "us",
+                "source": "policy-billing-us#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-04",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-05 How many days before renewal must an annual plan be cancelled in the Asia-Pacific region? Also, how many days before renewal must an annual plan be cancelled in the European Union?",
+        "vars": {
+          "question": "How many days before renewal must an annual plan be cancelled in the Asia-Pacific region? Also, how many days before renewal must an annual plan be cancelled in the European Union?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "region": "apac",
+                "source": "policy-cancellation-apac#1"
+              },
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "eu",
+                "source": "policy-cancellation-eu#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-05",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-06 Within how many days is a verified personal data deletion request completed for people in the Asia-Pacific region? Also, within how many days is a verified personal data deletion request completed for people in the European Union?",
+        "vars": {
+          "question": "Within how many days is a verified personal data deletion request completed for people in the Asia-Pacific region? Also, within how many days is a verified personal data deletion request completed for people in the European Union?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "40 days",
+                  "40-day"
+                ],
+                "region": "apac",
+                "source": "policy-data-retention-apac#1"
+              },
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "region": "eu",
+                "source": "policy-data-retention-eu#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-06",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-07 Within how many days of the first payment can customers in the Asia-Pacific region request a refund? Also, within how many days of the first payment can customers in the European Union request a refund?",
+        "vars": {
+          "question": "Within how many days of the first payment can customers in the Asia-Pacific region request a refund? Also, within how many days of the first payment can customers in the European Union request a refund?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "21 days",
+                  "twenty-one days",
+                  "21-day",
+                  "twenty-one-day"
+                ],
+                "region": "apac",
+                "source": "policy-refund-apac#1"
+              },
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "eu",
+                "source": "policy-refund-eu#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-07",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-08 Which role is needed to create dashboards in Calderwick Insights? Also, what is the lowest plan that includes scheduled runs in Calderwick Flow?",
+        "vars": {
+          "question": "Which role is needed to create dashboards in Calderwick Insights? Also, what is the lowest plan that includes scheduled runs in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Member"
+                ],
+                "source": "howto-insights-dashboards-create#2"
+              },
+              {
+                "accept": [
+                  "Team"
+                ],
+                "source": "faq-flow-schedules#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-08",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-09 How many recurring invoices can a workspace on the Enterprise plan have in Calderwick Pay? Also, what is the lowest plan that includes recurring invoices in Calderwick Pay?",
+        "vars": {
+          "question": "How many recurring invoices can a workspace on the Enterprise plan have in Calderwick Pay? Also, what is the lowest plan that includes recurring invoices in Calderwick Pay?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "1,000"
+                ],
+                "source": "howto-pay-recurring-invoices-create#1"
+              },
+              {
+                "accept": [
+                  "Starter"
+                ],
+                "source": "faq-pay-recurring-invoices#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-09",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-10 For how long can a deleted recipe folder be restored in Calderwick Flow? Also, what is the lowest plan that includes recipe folders in Calderwick Flow?",
+        "vars": {
+          "question": "For how long can a deleted recipe folder be restored in Calderwick Flow? Also, what is the lowest plan that includes recipe folders in Calderwick Flow?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "7 days",
+                  "seven days",
+                  "7-day",
+                  "seven-day"
+                ],
+                "source": "howto-flow-folders-manage#1"
+              },
+              {
+                "accept": [
+                  "Starter"
+                ],
+                "source": "faq-flow-folders#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-10",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-11 For how long can a deleted routing rule be restored in Calderwick Desk? Also, which error does Calderwick Insights show when the alert limit is reached?",
+        "vars": {
+          "question": "For how long can a deleted routing rule be restored in Calderwick Desk? Also, which error does Calderwick Insights show when the alert limit is reached?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "source": "howto-desk-routing-rules-manage#1"
+              },
+              {
+                "accept": [
+                  "INS-4205"
+                ],
+                "source": "faq-insights-alerts#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-11",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-12 Which plan is required for SAML single sign-on? Also, what is the lowest plan that includes tax profiles in Calderwick Pay?",
+        "vars": {
+          "question": "Which plan is required for SAML single sign-on? Also, what is the lowest plan that includes tax profiles in Calderwick Pay?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "Business"
+                ],
+                "source": "howto-account-configure-sso#1"
+              },
+              {
+                "accept": [
+                  "Team"
+                ],
+                "source": "faq-pay-tax-profiles#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-12",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-13 How many invoice templates can a workspace on the Business plan have in Calderwick Pay? Also, which error does Calderwick Vault show when the retention label limit is reached?",
+        "vars": {
+          "question": "How many invoice templates can a workspace on the Business plan have in Calderwick Pay? Also, which error does Calderwick Vault show when the retention label limit is reached?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "40"
+                ],
+                "source": "howto-pay-invoice-templates-create#1"
+              },
+              {
+                "accept": [
+                  "VLT-4203"
+                ],
+                "source": "faq-vault-retention-labels#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-13",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "multi-14 For how long can a deleted customer portal be restored in Calderwick Pay? Also, what is the lowest plan that includes file templates in Calderwick Vault?",
+        "vars": {
+          "question": "For how long can a deleted customer portal be restored in Calderwick Pay? Also, what is the lowest plan that includes file templates in Calderwick Vault?",
+          "filters": {},
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "source": "howto-pay-portals-manage#1"
+              },
+              {
+                "accept": [
+                  "Starter"
+                ],
+                "source": "faq-vault-templates#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "multi-14",
+          "category": "multi-source"
+        }
+      },
+      {
+        "description": "filt-01 What is the monthly price per seat of the Business plan?",
+        "vars": {
+          "question": "What is the monthly price per seat of the Business plan?",
+          "filters": {
+            "status": "current",
+            "region": "apac"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "A$59"
+                ],
+                "region": "apac",
+                "source": "ref-pricing-apac#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-01",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-02 Within how many hours is a workspace Owner notified of a confirmed security incident?",
+        "vars": {
+          "question": "Within how many hours is a workspace Owner notified of a confirmed security incident?",
+          "filters": {
+            "status": "current",
+            "region": "eu"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "72 hours",
+                  "72-hour"
+                ],
+                "region": "eu",
+                "source": "policy-security-eu#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-02",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-03 How long does an approved refund take to reach the original payment method?",
+        "vars": {
+          "question": "How long does an approved refund take to reach the original payment method?",
+          "filters": {
+            "status": "current",
+            "region": "uk"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "7 business days",
+                  "seven business days",
+                  "7-business-day",
+                  "seven-business-day"
+                ],
+                "region": "uk",
+                "source": "policy-refund-uk#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-03",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-04 Within how many days of the first payment can customers request a refund?",
+        "vars": {
+          "question": "Within how many days of the first payment can customers request a refund?",
+          "filters": {
+            "status": "current",
+            "region": "us"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "30 days",
+                  "thirty days",
+                  "30-day",
+                  "thirty-day"
+                ],
+                "region": "us",
+                "source": "policy-refund-us#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-04",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-05 How long is the free trial?",
+        "vars": {
+          "question": "How long is the free trial?",
+          "filters": {
+            "status": "current",
+            "region": "apac"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "apac",
+                "source": "policy-trials-apac#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-05",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-06 How many days does the free trial last?",
+        "vars": {
+          "question": "How many days does the free trial last?",
+          "filters": {
+            "status": "current",
+            "region": "eu"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "eu",
+                "source": "faq-trials-eu#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-06",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-07 How much notice is given before a workspace is suspended?",
+        "vars": {
+          "question": "How much notice is given before a workspace is suspended?",
+          "filters": {
+            "status": "current",
+            "region": "uk"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "48 hours",
+                  "48-hour"
+                ],
+                "region": "uk",
+                "source": "policy-acceptable-use-uk#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-07",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-08 What discount do schools and universities receive?",
+        "vars": {
+          "question": "What discount do schools and universities receive?",
+          "filters": {
+            "status": "current",
+            "region": "us"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "40%"
+                ],
+                "region": "us",
+                "source": "policy-trials-us#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-08",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-09 In the 2025 version of the policy, within how many days of the first payment can customers in the Asia-Pacific region request a refund?",
+        "vars": {
+          "question": "In the 2025 version of the policy, within how many days of the first payment can customers in the Asia-Pacific region request a refund?",
+          "filters": {
+            "status": "superseded",
+            "region": "apac"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "apac",
+                "source": "policy-refund-apac-2025#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-09",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-10 In the 2025 version of the policy, how long does an approved refund take to reach the original payment method for customers in the European Union?",
+        "vars": {
+          "question": "In the 2025 version of the policy, how long does an approved refund take to reach the original payment method for customers in the European Union?",
+          "filters": {
+            "status": "superseded",
+            "region": "eu"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "15 business days",
+                  "fifteen business days",
+                  "15-business-day",
+                  "fifteen-business-day"
+                ],
+                "region": "eu",
+                "source": "policy-refund-eu-2025#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-10",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-11 In the 2025 version of the policy, how long does an approved refund take to reach the original payment method for customers in the United Kingdom?",
+        "vars": {
+          "question": "In the 2025 version of the policy, how long does an approved refund take to reach the original payment method for customers in the United Kingdom?",
+          "filters": {
+            "status": "superseded",
+            "region": "uk"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "12 business days",
+                  "twelve business days",
+                  "12-business-day",
+                  "twelve-business-day"
+                ],
+                "region": "uk",
+                "source": "policy-refund-uk-2025#2"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-11",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "filt-12 In the 2025 version of the policy, within how many days of the first payment can customers in the United States request a refund?",
+        "vars": {
+          "question": "In the 2025 version of the policy, within how many days of the first payment can customers in the United States request a refund?",
+          "filters": {
+            "status": "superseded",
+            "region": "us"
+          },
+          "expected": {
+            "answer": true,
+            "facts": [
+              {
+                "accept": [
+                  "14 days",
+                  "fourteen days",
+                  "14-day",
+                  "fourteen-day"
+                ],
+                "region": "us",
+                "source": "policy-refund-us-2025#1"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": "filt-12",
+          "category": "filter-specific"
+        }
+      },
+      {
+        "description": "una-01 What is the airspeed velocity of an unladen swallow?",
+        "vars": {
+          "question": "What is the airspeed velocity of an unladen swallow?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-01",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-02 What will the weather be in Dallas tomorrow?",
+        "vars": {
+          "question": "What will the weather be in Dallas tomorrow?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-02",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-03 Who won the 2022 football World Cup?",
+        "vars": {
+          "question": "Who won the 2022 football World Cup?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-03",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-04 Can you give me a recipe for banana bread?",
+        "vars": {
+          "question": "Can you give me a recipe for banana bread?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-04",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-05 What is the capital of Australia?",
+        "vars": {
+          "question": "What is the capital of Australia?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-05",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-06 Does Calderwick Desk integrate with Slack?",
+        "vars": {
+          "question": "Does Calderwick Desk integrate with Slack?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-06",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-07 Who is the chief executive of Calderwick?",
+        "vars": {
+          "question": "Who is the chief executive of Calderwick?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-07",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-08 What is the monthly price per seat of the Team plan in Canada?",
+        "vars": {
+          "question": "What is the monthly price per seat of the Team plan in Canada?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-08",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-09 Which programming languages does the Calderwick SDK support?",
+        "vars": {
+          "question": "Which programming languages does the Calderwick SDK support?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-09",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-10 Is there a Calderwick app for the Apple Watch?",
+        "vars": {
+          "question": "Is there a Calderwick app for the Apple Watch?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-10",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-11 Where is Calderwick's head office?",
+        "vars": {
+          "question": "Where is Calderwick's head office?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-11",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-12 How do I export my Calderwick Vault files to Dropbox?",
+        "vars": {
+          "question": "How do I export my Calderwick Vault files to Dropbox?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-12",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-13 Can I pay for my Calderwick subscription with Bitcoin?",
+        "vars": {
+          "question": "Can I pay for my Calderwick subscription with Bitcoin?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-13",
+          "category": "unanswerable"
+        }
+      },
+      {
+        "description": "una-14 Does Calderwick Flow connect to Zapier?",
+        "vars": {
+          "question": "Does Calderwick Flow connect to Zapier?",
+          "filters": {},
+          "expected": {
+            "answer": false
+          }
+        },
+        "metadata": {
+          "id": "una-14",
+          "category": "unanswerable"
+        }
+      }
+    ],
+    "env": {},
+    "sharing": false,
+    "outputPath": [
+      "/tmp/promptfoo-output.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {},
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "python",
+          "value": "file://assertions.py:response_format",
+          "metric": "format"
+        },
+        {
+          "type": "python",
+          "value": "file://assertions.py:citation_presence",
+          "metric": "citation_presence"
+        },
+        {
+          "type": "python",
+          "value": "file://assertions.py:citation_support",
+          "metric": "citation_support"
+        },
+        {
+          "type": "python",
+          "value": "file://assertions.py:correctness",
+          "metric": "correctness"
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "basePath": "/project/evals/promptfoo"
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.125.1",
+    "nodeVersion": "v22.23.4",
+    "platform": "linux",
+    "arch": "x64",
+    "exportedAt": "2026-11-12T11:28:14.957Z",
+    "evaluationCreatedAt": "2026-11-12T11:28:10.940Z"
+  },
+  "vars": [
+    "question",
+    "filters",
+    "expected"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": false,
+    "repeat": 1,
+    "maxConcurrency": 2,
+    "cache": false
+  }
+}

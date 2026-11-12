@@ -12,7 +12,7 @@ BIN    := $(VENV)/bin
 PYTHON ?= python3
 UV     := $(shell command -v uv 2>/dev/null)
 
-.PHONY: help setup lint format typecheck test check doctor config clean
+.PHONY: help setup lint format typecheck test check doctor config eval-prompts clean
 
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -44,6 +44,9 @@ check: lint typecheck test ## Everything CI runs
 
 doctor: ## Show which providers are selected and ready
 	$(BIN)/rag-assistant doctor
+
+eval-prompts: ## Compare the answer prompt versions on the 80 queries (needs Node.js 22.22+)
+	$(BIN)/rag-assistant eval prompts
 
 config: ## Print the settings in effect
 	$(BIN)/rag-assistant config show

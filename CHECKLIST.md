@@ -3,7 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–9 complete.** Next: Step 10 (prompt versions and Promptfoo).
+**Status: Steps 1–9 complete; Step 10 built and verified offline, its live run open.** Next:
+the Step 10 live run, then Step 11 (RAGAS evaluation and tuning).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -16,7 +17,7 @@ actually been verified. Updated at the end of every step.
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ✅ done |
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ✅ done |
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ✅ done |
-| 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ next |
+| 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | 🟡 built; live run open |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ⬜ |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ⬜ |
 | 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ⬜ |
@@ -265,17 +266,22 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       questions sent as seven traces, then read back from LangSmith. Recorded in the progress
       log.)*
 
-### Step 10 — Prompt versions and Promptfoo evaluation
+### Step 10 — Prompt versions and Promptfoo evaluation 🟡
 
 **Goal:** prompt changes judged by a fixed test set instead of by eye.
 **Depends on:** 5. **Credentials:** Claude API for the live run.
 
-- [ ] At least two few-shot prompt versions kept as files and compared by Promptfoo.
-- [ ] 80 representative queries in the repository (answerable, unanswerable, multi-source,
+- [x] At least two few-shot prompt versions kept as files and compared by Promptfoo.
+      *(`prompts/answer.v1.yaml` with two worked examples and `answer.v2.yaml` with four;
+      one provider entry each in `evals/promptfoo/promptfooconfig.yaml`.)*
+- [x] 80 representative queries in the repository (answerable, unanswerable, multi-source,
       filter-specific), each with assertions for response format, citation presence and
-      correctness.
-- [ ] A Promptfoo provider calls this project's own pipeline, so the evaluation measures the
-      real system; one command reproduces the run.
+      correctness. *(`evals/datasets/prompt_queries.yaml`: 40, 14, 14 and 12. Four checks per
+      query: format, citation presence, citation support, correctness.)*
+- [x] A Promptfoo provider calls this project's own pipeline, so the evaluation measures the
+      real system; one command reproduces the run. *(`rag-assistant eval prompts`, or
+      `make eval-prompts`. Run offline with Promptfoo 0.125.1: 160 answers, both result files
+      written.)*
 - [ ] Results of an actual live run are recorded per prompt version, with run metadata.
       Only measured values are reported.
 
@@ -340,7 +346,7 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
 | Pinecone (account required; the free Starter plan is enough for the sample corpus) | hosted vector index and hosted embeddings | 4, 5, 11 | `PINECONE_API_KEY` | deterministic offline embedder and a local on-disk vector store with the same interface |
 | OpenAI API (optional, paid) | only if OpenAI embeddings are chosen instead of Pinecone's | 4 | `OPENAI_API_KEY` | not needed |
 | LangSmith (account required; the free Developer plan includes 5,000 traces a month, kept 14 days) | tracing | 9 | `LANGSMITH_API_KEY` | the local trace file and its summary, which are written either way |
-| Promptfoo (local CLI, needs Node ≥ 22.22) | prompt evaluation | 10 | none | runs locally either way |
+| Promptfoo (local CLI, fetched by `npx` on first use; needs Node ≥ 22.22) | prompt evaluation | 10 | none of its own; a live run uses the Claude and Pinecone keys | runs locally either way; with offline providers the run is a harness check |
 
 Quality numbers (rule 3) can only come from live runs, made locally with the maintainer's own
 keys. The result files those runs write contain no secrets and are committed.
@@ -362,7 +368,7 @@ re-checked in detail at the step that first uses it.
 | Claude in the agent | `langchain-anthropic` 1.7.10 with `langchain-core` 1.8.0 (checked 2026-11-12 by inspecting the requests it sends): `ChatAnthropic(...).bind_tools([...])` accepts tools in the Claude API's own format, sends no sampling parameter unless one is set, and keeps a turn's thinking blocks in the message so they go back with the tool results. Errors are `anthropic.APIStatusError` subclasses carrying the status code | The agent's Claude calls go through `ChatAnthropic`, so LangSmith can trace them in Step 9 without extra code. `ask` (Step 5) still uses the `anthropic` SDK directly |
 | LangSmith | `langsmith` 0.14.17 (checked 2026-11-12 against the package and its documentation). `tracing_context(enabled, client, project_name)` scopes tracing to a block; `trace(name, run_type, inputs, tags, metadata)` opens a run that LangChain and LangGraph runs started inside it nest under; `Client(hide_inputs, hide_outputs, tracing_error_callback)`. LangChain traces on its own when `LANGSMITH_TRACING=true` is in the environment. Tags and metadata given at the start reach every child run; a run's error message and events are not covered by `hide_inputs` / `hide_outputs`. The website's dashboards chart tool runs by name and the direct children of the top run. Workspaces organised around agents are a beta enabled per organisation | Step 9 uses the SDK as documented and addresses a named project. Only `LANGSMITH_API_KEY` is read from the environment: this project's `tracing.provider` decides whether anything is sent, and switches tracing off for the agent when it is `none`. `langsmith` is now a declared dependency, since the code imports it. Run against the hosted service on 2026-11-12. Seen then: a node stopped by `GraphInterrupt` is stored with status `interrupted`, not `error`; and `Client.list_runs()` warns that it is deprecated and will be removed after 2027-01-31 in favour of `client.runs.query()`. The project does not call it; the read-back in the progress log did |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28; the 1.x line is in maintenance, last release 1.30.0). **Changed in 2.0:** `FastMCP` is now `mcp.server.MCPServer`; a new `mcp.Client` replaces the transport + session + initialize setup; fields are snake_case in Python (`input_schema`, `is_error`). It implements protocol 2026-07-28 and still serves 2025-11-25 clients. `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 uses `mcp` 2.3 as documented. Consequence for Step 7: the LangChain adapter cannot be installed next to it, so the agent gets a small adapter in this repo unless the adapter library supports `mcp` 2 by then (re-check in Step 7) |
-| Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published | Node 22.22+ needed locally for Step 10 |
+| Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published. Checked on 2026-11-12 against the documentation, the CLI's own help and the release's code: a Python provider is a file with `call_api(prompt, options, context)` returning `output` or `error`, with optional `tokenUsage`, `latencyMs` and `metadata`; `options.config.basePath` is the config file's directory; one persistent Python worker per provider, on the interpreter named by `PROMPTFOO_PYTHON`. A Python assertion is `file://assertions.py:function`. `promptfoo eval` exits with 100 when any test fails unless `PROMPTFOO_PASS_RATE_THRESHOLD` lowers the bar. `PROMPTFOO_CONFIG_DIR` moves its history out of `~/.promptfoo`. `PROMPTFOO_DISABLE_TELEMETRY` and `PROMPTFOO_DISABLE_SHARING` are read by the release's code but are not on the documentation's command-line page | Step 10 uses it as documented, pinned to 0.125.1 through `npx`, with history inside the project and telemetry, update check and sharing off. The comparison is between providers (the pipeline under each prompt version), not between Promptfoo prompts, because the prompt cannot be rendered before retrieval. Run offline on Node 22.23; not yet with live providers |
 | RAGAS | `ragas` 0.4.3, last released 2026-01-13; installing it next to the rest of the stack makes the resolver hold `openai` back at 3.3.0 or fall back to `ragas` 0.3.1 | Evaluation tools get their own dependency group, possibly their own environment; decide in Step 11 |
 | DeepEval red-teaming | Now a separate package from the same team: `deepteam` 1.0.10, built on `deepeval` 4.3.3; requires Python < 3.14 | Step 13 uses DeepTeam; project supports Python 3.11–3.13 |
 
@@ -443,6 +449,26 @@ re-checked in detail at the step that first uses it.
 - **Latency has been measured on six questions.** 2.3 seconds a question on average, from
   one machine on one morning. Enough to see where the time goes (the model turns and the
   knowledge-base search), not a figure to quote for the assistant.
+- **The prompt comparison has not been run with Claude.** The harness has run end to end
+  offline, where the "model" picks sentences and ignores the prompt, so both versions score
+  the same (28 of 80). That says the harness works. It says nothing about either prompt.
+- **The Step 10 checks are string tests.** "States the fact" means the value appears as a
+  whole value. A paraphrase fails ("two weeks" for "14 days"), and an answer with the right
+  value next to a wrong one passes. For a bare number such as `5` or `20` the test is weak:
+  the number can appear in the answer for another reason. Faithfulness judged by a model is
+  Step 11.
+- **Version 2 of the answer prompt was written knowing the query set.** Its added examples
+  cover a two-part question and an on-topic question the sources do not answer, both of
+  which are kinds of query in the set, and there is no held-out set. Whatever the live run
+  shows is a result on these 80 queries.
+- **One live run will not separate a small difference from chance.** The model's output is
+  not pinned. The plan for the live run is to run the comparison more than once and report
+  the spread.
+- **The queries are in the corpus generator's wording**: complete, uniform sentences. The
+  set tests regions, versions, two-part questions and missing answers, not misspellings or
+  vague phrasing.
+- **Promptfoo's own dependencies are not pinned.** `npx promptfoo@0.125.1` fixes Promptfoo's
+  version, not the packages it installs with it.
 - **Abstention thresholds are starting values.** 0.2 for the offline embedder and 0.3 for
   Pinecone's are guesses from a handful of questions, not tuned numbers. Live scores seen so
   far: best match 0.574 to 0.590 for answerable questions, 0.118 for an off-topic one, and
@@ -1176,3 +1202,89 @@ Computed from the token counts, not read from a bill.
 
 Documentation only was changed after this run; the suite was run again on Python 3.12
 (956 passing).
+
+### 2026-11-12 — Step 10 built and verified offline; live run open
+
+`rag-assistant eval prompts` runs Promptfoo over 80 queries, once per version of the answer
+prompt, and writes a report and a result file.
+
+- **What Promptfoo compares.** Each provider in `evals/promptfoo/promptfooconfig.yaml` is this
+  project's answer pipeline (retrieve, decide whether to answer, generate, check citations)
+  with one prompt version. The Promptfoo "prompt" is just the question. That way the
+  evaluation measures what `rag-assistant ask` does, not a prompt sent to a bare model.
+- **Two prompt versions.** `answer.v1.yaml` (in use since Step 5; two worked examples) and
+  `answer.v2.yaml` (four). Version 2 says a citation must point at the source that states the
+  fact, names "on the topic but does not say" as a reason to decline, asks for one cited
+  sentence per part of a multi-part question, and adds an example of each.
+- **80 queries**, built from the corpus's fact list with a fixed seed and committed; a test
+  rebuilds the file and compares. 40 answerable (spread over the six document types, two
+  policy questions per region), 14 multi-source (7 asking the same thing for two regions
+  whose answers differ, 7 combining unrelated documents), 12 filter-specific (8 where a
+  region filter decides and the question names no region, 4 about the superseded 2025
+  policies), and 14 unanswerable written by hand (5 unrelated to the product, 9 about it).
+- **Four checks per query**, all decided by code: `format` (the fixed abstention message, or
+  at most four sentences each ending in a citation), `citation_presence`, `citation_support`
+  (each expected fact is stated in a passage the answer cites, from the right region, and
+  nothing was retrieved outside the query's filter) and `correctness` (the answer states
+  each expected fact, or abstains when it should). A query passes when all four do.
+- **Result files** under `evals/results/promptfoo/`, named by time and mode: a Markdown
+  report (pass counts per version, per check and per kind of query, what the pipeline did,
+  the queries the versions disagree on, every failing query with its reason) and a JSON file
+  with the same numbers, one row per query, and the run's metadata: date, commit and whether
+  the tree was clean, mode, providers, models, top-k, threshold, filters, hashes of the query
+  file and each prompt file, and the Promptfoo, Node.js and Python versions. A run with any
+  offline provider is labelled `mock` or `mixed`, opens with "This is not a quality result",
+  and is git-ignored. So is a run over only part of the queries, labelled `partial`. Only a
+  live run of all 80 leaves files that can be committed.
+- Promptfoo is pinned to 0.125.1 and fetched with `npx`; its history is kept in `.promptfoo/`
+  inside the project (git-ignored), and its telemetry, update check, sharing and cache are
+  off. `rag-assistant eval view` opens its viewer; `rag-assistant eval queries` checks or
+  rebuilds the query file.
+
+Found and fixed while verifying it:
+
+- **A citation marker could count as the answer.** For a question whose answer is `5`, the
+  correctness check accepted "the Team plan allows 10 tax profiles [5]", because `[5]`
+  contains the value. Markers are now removed before the answer is searched.
+- **Half an answer was not tested for.** Nothing failed when the correctness check looked at
+  only the first of a two-part question's facts. A test now covers each half.
+- A live report now opens by saying it is one run and that a small gap between versions is
+  not evidence until it repeats.
+
+Verified by running:
+
+- The full suite, 1,066 tests (110 of them new), from fresh copies on Python 3.11, 3.12 and
+  3.13, lint and strict type checking clean, and on Python 3.11 with the lowest allowed
+  dependency versions. The last of these showed a type error the others did not (an untyped
+  return from the YAML library's older type information). It was fixed with one annotation,
+  after which type checking and the query-set tests were run again in all four.
+- **Promptfoo itself, offline**, on Node.js 22.23: `rag-assistant eval prompts` ran all 80
+  queries under both versions (160 answers, no provider errors) in about 100 seconds and
+  wrote both files. Both versions passed 28 of 80, as they must: the offline model picks
+  sentences and never reads the prompt. A second full run gave the same counts.
+- The test suite does not start Promptfoo. It uses the recorded output of a real run over
+  three queries and a stand-in for `npx`. The recording was regenerated during this step and
+  gives the same answers and verdicts as the run it replaced.
+- The query set: every expected fact is stated by the document it was taken from; each
+  filter query's source document satisfies its filter; a question with a region filter does
+  not name the region; the two halves of a multi-source query come from different documents;
+  no fact is used twice; no corpus document mentions what an unanswerable question turns on.
+- The checks, against hand-written answers: a value is found as `14 days`, `fourteen days`
+  or `14-day` and not inside `114 days`; a fact stated only in an uncited passage, or cited
+  from the wrong region, fails support; an answer to an unanswerable question fails.
+- The runner, through the stand-in: the pinned version, no cache, the six environment
+  settings, the project's own Python for the provider; a failing or silent Promptfoo is an
+  error with what it printed; a missing or old Node.js is refused with what to install.
+- 46 deliberate defects (for example: region ignored in citation support, the provider
+  ignoring a query's filters or the prompt version, a mixed run labelled live, the mock
+  warning missing, mock results not git-ignored, the query file edited by hand). The suite
+  failed for 44. One of the other two got a test (the half answer, above). The last, removing
+  the builder's guard against a question with two right answers, changes nothing on the
+  present corpus, which has no such question; a separate test checks the outcome.
+
+Not verified:
+
+- Anything with Claude or Pinecone. No answer in this step came from a model.
+- Promptfoo on macOS, and on the Node.js 26 that Homebrew installs. It was run on Linux
+  with Node.js 22.23.
+- `rag-assistant eval view`. It starts Promptfoo's local web viewer, which was not opened.

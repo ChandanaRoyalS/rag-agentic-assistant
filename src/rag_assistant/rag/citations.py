@@ -35,6 +35,11 @@ def markers(text: str) -> list[int]:
     return [int(n) for group in _MARKER.findall(text) for n in group.split(",")]
 
 
+def split_sentences(text: str) -> list[str]:
+    """The sentences of an answer, as the citation check counts them."""
+    return [s for s in _SENTENCE_END.split(text.strip()) if s.strip()]
+
+
 def check_citations(text: str, source_count: int) -> CitationCheck:
     """Check an answer written from sources numbered 1 to ``source_count``."""
     cited: list[int] = []
@@ -43,6 +48,5 @@ def check_citations(text: str, source_count: int) -> CitationCheck:
         target = cited if 1 <= number <= source_count else invalid
         if number not in target:
             target.append(number)
-    sentences = [s for s in _SENTENCE_END.split(text.strip()) if s.strip()]
-    uncited = sum(1 for sentence in sentences if not _MARKER.search(sentence))
+    uncited = sum(1 for sentence in split_sentences(text) if not _MARKER.search(sentence))
     return CitationCheck(tuple(cited), tuple(invalid), uncited)

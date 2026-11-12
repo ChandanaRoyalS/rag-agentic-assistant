@@ -1,0 +1,41 @@
+# Compares the answer prompt versions on the 80 queries in evals/datasets.
+#
+# Run it with `rag-assistant eval prompts` (or `make eval-prompts`), not with
+# `promptfoo eval` directly: the command sets the Python interpreter, keeps
+# Promptfoo's files inside the project, switches its telemetry off, and writes the
+# result files with the run's metadata.
+#
+# Each provider below is this project's own answer pipeline (retrieve, decide
+# whether to answer, generate, check citations) with one version of the answer
+# prompt. To evaluate a new version, add prompts/answer.v3.yaml and one more entry.
+description: Answer prompt versions on 80 support queries
+
+prompts:
+  - "{{question}}"
+
+providers:
+  - id: file://provider.py
+    label: answer-v1
+    config:
+      prompt_version: v1
+  - id: file://provider.py
+    label: answer-v2
+    config:
+      prompt_version: v2
+
+defaultTest:
+  assert:
+    - type: python
+      value: file://assertions.py:response_format
+      metric: format
+    - type: python
+      value: file://assertions.py:citation_presence
+      metric: citation_presence
+    - type: python
+      value: file://assertions.py:citation_support
+      metric: citation_support
+    - type: python
+      value: file://assertions.py:correctness
+      metric: correctness
+
+tests: file://../datasets/prompt_queries.yaml
