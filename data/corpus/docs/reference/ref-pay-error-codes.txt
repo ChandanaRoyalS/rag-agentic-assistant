@@ -31,7 +31,7 @@ PAY-4904  Problem saving a currency ledger    Conflict
 PAY-4205  Customer portal limit reached       Plan limit
 PAY-4305  Problem saving a customer portal    Permission
 PAY-4206  Invoice template limit reached      Plan limit
-PAY-4406  Problem saving a invoice template   Validation
+PAY-4406  Problem saving an invoice template  Validation
 PAY-4207  Dunning rule limit reached          Plan limit
 PAY-4507  Problem saving a dunning rule       Timeout
 PAY-4208  Payment link limit reached          Plan limit

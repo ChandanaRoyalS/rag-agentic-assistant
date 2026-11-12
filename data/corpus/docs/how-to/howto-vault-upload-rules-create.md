@@ -1,10 +1,10 @@
 ---
-title: "Create a upload rule in Calderwick Vault"
+title: "Create an upload rule in Calderwick Vault"
 category: How-to guides
 last_updated: 2026-10-11
 ---
 
-# Create a upload rule in Calderwick Vault
+# Create an upload rule in Calderwick Vault
 
 Upload rules let you file incoming uploads into the right folder automatically. This article shows how to create one in Calderwick Vault.
 
@@ -37,7 +37,7 @@ When the workspace reaches its limit, Calderwick Vault shows error VLT-4207 and 
 
 ## Related articles
 
-- Edit, pause or delete a upload rule in Calderwick Vault
+- Edit, pause or delete an upload rule in Calderwick Vault
 - Upload rules in Calderwick Vault: frequently asked questions
 - Calderwick Vault limits by plan
 

@@ -79,7 +79,8 @@ _STOPWORDS = frozenset(
 _PAIR_WEIGHT = 0.5  # a matching word pair adds less than a matching word
 
 
-def _terms(text: str) -> list[str]:
+def terms(text: str) -> list[str]:
+    """The words of a text that carry meaning: lower-cased, common words dropped, plurals folded."""
     words: list[str] = []
     for word in _WORD.findall(text.lower()):
         if word in _STOPWORDS:
@@ -108,7 +109,7 @@ class HashingEmbedder:
         self.usage = EmbeddingUsage()
 
     def _embed(self, text: str) -> list[float]:
-        words = _terms(text)
+        words = terms(text)
         features: Counter[str] = Counter(words)
         pairs = Counter(f"{a} {b}" for a, b in pairwise(words))
         vector = [0.0] * self.dimension

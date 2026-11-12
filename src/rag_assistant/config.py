@@ -43,6 +43,7 @@ PLACEHOLDER_PREFIX = "replace-with-"
 
 #: Field on :class:`Secrets` -> environment variable that supplies it.
 SECRET_ENV_VARS: dict[str, str] = {
+    "anthropic_api_key": "ANTHROPIC_API_KEY",
     "openai_api_key": "OPENAI_API_KEY",
     "pinecone_api_key": "PINECONE_API_KEY",
     "langsmith_api_key": "LANGSMITH_API_KEY",
@@ -74,6 +75,7 @@ class PathSettings(_Section):
     corpus: Path = Path("data/corpus")
     processed: Path = Path("data/processed")
     index: Path = Path("data/index")
+    prompts: Path = Path("prompts")
     eval_results: Path = Path("evals/results")
 
 
@@ -136,23 +138,48 @@ class VectorStoreSettings(_Section):
     region: str = Field(default="us-east-1", description="Region for a new Pinecone index.")
 
 
+def _default_filters() -> dict[str, str | list[str]]:
+    return {"status": "current"}
+
+
 class RetrievalSettings(_Section):
     top_k: int = Field(default=5, ge=1, le=50, description="Chunks passed to the model.")
-    abstain_threshold: float = Field(
-        default=0.3,
+    abstain_threshold: float | None = Field(
+        default=None,
         ge=0.0,
         le=1.0,
-        description="Abstain when the best retrieval score is below this value.",
+        description="Abstain when the best retrieval score is below this value. "
+        "Empty means the default for the selected embedding provider.",
     )
     filters: dict[str, str | list[str]] = Field(
-        default_factory=dict,
-        description="Metadata filters: a value, or a list meaning any-of.",
+        default_factory=_default_filters,
+        description="Metadata filters: a value, or a list meaning any-of. "
+        "By default only current documents are used, not superseded versions.",
     )
 
 
 class LLMSettings(_Section):
-    provider: Literal["mock", "openai"] = "mock"
-    model: str = "gpt-4o-mini"
+    provider: Literal["mock", "anthropic"] = "mock"
+    model: str | None = Field(
+        default=None, min_length=1, description="Answer model. Empty means the provider's default."
+    )
+    max_output_tokens: int = Field(
+        default=2000,
+        ge=64,
+        le=128000,
+        description="Most tokens the model may produce, thinking included.",
+    )
+    effort: Literal["low", "medium", "high", "xhigh", "max"] | None = Field(
+        default=None, description="How hard the model thinks. Empty means the model's default."
+    )
+    max_retries: int = Field(
+        default=5, ge=0, le=10, description="Retries after a rate limit, timeout or server error."
+    )
+    prompt_version: str = Field(
+        default="v1",
+        pattern=r"^v[0-9]+$",
+        description="Which prompts/answer.<version>.yaml to use.",
+    )
 
 
 class AgentSettings(_Section):
@@ -169,6 +196,11 @@ class TracingSettings(_Section):
     project: str = "rag-agentic-assistant"
 
 
+#: Starting abstention thresholds, by embedding provider. Similarity scores are not
+#: comparable between embedders, so one number cannot serve them all. Not tuned yet.
+DEFAULT_ABSTAIN_THRESHOLDS: dict[str, float] = {"mock": 0.2, "pinecone": 0.3, "openai": 0.3}
+
+
 class Settings(_Section):
     """Every non-secret setting. Safe to print and to store with evaluation results."""
 
@@ -181,6 +213,14 @@ class Settings(_Section):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
     tracing: TracingSettings = Field(default_factory=TracingSettings)
+
+    @property
+    def abstain_threshold(self) -> float:
+        """The abstention threshold in effect: the configured one, or the embedder's default."""
+        configured = self.retrieval.abstain_threshold
+        if configured is not None:
+            return configured
+        return DEFAULT_ABSTAIN_THRESHOLDS[self.embedding.provider]
 
     def snapshot(self) -> dict[str, Any]:
         """JSON-serializable copy of every setting. Contains no secrets."""
@@ -197,6 +237,7 @@ class Secrets(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
+    anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     pinecone_api_key: SecretStr | None = None
     langsmith_api_key: SecretStr | None = None

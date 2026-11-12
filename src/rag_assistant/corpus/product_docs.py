@@ -97,7 +97,7 @@ def howto_create(product: Product, index: int, feature: Feature) -> Document:
     plan = _a_plan_with(feature, "create")
     return Document(
         doc_id=f"howto-{product.key}-{feature.key}-create",
-        title=f"Create a {feature.singular} in {name}",
+        title=f"Create {feature.a} in {name}",
         doc_type="how-to",
         product=product.key,
         region="global",
@@ -145,7 +145,7 @@ def howto_create(product: Product, index: int, feature: Feature) -> Document:
                 "Related articles",
                 Bullets(
                     (
-                        f"Edit, pause or delete a {feature.singular} in {name}",
+                        f"Edit, pause or delete {feature.a} in {name}",
                         f"{cap(feature.plural)} in {name}: frequently asked questions",
                         f"{name} limits by plan",
                     )
@@ -168,7 +168,7 @@ def howto_manage(product: Product, index: int, feature: Feature) -> Document:
     days = _restore_days(product, feature)
     return Document(
         doc_id=f"howto-{product.key}-{feature.key}-manage",
-        title=f"Edit, pause or delete a {feature.singular} in {name}",
+        title=f"Edit, pause or delete {feature.a} in {name}",
         doc_type="how-to",
         product=product.key,
         region="global",
@@ -177,11 +177,11 @@ def howto_manage(product: Product, index: int, feature: Feature) -> Document:
         updated=iso_date(2026, product.key, feature.key, "manage"),
         summary=(
             f"This article explains how to change, pause and remove {feature.plural} "
-            f"in {name}, and what happens to a {feature.singular} after it is deleted."
+            f"in {name}, and what happens to {feature.a} after it is deleted."
         ),
         sections=(
             section(
-                f"Edit a {feature.singular}",
+                f"Edit {feature.a}",
                 Steps(
                     (
                         f"Open **{feature.path}**.",
@@ -197,14 +197,14 @@ def howto_manage(product: Product, index: int, feature: Feature) -> Document:
                 ),
             ),
             section(
-                f"Pause a {feature.singular}",
+                f"Pause {feature.a}",
                 Paragraph(
                     f"Open the {feature.singular} and turn off **Active**. A paused "
                     f"{feature.singular} keeps its settings and still counts toward your plan limit."
                 ),
             ),
             section(
-                f"Delete a {feature.singular}",
+                f"Delete {feature.a}",
                 Steps(
                     (
                         f"Open **{feature.path}**.",
@@ -225,7 +225,7 @@ def howto_manage(product: Product, index: int, feature: Feature) -> Document:
         ),
         facts=(
             Fact(
-                f"Delete a {feature.singular}",
+                f"Delete {feature.a}",
                 f"For how long can a deleted {feature.singular} be restored in {name}?",
                 f"{days} days",
             ),
@@ -427,8 +427,7 @@ def ts_failure(product: Product, index: int, feature: Feature) -> Document:
         facts = (
             Fact(
                 "Cause",
-                f"What is the maximum length of the {feature.fields[0]} of a "
-                f"{feature.singular} in {name}?",
+                f"What is the maximum length of the {feature.fields[0]} of {feature.a} in {name}?",
                 f"{length} characters",
             ),
         )
@@ -450,12 +449,12 @@ def ts_failure(product: Product, index: int, feature: Feature) -> Document:
         facts = (
             Fact(
                 "Cause",
-                f"After how many seconds does a {feature.singular} operation time out in {name}?",
+                f"After how many seconds does {feature.a} operation time out in {name}?",
                 f"{seconds} seconds",
             ),
             Fact(
                 "Cause",
-                f"How many times does {name} retry a {feature.singular} operation that timed out?",
+                f"How many times does {name} retry {feature.a} operation that timed out?",
                 f"{retries} times",
             ),
         )
@@ -465,7 +464,7 @@ def ts_failure(product: Product, index: int, feature: Feature) -> Document:
         headline = f"The {feature.singular} was changed by someone else"
         cause = (
             f"Another person saved the same {feature.singular} while you were editing it. "
-            f"To prevent lost work, a {feature.singular} is locked for {minutes} minutes "
+            f"To prevent lost work, {feature.a} is locked for {minutes} minutes "
             "after each save."
         )
         steps = (
@@ -477,7 +476,7 @@ def ts_failure(product: Product, index: int, feature: Feature) -> Document:
         facts = (
             Fact(
                 "Cause",
-                f"For how long is a {feature.singular} locked after a save in {name}?",
+                f"For how long is {feature.a} locked after a save in {name}?",
                 f"{minutes} minutes",
             ),
         )
@@ -491,9 +490,7 @@ def ts_failure(product: Product, index: int, feature: Feature) -> Document:
         version="1",
         effective=iso_date(2026, code),
         updated=iso_date(2026, code),
-        summary=(
-            f"{name} shows error {code} when you create, edit or delete a {feature.singular}."
-        ),
+        summary=(f"{name} shows error {code} when you create, edit or delete {feature.a}."),
         sections=(
             section(
                 "Symptoms",
@@ -525,7 +522,7 @@ def ts_failure(product: Product, index: int, feature: Feature) -> Document:
 # --------------------------------------------------------------------------- #
 
 _NEW = (
-    "You can now duplicate a {singular} from **{path}**.",
+    "You can now duplicate {a} from **{path}**.",
     "{Plural} can be exported to CSV from **{path}**.",
     "The list of {plural} can be filtered by owner and by last-changed date.",
     "Each {singular} now shows who changed it last and when.",
@@ -582,7 +579,7 @@ def release_note(product: Product, position: int, year: int, month: int) -> Docu
             )
         )
     else:
-        improved = f"Saving a {improved_f.singular} is about 40% faster."
+        improved = f"Saving {improved_f.a} is about 40% faster."
     fixed = "Fixed an issue where error {code} {what}.".format(
         code=failure_code(product, fixed_i),
         what=_FIXED_BY_MODE[failure_mode(fixed_i)].format(
@@ -615,6 +612,7 @@ def release_note(product: Product, position: int, year: int, month: int) -> Docu
                     (
                         pick(_NEW, product.key, version).format(
                             singular=new_f.singular,
+                            a=new_f.a,
                             plural=new_f.plural,
                             Plural=cap(new_f.plural),
                             path=new_f.path,
@@ -730,9 +728,7 @@ def ref_errors(product: Product) -> Document:
     rows: list[tuple[str, ...]] = []
     for i, f in enumerate(product.features):
         rows.append((limit_code(product, i), f"{cap(f.singular)} limit reached", "Plan limit"))
-        rows.append(
-            (failure_code(product, i), f"Problem saving a {f.singular}", cap(failure_mode(i)))
-        )
+        rows.append((failure_code(product, i), f"Problem saving {f.a}", cap(failure_mode(i))))
     return _reference(
         product,
         "error-codes",

@@ -33,7 +33,7 @@ VLT-4305  Problem saving a signature request  Permission
 VLT-4206  File template limit reached         Plan limit
 VLT-4406  Problem saving a file template      Validation
 VLT-4207  Upload rule limit reached           Plan limit
-VLT-4507  Problem saving a upload rule        Timeout
+VLT-4507  Problem saving an upload rule       Timeout
 VLT-4208  Space limit reached                 Plan limit
 VLT-4908  Problem saving a space              Conflict
 

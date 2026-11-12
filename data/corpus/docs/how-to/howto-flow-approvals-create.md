@@ -1,4 +1,4 @@
-# Create a approval step in Calderwick Flow
+# Create an approval step in Calderwick Flow
 
 
 *Last updated: 2026-09-11*  
@@ -45,7 +45,7 @@ When the workspace reaches its limit, Calderwick Flow shows error FLW-4205 and d
 ## Related articles
 
 
-- Edit, pause or delete a approval step in Calderwick Flow
+- Edit, pause or delete an approval step in Calderwick Flow
 - Approval steps in Calderwick Flow: frequently asked questions
 - Calderwick Flow limits by plan
 

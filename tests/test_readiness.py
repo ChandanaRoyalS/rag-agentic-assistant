@@ -22,7 +22,8 @@ def test_default_configuration_needs_no_credentials(tmp_path: Path) -> None:
     ("switch", "component", "required_key"),
     [
         ("RAG_EMBEDDING__PROVIDER=openai", "embeddings", "OPENAI_API_KEY"),
-        ("RAG_LLM__PROVIDER=openai", "llm", "OPENAI_API_KEY"),
+        ("RAG_EMBEDDING__PROVIDER=pinecone", "embeddings", "PINECONE_API_KEY"),
+        ("RAG_LLM__PROVIDER=anthropic", "llm", "ANTHROPIC_API_KEY"),
         ("RAG_VECTOR_STORE__PROVIDER=pinecone", "vector store", "PINECONE_API_KEY"),
         ("RAG_TRACING__PROVIDER=langsmith", "tracing", "LANGSMITH_API_KEY"),
     ],
@@ -49,7 +50,7 @@ def test_a_live_provider_is_ready_only_when_its_key_is_present(
 
 
 def test_one_missing_key_does_not_affect_other_components(tmp_path: Path) -> None:
-    env = {"RAG_LLM__PROVIDER": "openai", "RAG_VECTOR_STORE__PROVIDER": "pinecone"}
+    env = {"RAG_LLM__PROVIDER": "anthropic", "RAG_VECTOR_STORE__PROVIDER": "pinecone"}
     env["PINECONE_API_KEY"] = "test-key"
 
     ready = {c.component: c.ready for c in check_services(load_config(root=tmp_path, env=env))}

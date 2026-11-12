@@ -1,7 +1,7 @@
 [Help Center](https://help.calderwick.example) > Flow > How-to guides
 
-Create a environment variable in Calderwick Flow
-================================================
+Create an environment variable in Calderwick Flow
+=================================================
 
 Environment variables let you store values that several recipes share. This article shows how to create one in Calderwick Flow.
 
@@ -38,7 +38,7 @@ When the workspace reaches its limit, Calderwick Flow shows error FLW-4206 and d
 Related articles
 ----------------
 
-* Edit, pause or delete a environment variable in Calderwick Flow
+* Edit, pause or delete an environment variable in Calderwick Flow
 * Environment variables in Calderwick Flow: frequently asked questions
 * Calderwick Flow limits by plan
 

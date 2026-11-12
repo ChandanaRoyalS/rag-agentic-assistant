@@ -1,14 +1,14 @@
-"""Small stand-ins for the Pinecone and OpenAI HTTP APIs, so the real SDKs run offline.
+"""Small stand-ins for the Pinecone, OpenAI and Claude HTTP APIs, so the real SDKs run offline.
 
-The tests point the real ``pinecone`` and ``openai`` clients at these servers on
+The tests point the real ``pinecone``, ``openai`` and ``anthropic`` clients at these servers on
 the loopback interface. That checks two things the project cannot check any
 other way without accounts: that every call the project makes passes the SDK's
 own validation, and what the SDK then puts on the wire and raises on errors.
 
 They do not prove how the hosted services behave. The response shapes are read
 from the SDKs' parsers (``pinecone`` 10.3 with API version 2026-07, ``openai``
-3.49), and filtering and scoring are simple reimplementations. The live path
-still has to be confirmed by a real run.
+3.49, ``anthropic`` 2.8), and filtering, scoring and answering are simple
+reimplementations. The live path still has to be confirmed by a real run.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from typing import Any
 
 from rag_assistant.embeddings import HashingEmbedder
 from rag_assistant.ingestion.chunking import count_tokens
+from rag_assistant.llm import ExtractiveModel, Message
 
 
 class _JsonServer:
@@ -154,6 +155,65 @@ def _cosine(a: list[float], b: list[float]) -> float:
         if norm_a and norm_b
         else 0.0
     )
+
+
+class ClaudeSimulator(_JsonServer):
+    """Answers ``POST /v1/messages`` the way the Claude API does for a text request.
+
+    By default the reply is whatever the offline model would say, preceded by a
+    thinking block, as a model with adaptive thinking returns. ``replies`` queues
+    scripted replies as ``(text, stop_reason)``; ``failures`` queues errors as
+    ``(status, headers, error type)`` returned before requests start succeeding.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.replies: list[tuple[str, str]] = []
+        self.failures: list[tuple[int, dict[str, str], str]] = []
+
+    def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
+        def error(status: int, kind: str, message: str) -> tuple[int, Any, dict[str, str]]:
+            return status, {"type": "error", "error": {"type": kind, "message": message}}, {}
+
+        if method != "POST" or path != "/v1/messages":
+            return error(404, "not_found_error", "not found")
+        if self.failures:
+            status, headers, kind = self.failures.pop(0)
+            payload = {"type": "error", "error": {"type": kind, "message": f"simulated {status}"}}
+            return status, payload, headers
+        for sampling in ("temperature", "top_p", "top_k"):
+            if sampling in body:  # this model rejects non-default sampling parameters
+                return error(400, "invalid_request_error", f"{sampling} is not supported")
+        if not isinstance(body.get("max_tokens"), int) or not body.get("messages"):
+            return error(400, "invalid_request_error", "max_tokens and messages are required")
+
+        system = body.get("system", "")
+        messages = [Message(turn["role"], turn["content"]) for turn in body["messages"]]
+        if self.replies:
+            text, stop_reason = self.replies.pop(0)
+        else:
+            text, stop_reason = ExtractiveModel().complete(system, messages).text, "end_turn"
+        prompt = system + "".join(message.content for message in messages)
+        return (
+            200,
+            {
+                "id": "msg_simulated",
+                "type": "message",
+                "role": "assistant",
+                "model": body["model"],
+                "content": [
+                    {"type": "thinking", "thinking": "(private reasoning)", "signature": "sig"},
+                    {"type": "text", "text": text},
+                ],
+                "stop_reason": stop_reason,
+                "stop_sequence": None,
+                "usage": {
+                    "input_tokens": count_tokens(prompt),
+                    "output_tokens": count_tokens(text),
+                },
+            },
+            {},
+        )
 
 
 class PineconeSimulator(_JsonServer):

@@ -22,6 +22,7 @@ classifiers = [
 ]
 # Each later step adds the libraries it uses, after checking their current docs.
 dependencies = [
+    "anthropic>=2.8,<3",
     "numpy>=2.0,<3",
     "openai>=3.49,<4",
     "pinecone>=10.3,<11",

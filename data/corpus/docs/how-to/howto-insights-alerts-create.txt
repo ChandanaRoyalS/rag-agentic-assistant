@@ -3,8 +3,8 @@ Document: howto-insights-alerts-create
 Last updated: 2026-02-02
 ============================================================================
 
-CREATE A ALERT IN CALDERWICK INSIGHTS
-=====================================
+CREATE AN ALERT IN CALDERWICK INSIGHTS
+======================================
 
 Alerts let you be told when a number crosses a threshold. This article shows
 how to create one in Calderwick Insights.
@@ -43,7 +43,7 @@ INS-4205 and does not save the new alert.
 RELATED ARTICLES
 ----------------
 
-  * Edit, pause or delete a alert in Calderwick Insights
+  * Edit, pause or delete an alert in Calderwick Insights
   * Alerts in Calderwick Insights: frequently asked questions
   * Calderwick Insights limits by plan
 

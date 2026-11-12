@@ -16,7 +16,8 @@ app:
 paths:                         # relative to the repository root
   corpus: data/corpus          # synthetic sample documents (Step 2)
   processed: data/processed    # cleaned documents and chunks (generated)
-  index: data/index            # local vector index and ingestion state (generated)
+  index: data/index            # local vector index (generated)
+  prompts: prompts             # versioned prompt files
   eval_results: evals/results  # outputs of evaluation runs
 
 ingestion:                     # tuned with RAGAS in Step 11
@@ -41,16 +42,22 @@ vector_store:
   cloud: aws                   # where a new Pinecone index is created
   region: us-east-1
 
-retrieval:                     # used from Step 5
-  top_k: 5                     # chunks passed to the model
-  abstain_threshold: 0.3       # abstain when the best retrieval score is below this.
-                               # Starting value, not yet tuned (Step 11 tunes it).
-  filters: {}                  # metadata filters, e.g. {doc_type: policy}
+retrieval:
+  top_k: 5                     # chunks retrieved and passed to the model
+  abstain_threshold: null      # abstain when the best retrieval score is below this.
+                               # null = the starting value for the embedding provider
+                               # (mock: 0.2, pinecone and openai: 0.3), because scores are
+                               # not comparable between embedders. Not tuned; Step 11 does that.
+  filters:                     # metadata filters applied to every search
+    status: current            # leave superseded document versions out
 
-llm:                           # used from Step 5
-  provider: mock               # mock (offline, deterministic) | openai
-  model: gpt-4o-mini           # Not used yet. Step 5 replaces this with Claude Haiku 5.5
-                               # (see "Changes to the specification" in CHECKLIST.md)
+llm:
+  provider: mock               # mock (offline: quotes the best-matching sentences) | anthropic
+  model: null                  # null = the provider's default (anthropic: claude-haiku-5-5)
+  max_output_tokens: 2000      # most tokens per reply; the model's thinking counts toward it
+  effort: null                 # low | medium | high | xhigh | max; null = the model's default
+  max_retries: 5               # retries after a rate limit, timeout or server error
+  prompt_version: v1           # prompts/answer.v1.yaml
 
 agent:                         # used from Step 7
   max_retries: 2               # failed retrieval/tool attempts before the fallback path

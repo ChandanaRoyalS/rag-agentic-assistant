@@ -179,7 +179,8 @@ def test_search_lists_the_closest_chunks_with_scores_and_labels(docs: Path) -> N
     result = run("search", "when are invoices sent", "--top-k", "2")
 
     assert result.exit_code == 0, result.output
-    lines = result.output.splitlines()
+    assert result.output.splitlines()[0] == "Filters: status=current"
+    lines = result.output.splitlines()[1:]
     assert lines[0].startswith("1. 0.")
     assert "billing:" in lines[0]
     assert "[doc_type=document region=global status=current]" in lines[0]
@@ -195,7 +196,7 @@ def test_search_filters_by_metadata(docs: Path) -> None:
     none = run("search", "when are invoices sent", "--filter", "region=eu")
 
     assert only.exit_code == 0, only.output
-    assert "Filters: doc_id=returns,hours" in only.output
+    assert "Filters: doc_id=returns,hours, status=current" in only.output
     assert "billing:" not in only.output
     assert none.exit_code == 1
     assert "No chunks found" in none.output

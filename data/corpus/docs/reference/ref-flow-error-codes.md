@@ -25,9 +25,9 @@ Codes start with FLW. Codes in the 4200 range mean a plan limit was reached, 430
 | FLW-4204 | Custom connector limit reached | Plan limit |
 | FLW-4904 | Problem saving a custom connector | Conflict |
 | FLW-4205 | Approval step limit reached | Plan limit |
-| FLW-4305 | Problem saving a approval step | Permission |
+| FLW-4305 | Problem saving an approval step | Permission |
 | FLW-4206 | Environment variable limit reached | Plan limit |
-| FLW-4406 | Problem saving a environment variable | Validation |
+| FLW-4406 | Problem saving an environment variable | Validation |
 | FLW-4207 | Branch limit reached | Plan limit |
 | FLW-4507 | Problem saving a branch | Timeout |
 | FLW-4208 | Recipe folder limit reached | Plan limit |

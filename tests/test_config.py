@@ -30,7 +30,10 @@ def test_defaults_need_no_files_and_keep_every_provider_offline(tmp_path: Path) 
     assert settings.llm.provider == "mock"
     assert settings.tracing.provider == "none"
     assert settings.embedding.model is None  # the provider's default
-    assert settings.llm.model == "gpt-4o-mini"
+    assert settings.llm.model is None  # the provider's default
+    assert settings.retrieval.filters == {"status": "current"}
+    assert settings.retrieval.abstain_threshold is None  # the embedder's default
+    assert settings.abstain_threshold == 0.2
     assert config.config_file is None
     assert config.env_file is None
 
@@ -41,7 +44,7 @@ def test_yaml_overrides_defaults_and_leaves_other_values_alone(tmp_path: Path) -
     config = load_config(root=tmp_path, env={})
 
     assert config.settings.retrieval.top_k == 9
-    assert config.settings.retrieval.abstain_threshold == 0.3
+    assert config.settings.retrieval.filters == {"status": "current"}
     assert config.config_file == settings_file.resolve()
 
 
@@ -106,7 +109,11 @@ def test_settings_snapshot_is_plain_json(tmp_path: Path) -> None:
     snapshot = load_config(root=tmp_path, env={}).settings.snapshot()
 
     assert json.loads(json.dumps(snapshot)) == snapshot
-    assert snapshot["retrieval"] == {"top_k": 5, "abstain_threshold": 0.3, "filters": {}}
+    assert snapshot["retrieval"] == {
+        "top_k": 5,
+        "abstain_threshold": None,
+        "filters": {"status": "current"},
+    }
 
 
 # --- validation --------------------------------------------------------------
@@ -170,6 +177,7 @@ def test_api_keys_come_from_the_environment_and_are_never_exposed(tmp_path: Path
     assert key is not None
     assert key.get_secret_value() == "test-openai-key"
     assert config.secrets.presence() == {
+        "ANTHROPIC_API_KEY": False,
         "OPENAI_API_KEY": True,
         "PINECONE_API_KEY": False,
         "LANGSMITH_API_KEY": False,

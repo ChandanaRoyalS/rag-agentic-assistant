@@ -1,13 +1,13 @@
-# Edit, pause or delete a embedded view in Calderwick Insights
+# Edit, pause or delete an embedded view in Calderwick Insights
 
 
 *Last updated: 2026-04-04*  
 
 
-This article explains how to change, pause and remove embedded views in Calderwick Insights, and what happens to a embedded view after it is deleted.
+This article explains how to change, pause and remove embedded views in Calderwick Insights, and what happens to an embedded view after it is deleted.
 
 
-## Edit a embedded view
+## Edit an embedded view
 
 
 1. Open **Insights > Embeds**.
@@ -19,13 +19,13 @@ This article explains how to change, pause and remove embedded views in Calderwi
 Edits apply to new activity only. Work that already used the embedded view is not changed.
 
 
-## Pause a embedded view
+## Pause an embedded view
 
 
 Open the embedded view and turn off **Active**. A paused embedded view keeps its settings and still counts toward your plan limit.
 
 
-## Delete a embedded view
+## Delete an embedded view
 
 
 1. Open **Insights > Embeds**.

@@ -111,6 +111,8 @@ What leaves your machine:
 - With `vector_store.provider: pinecone`, `ingest` stores each chunk in your Pinecone index:
   its vector, its full text, and its metadata (document ID, title, source path, section
   headings, type, region, status, version, dates).
-- `ingest --dry-run` sends no document text to either service.
+- With `llm.provider: anthropic`, each `ask` sends the question and the full text of the
+  retrieved chunks, with their titles and section headings, to the Claude API.
+- `ingest --dry-run` sends no document text to any service.
 
 Do not ingest anything you are not permitted to send to those services.

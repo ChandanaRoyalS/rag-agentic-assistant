@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from rag_assistant.config import ENV_PREFIX, SECRET_ENV_VARS
-from simulators import OpenAISimulator, PineconeSimulator
+from simulators import ClaudeSimulator, OpenAISimulator, PineconeSimulator
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,5 +65,14 @@ def openai_simulator(monkeypatch: pytest.MonkeyPatch) -> Iterator[OpenAISimulato
     """A local stand-in for the OpenAI embeddings endpoint, reached by the real SDK."""
     _no_proxy_for_loopback(monkeypatch)
     simulator = OpenAISimulator()
+    yield simulator
+    simulator.close()
+
+
+@pytest.fixture
+def claude_simulator(monkeypatch: pytest.MonkeyPatch) -> Iterator[ClaudeSimulator]:
+    """A local stand-in for the Claude API's Messages endpoint, reached by the real SDK."""
+    _no_proxy_for_loopback(monkeypatch)
+    simulator = ClaudeSimulator()
     yield simulator
     simulator.close()

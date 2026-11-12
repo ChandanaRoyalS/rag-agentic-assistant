@@ -1,13 +1,13 @@
-# Edit, pause or delete a upload rule in Calderwick Vault
+# Edit, pause or delete an upload rule in Calderwick Vault
 
 
 *Last updated: 2026-08-14*  
 
 
-This article explains how to change, pause and remove upload rules in Calderwick Vault, and what happens to a upload rule after it is deleted.
+This article explains how to change, pause and remove upload rules in Calderwick Vault, and what happens to an upload rule after it is deleted.
 
 
-## Edit a upload rule
+## Edit an upload rule
 
 
 1. Open **Vault > Rules**.
@@ -19,13 +19,13 @@ This article explains how to change, pause and remove upload rules in Calderwick
 Edits apply to new activity only. Work that already used the upload rule is not changed.
 
 
-## Pause a upload rule
+## Pause an upload rule
 
 
 Open the upload rule and turn off **Active**. A paused upload rule keeps its settings and still counts toward your plan limit.
 
 
-## Delete a upload rule
+## Delete an upload rule
 
 
 1. Open **Vault > Rules**.

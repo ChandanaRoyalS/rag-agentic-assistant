@@ -232,3 +232,68 @@ the fingerprint that records which model produced each vector.
 *Cost of the change:* results will not be comparable with numbers published for the original
 models, and anything that describes this project elsewhere has to name the new ones.
 
+## 21. An answer is shown only if its citations check out
+
+The model is told to end each sentence with the number of the source behind it. Before
+anything is shown, every number is checked against the chunks retrieved for that question,
+and at least one citation is required. A reply that fails gets a fixed message instead; its
+text is kept in the result for inspection but never presented as the answer.
+
+*Why:* a citation that points nowhere is worse than no answer, because it looks verified.
+Checking is cheap and exact, so it runs on every answer rather than only in evaluation.
+
+*What it does not do:* it does not check that the cited chunk supports the sentence. That
+needs a judge, and is measured in Step 11.
+
+*Passed over:* asking the model again when a reply fails the check. Retries belong to the
+agent's retry budget in Step 7, where they are counted and capped.
+
+## 22. Two ways to abstain
+
+Before the model: if nothing was retrieved or the best similarity score is below a threshold,
+no model call is made. After the model: the prompt tells it to reply `INSUFFICIENT_CONTEXT`
+when the sources do not contain the answer, and that reply becomes the same fixed message.
+
+*Why both:* the score check is free and stops clearly off-topic questions; it cannot tell
+"related but does not answer the question" from "answers it", which the model can.
+
+The threshold default depends on the embedding provider, because similarity scores from
+different models are not on one scale. Both defaults are starting values, to be tuned.
+
+## 23. Current documents only, unless asked
+
+Retrieval filters to `status=current` by default; `--all-versions` lifts it.
+
+*Why:* in the first live search, the archived 2025 refund policy ranked above the current
+one. An assistant that quotes a superseded rule as today's is wrong in the way that matters
+most for support.
+
+## 24. Prompts are numbered files of chat messages
+
+`prompts/answer.v1.yaml` is a list of messages: the system prompt, two worked examples as
+user and assistant turns, and a final user turn with `{{sources}}` and `{{question}}`.
+
+*Why:* a result can name the exact prompt that produced it, a new idea becomes a new file
+that can be compared with the old one, and the layout is what Step 10's Promptfoo
+evaluation needs. Source text and the question are HTML-escaped when inserted, so neither
+can close a tag and pose as part of the prompt; proper guardrails come in Step 12.
+
+## 25. Claude without sampling parameters
+
+Claude Haiku 5.5 rejects non-default `temperature`, `top_p` and `top_k`, so none is sent.
+
+*Consequence:* answers cannot be made identical from run to run with temperature 0.
+Evaluations in later steps report what a run measured and, where it matters, repeat runs
+rather than assuming one is representative. Thinking tokens count toward the output limit,
+so the limit defaults to 2,000 for answers of a few sentences.
+
+## 26. The offline answer model quotes sentences
+
+It scores each statement in the sources by the words it shares with the question, counting
+the heading it sits under, and returns the best one with its source number.
+
+*Why:* the whole answer path, including citation checking and abstention, can then run and
+be tested with no key. *It is a stand-in:* it cannot combine facts, compare regions or
+notice that a sentence does not answer the question, and nothing it produces is reported as
+answer quality.
+

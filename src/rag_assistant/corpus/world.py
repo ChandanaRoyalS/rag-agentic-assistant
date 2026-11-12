@@ -144,6 +144,11 @@ class Feature:
     fields: tuple[str, str, str]
     purpose: str
 
+    @property
+    def a(self) -> str:
+        """The singular with its article: "a routing rule", "an alert"."""
+        return f"{'an' if self.singular[0].lower() in 'aeiou' else 'a'} {self.singular}"
+
     def limit(self, plan: int) -> int | None:
         """Maximum number allowed on a plan, or None when the plan lacks the feature."""
         return None if plan < self.min_plan else self.base * PLAN_MULTIPLIER[plan]

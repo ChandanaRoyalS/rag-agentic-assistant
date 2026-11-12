@@ -13,7 +13,7 @@ Version 2026.04 was released on 2026-04-04. It reached every data region within 
 New
 ---
 
-* You can now duplicate a alert from **Insights > Alerts**.
+* You can now duplicate an alert from **Insights > Alerts**.
 * Keyboard shortcuts are listed under **Help > Shortcuts**.
 
 Improved

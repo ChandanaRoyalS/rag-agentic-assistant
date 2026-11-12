@@ -16,6 +16,8 @@ from rag_assistant.corpus import DEFAULT_SEED, build_corpus, diff_corpus, write_
 from rag_assistant.embeddings import Embedder, EmbeddingError, build_embedder
 from rag_assistant.ingestion import IngestResult, ManifestError, build_chunks, write_outputs
 from rag_assistant.ingestion.sync import apply_sync, plan_sync, planned_requests
+from rag_assistant.llm import LLMError, build_chat_model
+from rag_assistant.rag import Answer, PromptError, RagPipeline, Retriever, load_prompt
 from rag_assistant.readiness import check_services
 from rag_assistant.vectorstores import (
     FilterError,
@@ -451,56 +453,195 @@ def _parse_filters(pairs: list[str]) -> dict[str, str | list[str]]:
     return filters
 
 
-@app.command()
-def search(
-    query: Annotated[str, typer.Argument(help="What to look for.")],
-    top_k: Annotated[
-        int | None,
-        typer.Option(help="How many chunks to return. Overrides the setting.", show_default=False),
-    ] = None,
-    filters: Annotated[
-        list[str] | None,
-        typer.Option(
-            "--filter",
-            help="Keep only chunks whose metadata matches, as field=value. "
-            "Repeat for several fields; use commas for any-of, e.g. region=eu,uk.",
-            show_default=False,
-        ),
-    ] = None,
-) -> None:
-    """Show the chunks closest to a query, with scores. Retrieval only: no answer is written."""
+TopKOption = Annotated[
+    int | None,
+    typer.Option(help="How many chunks to retrieve. Overrides the setting.", show_default=False),
+]
+FilterOption = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--filter",
+        help="Keep only chunks whose metadata matches, as field=value. "
+        "Repeat for several fields; use commas for any-of, e.g. region=eu,uk.",
+        show_default=False,
+    ),
+]
+AllVersionsOption = Annotated[
+    bool,
+    typer.Option(
+        "--all-versions",
+        help="Also use superseded documents. By default only current ones are used.",
+    ),
+]
+
+
+def _load_for_retrieval(top_k: int | None, threshold: float | None = None) -> AppConfig:
     overrides: dict[str, Any] = {}
     if top_k is not None:
         overrides["top_k"] = top_k
+    if threshold is not None:
+        overrides["abstain_threshold"] = threshold
+    return _load({"retrieval": overrides} if overrides else None)
+
+
+def _effective_filters(
+    config: AppConfig, pairs: list[str] | None, all_versions: bool
+) -> dict[str, str | list[str]]:
+    """The configured filters, with command-line filters on top."""
+    filters = dict(config.settings.retrieval.filters)
+    if all_versions:
+        filters.pop("status", None)
+    filters.update(_parse_filters(pairs or []))
+    return filters
+
+
+def _show_filters(filters: dict[str, str | list[str]]) -> None:
     if filters:
-        overrides["filters"] = _parse_filters(filters)
-    config = _load({"retrieval": overrides} if overrides else None)
-    retrieval = config.settings.retrieval
+        shown = ", ".join(
+            f"{name}={value if isinstance(value, str) else ','.join(value)}"
+            for name, value in sorted(filters.items())
+        )
+        typer.echo(f"Filters: {shown}")
+
+
+def _labels(metadata: dict[str, Any]) -> str:
+    return " ".join(
+        f"{name}={metadata[name]}"
+        for name in ("doc_type", "region", "status")
+        if metadata.get(name)
+    )
+
+
+@app.command()
+def search(
+    query: Annotated[str, typer.Argument(help="What to look for.")],
+    top_k: TopKOption = None,
+    filters: FilterOption = None,
+    all_versions: AllVersionsOption = False,
+) -> None:
+    """Show the chunks closest to a query, with scores. Retrieval only: no answer is written."""
+    config = _load_for_retrieval(top_k)
+    wanted = _effective_filters(config, filters, all_versions)
     embedder, store = _open_index(config)
     try:
-        matches = store.query(embedder.embed_query(query), retrieval.top_k, retrieval.filters)
-    except FilterError as exc:
+        chunks = Retriever(
+            embedder, store, top_k=config.settings.retrieval.top_k, filters=wanted
+        ).retrieve(query)
+    except (FilterError, ValueError) as exc:
         raise _fail(str(exc), 2) from exc
     except (EmbeddingError, VectorStoreError) as exc:
         raise _fail(str(exc), 1) from exc
 
-    if retrieval.filters:
-        shown = ", ".join(
-            f"{name}={value if isinstance(value, str) else ','.join(value)}"
-            for name, value in sorted(retrieval.filters.items())
-        )
-        typer.echo(f"Filters: {shown}")
-    if not matches:
+    _show_filters(wanted)
+    if not chunks:
         typer.echo("No chunks found. If the index is empty, run `rag-assistant ingest` first.")
         raise typer.Exit(code=1)
-    for rank, match in enumerate(matches, 1):
-        meta = match.metadata
-        section = meta.get("section", "")
-        heading = f"{meta.get('title', '')} > {section}" if section else str(meta.get("title", ""))
-        labels = " ".join(
-            f"{name}={meta[name]}" for name in ("doc_type", "region", "status") if meta.get(name)
+    for chunk in chunks:
+        heading = f"{chunk.title} > {chunk.section}" if chunk.section else chunk.title
+        preview = " ".join(chunk.text.split())
+        typer.echo(
+            f"{chunk.rank}. {chunk.score:.3f}  {chunk.chunk_id}  [{_labels(chunk.metadata)}]"
         )
-        preview = " ".join(str(meta.get("text", "")).split())
-        typer.echo(f"{rank}. {match.score:.3f}  {match.id}  [{labels}]")
         typer.echo(f"   {heading}")
         typer.echo(f"   {preview[:160]}{'...' if len(preview) > 160 else ''}")
+
+
+def _print_answer(answer: Answer, show_context: bool) -> None:
+    typer.echo(answer.text)
+    if answer.citations:
+        typer.echo("")
+        typer.echo("Sources")
+        for citation in answer.citations:
+            heading = (
+                f"{citation.title} > {citation.section}" if citation.section else citation.title
+            )
+            typer.echo(f"  [{citation.marker}] {heading}")
+            typer.echo(
+                f"      {citation.source}  ({citation.chunk_id}, score {citation.score:.3f})"
+            )
+    typer.echo("")
+    if answer.status == "abstained":
+        typer.echo(f"Abstained. {answer.detail}")
+    elif answer.status == "unsupported":
+        typer.echo(f"No sourced answer. {answer.detail}")
+        if answer.raw_text:
+            typer.echo(f"Rejected reply: {answer.raw_text}")
+    best = "none" if answer.top_score is None else f"{answer.top_score:.3f}"
+    line = (
+        f"Retrieved {len(answer.retrieved)} chunks; best score {best} "
+        f"(threshold {answer.threshold:.2f})."
+    )
+    if answer.model_called:
+        line += (
+            f" Model: {answer.model}, prompt {answer.prompt_version}, "
+            f"{answer.input_tokens:,} input and {answer.output_tokens:,} output tokens."
+        )
+    typer.echo(line)
+    if answer.status == "answered" and answer.uncited_sentences:
+        typer.echo(f"Note: {answer.uncited_sentences} sentence(s) in the answer carry no citation.")
+    if show_context:
+        typer.echo("")
+        typer.echo("Retrieved")
+        for chunk in answer.retrieved:
+            heading = f"{chunk.title} > {chunk.section}" if chunk.section else chunk.title
+            typer.echo(f"  {chunk.rank}. {chunk.score:.3f}  {heading}  [{_labels(chunk.metadata)}]")
+
+
+@app.command()
+def ask(
+    question: Annotated[str, typer.Argument(help="The question to answer.")],
+    top_k: TopKOption = None,
+    filters: FilterOption = None,
+    all_versions: AllVersionsOption = False,
+    threshold: Annotated[
+        float | None,
+        typer.Option(
+            help="Abstain when the best retrieval score is below this. Overrides the setting.",
+            show_default=False,
+        ),
+    ] = None,
+    show_context: Annotated[
+        bool, typer.Option("--show-context", help="Also list every retrieved chunk.")
+    ] = False,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Print the full result as JSON instead of text.")
+    ] = False,
+) -> None:
+    """Answer a question from the knowledge base, with citations.
+
+    The answer is written only from the retrieved chunks, and every citation is
+    checked against them. If retrieval is too weak, or the documents do not
+    contain the answer, the assistant says so instead of guessing. Exits 1 only
+    when the model's reply had to be rejected.
+    """
+    config = _load_for_retrieval(top_k, threshold)
+    retrieval = config.settings.retrieval
+    wanted = _effective_filters(config, filters, all_versions)
+    _require_keys(config, ("embeddings", "vector store", "llm"))
+    try:
+        prompt = load_prompt(
+            config.resolve(config.settings.paths.prompts), config.settings.llm.prompt_version
+        )
+    except PromptError as exc:
+        raise _fail(str(exc), 2) from exc
+    embedder, store = _open_index(config)
+    try:
+        pipeline = RagPipeline(
+            Retriever(embedder, store, top_k=retrieval.top_k, filters=wanted),
+            build_chat_model(config),
+            prompt,
+            abstain_threshold=config.settings.abstain_threshold,
+        )
+        answer = pipeline.answer(question)
+    except (FilterError, ValueError) as exc:
+        raise _fail(str(exc), 2) from exc
+    except (EmbeddingError, VectorStoreError, LLMError) as exc:
+        raise _fail(str(exc), 1) from exc
+
+    if as_json:
+        typer.echo(json.dumps(answer.to_json(), indent=2, ensure_ascii=False))
+    else:
+        _show_filters(wanted)
+        _print_answer(answer, show_context)
+    if answer.status == "unsupported":
+        raise typer.Exit(code=1)

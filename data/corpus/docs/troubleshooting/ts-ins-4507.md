@@ -3,7 +3,7 @@
 INS-4507: The embedded view timed out
 =====================================
 
-Calderwick Insights shows error INS-4507 when you create, edit or delete a embedded view.
+Calderwick Insights shows error INS-4507 when you create, edit or delete an embedded view.
 
 Symptoms
 --------

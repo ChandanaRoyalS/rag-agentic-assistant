@@ -1,4 +1,4 @@
-# Create a embedded view in Calderwick Insights
+# Create an embedded view in Calderwick Insights
 
 
 *Last updated: 2026-08-09*  
@@ -45,7 +45,7 @@ When the workspace reaches its limit, Calderwick Insights shows error INS-4207 a
 ## Related articles
 
 
-- Edit, pause or delete a embedded view in Calderwick Insights
+- Edit, pause or delete an embedded view in Calderwick Insights
 - Embedded views in Calderwick Insights: frequently asked questions
 - Calderwick Insights limits by plan
 

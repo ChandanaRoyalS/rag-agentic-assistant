@@ -3,7 +3,7 @@
 FLW-4305: You do not have permission to manage approval steps
 =============================================================
 
-Calderwick Flow shows error FLW-4305 when you create, edit or delete a approval step.
+Calderwick Flow shows error FLW-4305 when you create, edit or delete an approval step.
 
 Symptoms
 --------

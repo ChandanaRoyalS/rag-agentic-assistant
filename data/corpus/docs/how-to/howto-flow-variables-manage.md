@@ -1,12 +1,12 @@
 [Help Center](https://help.calderwick.example) > Flow > How-to guides
 
-Edit, pause or delete a environment variable in Calderwick Flow
-===============================================================
+Edit, pause or delete an environment variable in Calderwick Flow
+================================================================
 
-This article explains how to change, pause and remove environment variables in Calderwick Flow, and what happens to a environment variable after it is deleted.
+This article explains how to change, pause and remove environment variables in Calderwick Flow, and what happens to an environment variable after it is deleted.
 
-Edit a environment variable
----------------------------
+Edit an environment variable
+----------------------------
 
 1) Open **Flow > Variables**.
 2) Select the environment variable you want to change.
@@ -15,13 +15,13 @@ Edit a environment variable
 
 Edits apply to new activity only. Work that already used the environment variable is not changed.
 
-Pause a environment variable
-----------------------------
+Pause an environment variable
+-----------------------------
 
 Open the environment variable and turn off **Active**. A paused environment variable keeps its settings and still counts toward your plan limit.
 
-Delete a environment variable
------------------------------
+Delete an environment variable
+------------------------------
 
 1) Open **Flow > Variables**.
 2) Select the menu next to the environment variable and choose **Delete**.

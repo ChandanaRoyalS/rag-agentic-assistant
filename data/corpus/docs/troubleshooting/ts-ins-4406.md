@@ -3,7 +3,7 @@
 INS-4406: The export job could not be saved
 ===========================================
 
-Calderwick Insights shows error INS-4406 when you create, edit or delete a export job.
+Calderwick Insights shows error INS-4406 when you create, edit or delete an export job.
 
 Symptoms
 --------

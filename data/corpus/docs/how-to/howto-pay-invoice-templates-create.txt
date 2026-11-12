@@ -3,8 +3,8 @@ Document: howto-pay-invoice-templates-create
 Last updated: 2026-07-20
 ============================================================================
 
-CREATE A INVOICE TEMPLATE IN CALDERWICK PAY
-===========================================
+CREATE AN INVOICE TEMPLATE IN CALDERWICK PAY
+============================================
 
 Invoice templates let you control how invoices look. This article shows how
 to create one in Calderwick Pay.
@@ -44,7 +44,7 @@ and does not save the new invoice template.
 RELATED ARTICLES
 ----------------
 
-  * Edit, pause or delete a invoice template in Calderwick Pay
+  * Edit, pause or delete an invoice template in Calderwick Pay
   * Invoice templates in Calderwick Pay: frequently asked questions
   * Calderwick Pay limits by plan
 

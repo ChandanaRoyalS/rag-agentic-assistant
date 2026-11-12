@@ -4,7 +4,7 @@ FLW-4406: The environment variable could not be saved
 =====================================================
 
 Calderwick Flow shows error FLW-4406 when you create, edit or delete
-a environment variable.
+an environment variable.
 
 1. Symptoms
 

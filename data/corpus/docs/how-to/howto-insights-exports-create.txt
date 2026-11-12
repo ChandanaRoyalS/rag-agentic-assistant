@@ -3,8 +3,8 @@ Document: howto-insights-exports-create
 Last updated: 2026-03-19
 ============================================================================
 
-CREATE A EXPORT JOB IN CALDERWICK INSIGHTS
-==========================================
+CREATE AN EXPORT JOB IN CALDERWICK INSIGHTS
+===========================================
 
 Export jobs let you download the data behind a chart. This article shows how
 to create one in Calderwick Insights.
@@ -44,7 +44,7 @@ INS-4206 and does not save the new export job.
 RELATED ARTICLES
 ----------------
 
-  * Edit, pause or delete a export job in Calderwick Insights
+  * Edit, pause or delete an export job in Calderwick Insights
   * Export jobs in Calderwick Insights: frequently asked questions
   * Calderwick Insights limits by plan
 

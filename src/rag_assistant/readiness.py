@@ -12,6 +12,7 @@ from rag_assistant.config import SECRET_ENV_VARS, AppConfig
 
 #: Live provider name -> field on ``Secrets`` that it needs.
 _PROVIDER_SECRET: dict[str, str] = {
+    "anthropic": "anthropic_api_key",
     "openai": "openai_api_key",
     "pinecone": "pinecone_api_key",
     "langsmith": "langsmith_api_key",

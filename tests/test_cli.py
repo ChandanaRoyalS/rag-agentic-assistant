@@ -46,6 +46,7 @@ def test_config_show_reports_settings_sources_and_key_presence(
     assert report["sources"]["settings_file"] == str(project / "config" / "settings.yaml")
     assert report["sources"]["env_file"] is None
     assert report["api_keys_present"] == {
+        "ANTHROPIC_API_KEY": False,
         "OPENAI_API_KEY": True,
         "PINECONE_API_KEY": False,
         "LANGSMITH_API_KEY": False,
@@ -58,7 +59,9 @@ def test_config_show_defaults_to_yaml(project: Path) -> None:
 
     assert result.exit_code == 0
     report = yaml.safe_load(result.stdout)
-    assert report["settings"]["llm"] == {"provider": "mock", "model": "gpt-4o-mini"}
+    assert report["settings"]["llm"]["provider"] == "mock"
+    assert report["settings"]["llm"]["prompt_version"] == "v1"
+    assert report["settings"]["retrieval"]["filters"] == {"status": "current"}
 
 
 def test_commands_work_from_a_subdirectory_of_the_project(
@@ -95,39 +98,39 @@ def test_doctor_passes_offline_with_no_credentials(project: Path) -> None:
 def test_doctor_fails_and_names_the_missing_key(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("RAG_LLM__PROVIDER", "openai")
+    monkeypatch.setenv("RAG_LLM__PROVIDER", "anthropic")
 
     result = runner.invoke(app, ["doctor"])
 
     assert result.exit_code == 1
-    assert "OPENAI_API_KEY missing" in result.output
-    assert "add OPENAI_API_KEY to .env" in result.output
+    assert "ANTHROPIC_API_KEY missing" in result.output
+    assert "add ANTHROPIC_API_KEY to .env" in result.output
 
 
 def test_doctor_treats_an_unedited_example_file_as_no_key(
     project: Path, monkeypatch: pytest.MonkeyPatch, repo_root: Path
 ) -> None:
     example = (repo_root / ".env.example").read_text(encoding="utf-8")
-    (project / ".env").write_text(example + "\nRAG_LLM__PROVIDER=openai\n", encoding="utf-8")
+    (project / ".env").write_text(example + "\nRAG_LLM__PROVIDER=anthropic\n", encoding="utf-8")
 
     result = runner.invoke(app, ["doctor"])
 
     assert result.exit_code == 1
-    assert "OPENAI_API_KEY missing" in result.output
+    assert "ANTHROPIC_API_KEY missing" in result.output
 
 
 def test_doctor_passes_with_the_key_present_and_never_prints_it(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("RAG_LLM__PROVIDER", "openai")
-    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    monkeypatch.setenv("RAG_LLM__PROVIDER", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-claude-key")
 
     result = runner.invoke(app, ["doctor"])
 
     assert result.exit_code == 0
-    assert "OPENAI_API_KEY found" in result.output
+    assert "ANTHROPIC_API_KEY found" in result.output
     assert "presence only" in result.output
-    assert "test-openai-key" not in result.output
+    assert "test-claude-key" not in result.output
 
 
 def test_service_sdk_request_logs_are_hidden_unless_debugging(
