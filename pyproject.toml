@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rag-agentic-assistant"
+dynamic = ["version"]
+description = "RAG-powered agentic support assistant: cited answers over a document knowledge base, a LangGraph agent with MCP tools and human approval, and a measured evaluation suite."
+readme = "README.md"
+# Upper bound: the red-team dependency planned for Step 13 (deepteam) declares
+# <3.14, and 3.11-3.13 are the versions exercised in CI.
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Chandana Sorakundla" }]
+keywords = ["rag", "langgraph", "mcp", "llm-evaluation"]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+# Each later step adds the libraries it uses, after checking their current docs.
+dependencies = [
+    "pydantic>=2.11,<3",
+    "python-dotenv>=1.0,<2",
+    "pyyaml>=6.0.1,<7",
+    "typer>=0.26,<1",
+]
+
+[project.optional-dependencies]
+# Narrow ranges on purpose: formatter and type-checker output changes between
+# minor versions, and `make check` should give the same verdict for everyone.
+dev = [
+    "mypy>=2.4,<2.5",
+    "pytest>=9.0,<10",
+    "ruff>=0.17,<0.18",
+    "types-pyyaml>=6.0",
+]
+
+[project.scripts]
+rag-assistant = "rag_assistant.cli:app"
+
+[tool.hatch.version]
+path = "src/rag_assistant/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag_assistant"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # import order
+    "UP",      # modern syntax
+    "B",       # likely bugs
+    "SIM",     # simplifications
+    "C4",      # comprehensions
+    "PTH",     # pathlib over os.path
+    "RUF",     # ruff-specific
+]
+
+[tool.mypy]
+files = ["src"]
+strict = true
+plugins = ["pydantic.mypy"]

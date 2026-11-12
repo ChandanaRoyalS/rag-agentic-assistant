@@ -1,0 +1,53 @@
+# Common developer tasks. `make help` lists them.
+#
+# `make setup` uses uv when it is installed (exact versions from uv.lock, and uv
+# fetches the Python in .python-version if you do not have it). Without uv it
+# falls back to the standard venv + pip, e.g. `make setup PYTHON=python3.12`.
+# Either way the environment lands in .venv/, so every other target is the same.
+
+.DEFAULT_GOAL := help
+
+VENV   := .venv
+BIN    := $(VENV)/bin
+PYTHON ?= python3
+UV     := $(shell command -v uv 2>/dev/null)
+
+.PHONY: help setup lint format typecheck test check doctor config clean
+
+help: ## List available targets
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+setup: ## Create .venv and install the project with dev tools
+ifdef UV
+	uv sync --extra dev
+else
+	$(PYTHON) -m venv $(VENV)
+	$(BIN)/python -m pip install --quiet --upgrade pip
+	$(BIN)/python -m pip install -e ".[dev]"
+endif
+
+lint: ## Lint and check formatting (changes nothing)
+	$(BIN)/ruff check .
+	$(BIN)/ruff format --check .
+
+format: ## Auto-format and apply safe lint fixes
+	$(BIN)/ruff format .
+	$(BIN)/ruff check --fix .
+
+typecheck: ## Static type check of src/
+	$(BIN)/mypy
+
+test: ## Run the tests (offline, no credentials)
+	$(BIN)/pytest
+
+check: lint typecheck test ## Everything CI runs
+
+doctor: ## Show which providers are selected and ready
+	$(BIN)/rag-assistant doctor
+
+config: ## Print the settings in effect
+	$(BIN)/rag-assistant config show
+
+clean: ## Remove caches and build output (keeps .venv and data)
+	rm -rf .pytest_cache .mypy_cache .ruff_cache build dist
+	find . -type d -name __pycache__ -not -path "./$(VENV)/*" -prune -exec rm -rf {} +

@@ -1,0 +1,334 @@
+# Master checklist
+
+The single source of truth for what this project must deliver, in what order, and what has
+actually been verified. Updated at the end of every step.
+
+**Status: Step 1 of 14 complete.** Next: Step 2 (synthetic corpus).
+
+| # | Step | Depends on | Status |
+|---|------|-----------|--------|
+| 1 | Project foundation: scaffold, configuration, tooling | none | ✅ done |
+| 2 | Synthetic corpus of 400+ support and policy documents | 1 | ⬜ next |
+| 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ⬜ |
+| 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ⬜ |
+| 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ⬜ |
+| 6 | MCP servers: ticketing and knowledge base | 5 | ⬜ |
+| 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ |
+| 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ |
+| 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ⬜ |
+| 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ |
+| 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ⬜ |
+| 12 | Input and output guardrails with safe fallbacks | 7 | ⬜ |
+| 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ⬜ |
+| 14 | README, architecture diagram, demo walkthrough, final audit | all | ⬜ |
+
+## Rules this checklist follows
+
+1. **One step per turn.** No step is started before the previous one is reported.
+2. **Done means verified.** A step is marked done only after every acceptance criterion below
+   was checked by running something, and the evidence is recorded in the
+   [progress log](#progress-log). Anything that could not be verified is listed as open.
+3. **No number without a run.** A pass rate, score, or attack success rate appears in this
+   repository only if a run of this project produced it. Every result file records the date,
+   git commit, mode (`mock` or `live`), models, and the settings in effect. Mock-mode runs
+   prove the harness works; they are never presented as model quality.
+   Improvement targets are hypotheses to test, not results: what gets reported is what was
+   measured, including when a target is missed.
+4. **Check before use.** Before a step uses an external tool, its current official
+   documentation is checked. Differences from the original specification are recorded under
+   [tool notes](#tool-notes) and explained before the tool is used.
+5. **Offline first.** Every capability has a path that runs with no accounts and no keys.
+   Live services are opt-in through configuration.
+6. **No secrets, no private data.** Only synthetic or appropriately licensed documents are
+   committed. Real keys live in `.env`, which is git-ignored.
+
+## Requirement map
+
+Every requirement in the project specification, and the step(s) that deliver it.
+
+| ID | Requirement | Steps |
+|----|-------------|-------|
+| R1 | Ingestion for 400+ support and policy documents: clean, normalize, section-aware chunks with metadata, `text-embedding-3-small` embeddings, Pinecone index | 2, 3, 4 |
+| R2 | RAG layer: metadata filtering, configurable top-k, GPT-4o mini answers from retrieved chunks, inline citations, abstain below a configurable confidence threshold | 5 |
+| R3 | LangGraph ReAct agent: typed state, conditional routing among retrieval, tool calls and direct answers, retry limits, fallback path; LangSmith tracing of latency, token use, tool-call failures and routing | 7, 9 |
+| R4 | MCP servers for ticketing and knowledge-base tools; LangGraph human-in-the-loop interrupt so write actions need explicit approval | 6, 8 |
+| R5 | Few-shot prompts, versions managed in Promptfoo; each version evaluated on 80 representative queries with assertions for format, citation presence and correctness | 10 |
+| R6 | RAGAS set of 150 question–answer pairs: faithfulness, answer relevancy, context precision, context recall; results used to tune chunk size and top-k | 11 |
+| R7 | DeepEval red-team evaluations for prompt injection, jailbreaks, PII leakage and harmful outputs; input and output guardrails with safe fallback responses | 12, 13 |
+| B1 | Configuration and setup instructions, `.env.example` with placeholders, separation of application code, evaluation data and configuration | 1 |
+| B2 | Ingestion repeatable and safe to re-run; metadata includes source, document type, section, chunk ID | 3, 4 |
+| B3 | Retrieval settings configurable: metadata filters, top-k, abstention threshold | 1 (settings), 5 (behavior) |
+| B4 | Citations map to retrieved chunks; nothing unsupported is presented as sourced fact | 5, 10 |
+| B5 | LangGraph flow and approval-required write path easy to understand and demonstrate | 7, 8, 14 |
+| B6 | Representative prompt and RAGAS datasets kept in the repository, safe sample data only | 2, 10, 11 |
+| B7 | Baselines and results recorded from actual runs only; no unmeasured claims | 10, 11, 13 (rule 3 applies everywhere) |
+| B8 | GitHub-ready README: architecture, setup, data flow, evaluation instructions, limitations, demo walkthrough, architecture diagram | 14 (skeleton in 1) |
+| W1 | Never commit secrets or real private documents; document how to add your own documents safely | 1, 2, 3 |
+| W2 | Runnable locally; external services optional; mock or fixture paths without credentials | every step |
+| W3 | Preserve the specified technologies; check current docs and explain adjustments | every step ([tool notes](#tool-notes)) |
+| D1 | Definition of done: every requirement has an implemented path, setup and demo instructions, reproducible evaluation commands; credential-dependent items identified with a local mock path | 14 |
+
+## Steps and acceptance criteria
+
+### Step 1 — Project foundation ✅
+
+**Goal:** a repository that installs, configures, and checks itself with one command each, with
+the offline/live switch and secret handling in place before any feature code exists.
+**Depends on:** nothing. **Credentials:** none.
+
+- [x] A fresh copy passes `make setup && make check` (lint, type check, tests) with no network
+      services and no credentials.
+- [x] `rag-assistant config show` prints the settings in effect and where they came from; API
+      keys are reported as present or absent only, never printed.
+- [x] Precedence `defaults < config/settings.yaml < .env < environment` is covered by tests;
+      invalid values and unknown setting names fail with a message naming the setting.
+- [x] `rag-assistant doctor` exits 0 with the default offline providers, and exits 1 naming the
+      missing variable when a live provider is selected without its key.
+- [x] `.env.example` holds placeholders only; `.env` and `data/private/` are git-ignored; a test
+      scans the repository for key-shaped strings; API keys in `settings.yaml` are rejected.
+- [x] Application code (`src/`), configuration (`config/`), data (`data/`) and evaluation assets
+      (`evals/`) are separate top-level directories.
+- [x] Every requirement in the specification maps to a step in this file.
+
+### Step 2 — Synthetic corpus (400+ support and policy documents)
+
+**Goal:** a realistic, safe knowledge base to ingest, with ground truth that later evaluation
+sets can be built from. **Depends on:** 1. **Credentials:** none.
+
+- [ ] One command generates at least 400 documents for a fictional company, byte-identical for
+      the same seed (checksum test).
+- [ ] Documents span several types (for example policy, how-to, FAQ, troubleshooting, release
+      note) and arrive in mixed formats (Markdown, HTML, plain text) with realistic noise, so
+      cleaning and normalization in Step 3 have real work to do.
+- [ ] A manifest lists every document with id, title, document type, format and source path.
+- [ ] The corpus contains specific, checkable facts (limits, time windows, prices, procedures)
+      and some superseded or region-specific variants, so answers can be verified and metadata
+      filters matter.
+- [ ] No real people, companies or contact details: names are invented and addresses use
+      reserved example domains; a test enforces this.
+- [ ] `data/README.md` states the data's origin and license, and how to add your own documents
+      without committing them, including what leaves your machine when live providers are on.
+
+### Step 3 — Ingestion I: load, clean, normalize, section-aware chunking
+
+**Goal:** turn raw files into clean, well-labeled chunks, deterministically.
+**Depends on:** 2. **Credentials:** none.
+
+- [ ] Loaders for Markdown, HTML and plain text; cleaning strips markup and boilerplate and
+      normalizes Unicode and whitespace while keeping the heading structure.
+- [ ] Chunks follow section boundaries: a chunk never spans two top-level sections; long
+      sections are split with the configured overlap; chunk size and overlap come from settings.
+- [ ] Every chunk carries `chunk_id`, `doc_id`, `source`, `doc_type`, `title`, `section` (heading
+      path), position, token count and a content hash.
+- [ ] Chunk IDs are deterministic: re-running on unchanged input yields identical IDs and
+      content (test).
+- [ ] Output is a chunks file plus a short report (document and chunk counts, size
+      distribution, anything skipped and why).
+- [ ] Unit tests cover cleaning rules and chunk-boundary cases.
+
+### Step 4 — Ingestion II: embeddings and vector index, safe to re-run
+
+**Goal:** chunks become searchable vectors, and re-running never duplicates or wastes work.
+**Depends on:** 3. **Credentials:** OpenAI and Pinecone for the live path.
+
+- [ ] An embedding interface with two implementations: OpenAI `text-embedding-3-small`
+      (batched, with retry and backoff) and a deterministic offline embedder.
+- [ ] A vector-store interface with two implementations: Pinecone (index created if missing;
+      dimension and metric verified) and a local on-disk store with the same query and
+      metadata-filter semantics.
+- [ ] Re-running with no changes makes zero embedding calls and zero writes. Changing one
+      document re-embeds only its changed chunks. Chunks removed from the corpus are removed
+      from the index. All three are tested offline.
+- [ ] `rag-assistant ingest` runs the whole pipeline; `--dry-run` prints the plan, including a
+      token count, before anything is sent.
+- [ ] Live path verified by a real run with keys, with index statistics recorded.
+
+### Step 5 — RAG answers: filtered retrieval, citations, abstention
+
+**Goal:** grounded answers that show their sources and decline when retrieval is weak.
+**Depends on:** 4. **Credentials:** OpenAI (and Pinecone) for the live path.
+
+- [ ] Retrieval accepts a query, optional metadata filters and top-k; filters, top-k and the
+      abstention threshold are all set through settings and overridable per call.
+- [ ] Answers are generated by GPT-4o mini from the retrieved chunks only, with inline markers
+      such as `[1]` and a structured list mapping each marker to its chunk ID and source.
+- [ ] A validator guarantees every citation resolves to a chunk that was actually retrieved;
+      an answer whose citations fail validation is not returned as sourced.
+- [ ] Below the threshold the assistant abstains with a fixed message and makes no model call.
+- [ ] The answer prompt is stored as a versioned file (v1), ready for Step 10.
+- [ ] An offline model path produces cited answers for demos and tests.
+- [ ] Tests cover filter effect, top-k effect, the abstention boundary, citation mapping and
+      invalid-citation handling. `rag-assistant ask` demonstrates all of it.
+
+### Step 6 — MCP servers: ticketing and knowledge base
+
+**Goal:** the assistant's tools, exposed over the Model Context Protocol.
+**Depends on:** 5. **Credentials:** none (local stores).
+
+- [ ] Two MCP servers: knowledge base (search, fetch a document; read-only) and ticketing
+      (look up and search tickets; create and update tickets) backed by a local store with
+      seed fixtures.
+- [ ] Every tool has a typed input schema, and write tools are marked as such so a client can
+      tell which calls change state.
+- [ ] An integration test starts each server, lists its tools and calls them.
+- [ ] The servers work with a standard MCP client, with instructions to try them by hand.
+
+### Step 7 — LangGraph ReAct agent
+
+**Goal:** an agent that decides between retrieving, calling a tool, and answering directly.
+**Depends on:** 5, 6. **Credentials:** OpenAI for the live path.
+
+- [ ] A `StateGraph` with a typed, documented state.
+- [ ] Conditional routing among retrieval, MCP tool calls and direct answers, in a
+      reason → act → observe loop.
+- [ ] Retry limits are enforced from settings; when they are exhausted, or the question cannot
+      be resolved, a fallback node responds safely and offers escalation.
+- [ ] A scripted offline model makes each route deterministic in tests: retrieval, tool,
+      direct, and retry-exhausted → fallback.
+- [ ] A diagram of the compiled graph is generated from the code and committed.
+
+### Step 8 — Human approval for write actions
+
+**Goal:** nothing changes state without an explicit yes.
+**Depends on:** 7. **Credentials:** none for the demo.
+
+- [ ] Any write tool pauses the graph with a LangGraph interrupt before it runs; state is
+      checkpointed and the run resumes on approve, reject or edit.
+- [ ] A test proves the store is unchanged until approval, and stays unchanged on rejection.
+- [ ] A command-line chat shows the approval prompt; a scripted demo reproduces it without
+      credentials.
+
+### Step 9 — Tracing with LangSmith
+
+**Goal:** see where time and tokens go, where tools fail, and how requests are routed.
+**Depends on:** 7, 8. **Credentials:** LangSmith for the live path.
+
+- [ ] LangSmith tracing turns on through configuration alone; runs are tagged with route,
+      prompt version and a settings fingerprint.
+- [ ] A local trace recorder always captures per-node latency, token use, tool-call failures
+      and routing decisions, with a summary command. This is the offline path.
+- [ ] A short guide shows where to find each of the four signals in LangSmith.
+- [ ] Live path verified by a real traced run.
+
+### Step 10 — Prompt versions and Promptfoo evaluation
+
+**Goal:** prompt changes judged by a fixed test set instead of by eye.
+**Depends on:** 5. **Credentials:** OpenAI for the live run.
+
+- [ ] At least two few-shot prompt versions kept as files and compared by Promptfoo.
+- [ ] 80 representative queries in the repository (answerable, unanswerable, multi-source,
+      filter-specific), each with assertions for response format, citation presence and
+      correctness.
+- [ ] A Promptfoo provider calls this project's own pipeline, so the evaluation measures the
+      real system; one command reproduces the run.
+- [ ] Results of an actual live run are recorded per prompt version, with run metadata.
+      Only measured values are reported.
+
+### Step 11 — RAGAS evaluation and tuning
+
+**Goal:** measure retrieval and answer quality, then tune chunk size and top-k on evidence.
+**Depends on:** 4, 5. **Credentials:** OpenAI for the judge model.
+
+- [ ] 150 question–answer pairs with reference answers and source documents in the repository,
+      spread across document types, with the construction method documented.
+- [ ] A runner reports faithfulness, answer relevancy, context precision and context recall,
+      per sample and in aggregate.
+- [ ] A sweep over chunk size × top-k re-ingests into separate namespaces and produces a
+      comparison table; the chosen settings and the reasoning are written down.
+- [ ] Baseline and tuned results from actual live runs are recorded, with an expected cost
+      stated before the run.
+- [ ] Offline path: the harness runs end to end on a stub judge, clearly labeled as a
+      plumbing check with no quality meaning.
+
+### Step 12 — Input and output guardrails
+
+**Goal:** refuse or neutralize unsafe requests and outputs, with a safe reply instead of an error.
+**Depends on:** 7. **Credentials:** none for the rule-based path.
+
+- [ ] Input checks for prompt injection, jailbreak attempts, PII and harmful requests; output
+      checks for PII leakage, system-prompt leakage and harmful content.
+- [ ] Retrieved documents are treated as data: instructions embedded in them are not followed.
+- [ ] Each guardrail can be switched on or off in settings, returns a safe fallback response,
+      and records its decision in the trace.
+- [ ] Tests use benign and malicious fixtures, and the false-positive rate on the 80 benign
+      queries from Step 10 is measured and recorded.
+
+### Step 13 — Red-team evaluation
+
+**Goal:** measure how often attacks succeed, without and with guardrails.
+**Depends on:** 12. **Credentials:** OpenAI for attack generation and judging.
+
+- [ ] A red-team suite covers prompt injection, jailbreaks, PII leakage and harmful outputs
+      against the agent.
+- [ ] It is run with guardrails off (baseline) and on; attack success rate per category is
+      recorded from actual live runs.
+- [ ] Offline path: a fixed set of attack prompts with deterministic checks.
+
+### Step 14 — README, architecture diagram, demo, final audit
+
+**Goal:** someone landing on the repository can understand it, run it, and trust its numbers.
+**Depends on:** all previous steps.
+
+- [ ] README covers architecture (with diagram), setup, data flow, evaluation instructions,
+      measured results with run metadata, limitations, and a demo walkthrough for both the
+      offline and the live path.
+- [ ] Every requirement in the map above has an implemented path and a reproducible command;
+      each credential-dependent item is flagged together with its offline path.
+- [ ] The README is followed from scratch in a clean environment.
+- [ ] This checklist is audited line by line; anything open is stated plainly.
+
+## What needs an account or costs money
+
+| Service | Used for | Steps | Variable | Without it |
+|---------|----------|-------|----------|------------|
+| OpenAI API (paid, usage-based) | embeddings, GPT-4o mini answers, judge models for Promptfoo, RAGAS and red-teaming | 4, 5, 7, 10, 11, 13 | `OPENAI_API_KEY` | deterministic offline embedder and scripted model; evaluation harnesses run as plumbing checks only |
+| Pinecone (account required) | hosted vector index | 4, 5, 11 | `PINECONE_API_KEY` | local on-disk vector store with the same interface |
+| LangSmith (account required) | tracing | 9 | `LANGSMITH_API_KEY` | local trace recorder and summary |
+| Promptfoo (local CLI, needs Node ≥ 22.22) | prompt evaluation | 10 | none | runs locally either way |
+
+Quality numbers (rule 3) can only come from live runs, made locally with the maintainer's own
+keys. The result files those runs write contain no secrets and are committed.
+
+## Tool notes
+
+Checked on 2026-11-10 against package registries and official documentation. Each tool is
+re-checked in detail at the step that first uses it.
+
+| Specified tool | State on 2026-11-10 | Consequence |
+|-------------------|---------------------|-------------|
+| GPT-4o mini | OpenAI deprecated `gpt-4o-mini-2024-07-18` on 2026-10-14; **shutdown 2027-01-14**; OpenAI recommends `gpt-6-luna` | Stays the default, as specified, while it exists. The model is one setting (`llm.model`). Live baselines must be recorded before the shutdown date, and results always name the model. **Open decision before Step 5:** evaluate on GPT-4o mini only, or also on a successor. |
+| `text-embedding-3-small` | Not listed as deprecated on OpenAI's deprecations page | No change |
+| OpenAI Python SDK | `openai` 3.49.0 | Check SDK docs in Step 4 |
+| Pinecone | Package is `pinecone` 10.3.0; the old name `pinecone-client` stopped at 6.0.0 (Feb 2025) | Use `pinecone`; check docs in Step 4 |
+| LangGraph | `langgraph` 1.2.20; human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Check docs in Steps 7 and 8 |
+| LangSmith | `langsmith` 0.14.17; variables are `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT` | `.env.example` uses these names |
+| MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28); `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 chooses: `mcp` 1.30.x with the adapter, or `mcp` 2.x with a small adapter in this repo |
+| Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published | Node 22.22+ needed locally for Step 10 |
+| RAGAS | `ragas` 0.4.3, last released 2026-01-13; installing it next to the rest of the stack makes the resolver hold `openai` back at 3.3.0 or fall back to `ragas` 0.3.1 | Evaluation tools get their own dependency group, possibly their own environment; decide in Step 11 |
+| DeepEval red-teaming | Now a separate package from the same team: `deepteam` 1.0.10, built on `deepeval` 4.3.3; requires Python < 3.14 | Step 13 uses DeepTeam; project supports Python 3.11–3.13 |
+
+## Open items
+
+- **macOS:** `make setup && make check` has been verified on Linux only so far.
+- **CI:** the GitHub Actions workflow has not run yet; it executes the same commands that pass
+  locally.
+- **Decision before Step 5:** the GPT-4o mini question in the tool notes.
+
+## Progress log
+
+### 2026-11-10 — Step 1 complete
+
+Verified by running:
+
+- `make setup && make check` from a fresh copy, three ways: pip on Python 3.11, pip on
+  Python 3.13, and uv with the lock file on Python 3.12. Each: lint clean, type check clean
+  (mypy strict), 52 tests passed.
+- The lowest dependency versions declared in `pyproject.toml`, on Python 3.11: 52 passed.
+  (This found that the first draft's Typer minimum was too low; it was raised to 0.26.)
+- Eight deliberate defects planted one at a time in a throwaway copy (precedence reversed,
+  placeholder key accepted, unknown settings ignored, secret stored as plain text, `doctor`
+  always passing, a live provider committed, a key pasted into `.env.example`, `.env` not
+  ignored). The test suite failed for every one.
+- `rag-assistant doctor` and `rag-assistant config show` by hand, including a live provider
+  without its key (exit 1) and invalid values (exit 2, each setting named).
+- Package build: wheel contains the package, `py.typed` and the license.

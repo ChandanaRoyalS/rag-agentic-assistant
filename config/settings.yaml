@@ -1,0 +1,50 @@
+# Non-secret settings. Safe to commit.
+#
+# Precedence, lowest to highest:
+#   built-in defaults  <  this file  <  .env  <  environment variables
+#
+# Override any value with RAG_<SECTION>__<FIELD>, for example
+#   RAG_RETRIEVAL__TOP_K=8
+# API keys never go in this file (the loader rejects them); they belong in .env.
+#
+# The committed values keep every provider offline, so a fresh clone runs with
+# no accounts and no keys. `rag-assistant config show` prints what is in effect.
+
+app:
+  log_level: INFO              # DEBUG | INFO | WARNING | ERROR
+
+paths:                         # relative to the repository root
+  corpus: data/corpus          # synthetic sample documents (Step 2)
+  processed: data/processed    # cleaned documents and chunks (generated)
+  index: data/index            # local vector index and ingestion state (generated)
+  eval_results: evals/results  # outputs of evaluation runs
+
+ingestion:                     # used from Step 3; tuned with RAGAS in Step 11
+  chunk_size: 400              # target chunk size, in tokens
+  chunk_overlap: 60            # tokens shared by neighboring chunks of one section
+
+embedding:                     # used from Step 4
+  provider: mock               # mock (offline, deterministic) | openai
+  model: text-embedding-3-small
+
+vector_store:                  # used from Step 4
+  provider: local              # local (on-disk, offline) | pinecone
+  index_name: support-kb
+  namespace: default
+
+retrieval:                     # used from Step 5
+  top_k: 5                     # chunks passed to the model
+  abstain_threshold: 0.3       # abstain when the best retrieval score is below this.
+                               # Starting value, not yet tuned (Step 11 tunes it).
+  filters: {}                  # metadata filters, e.g. {doc_type: policy}
+
+llm:                           # used from Step 5
+  provider: mock               # mock (offline, deterministic) | openai
+  model: gpt-4o-mini           # OpenAI shuts this model down on 2027-01-14 (see CHECKLIST.md)
+
+agent:                         # used from Step 7
+  max_retries: 2               # failed retrieval/tool attempts before the fallback path
+
+tracing:                       # used from Step 9
+  provider: none               # none | langsmith
+  project: rag-agentic-assistant

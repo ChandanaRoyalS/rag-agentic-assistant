@@ -1,0 +1,58 @@
+# Technical decisions
+
+Short records of choices that shape the project, newest last. Each says what was chosen, why,
+and what was passed over.
+
+## 1. Offline by default, live by configuration
+
+Every pluggable component (embeddings, vector store, LLM, tracing) has an offline
+implementation and a live one, selected per component in settings. The committed defaults are
+all offline, and a test fails if that changes.
+
+*Why:* anyone can clone and explore without accounts or cost, the test suite never needs
+secrets, and switching one component at a time makes problems easy to isolate.
+
+## 2. Settings and secrets are separate objects
+
+`Settings` holds everything that is safe to print. `Secrets` holds API keys, wrapped so they
+cannot be printed by accident, and is read only from the environment or `.env`.
+
+*Why:* evaluation results will embed the settings that produced them. Keeping keys in a
+different object makes that safe by construction instead of by remembering to redact.
+
+## 3. Pydantic models with a small explicit loader
+
+Layers (defaults, YAML, `.env`, environment, overrides) are merged by a small loader in
+`config.py` and then validated by Pydantic. Unknown keys are errors at every level.
+
+*Passed over:* `pydantic-settings`. It would work, but the loader here is a pure function of
+its inputs, which keeps tests independent of the developer's shell, and every `RAG_*` variable
+must match a known setting, so a typo is an error.
+
+## 4. Dependencies are added by the step that uses them
+
+`pyproject.toml` lists only what the code imports today. Each later step adds its libraries
+after checking their current documentation.
+
+*Why:* the specified tools move quickly (see the tool notes in `CHECKLIST.md`), so a version
+chosen months before first use would be a guess. The declared minimum versions are tested, not
+assumed: the suite is run against the lowest allowed versions as well as the locked ones.
+
+## 5. Python 3.11–3.13
+
+*Why:* all planned dependencies support this range, the red-team library planned for Step 13
+currently requires Python below 3.14, and these are the versions the tests have run on.
+
+## 6. uv lock file, with plain pip as a fallback
+
+`uv.lock` pins exact versions for reproducible installs and CI. `make setup` uses uv when it is
+installed and falls back to `venv` + `pip` otherwise, so uv is recommended but not required.
+
+## 7. Tooling: Ruff, mypy (strict), pytest
+
+Dev tools are pinned to a narrow version range because formatter and type-checker output
+changes between minor versions, and `make check` should give everyone the same verdict.
+
+## 8. MIT license
+
+A permissive license, the common choice for a portfolio project.

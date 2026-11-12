@@ -1,0 +1,360 @@
+"""Typed, layered configuration.
+
+Settings are assembled from five layers; later layers win:
+
+1. defaults declared on the models in this module
+2. ``config/settings.yaml`` (or the file named by ``RAG_CONFIG_FILE``)
+3. the ``.env`` file in the project root
+4. process environment variables
+5. explicit ``overrides`` passed to :func:`load_config`
+
+Non-secret settings are addressed as ``RAG_<SECTION>__<FIELD>`` in the
+environment, for example ``RAG_RETRIEVAL__TOP_K=8``.
+
+API keys are deliberately kept out of :class:`Settings`. They live in
+:class:`Secrets`, are read only from the environment or ``.env``, and are
+wrapped in ``SecretStr``. A settings snapshot can therefore be printed, logged
+or stored next to evaluation results without any risk of leaking a credential.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal, Self
+
+import yaml
+from dotenv import dotenv_values
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
+
+ENV_PREFIX = "RAG_"
+NESTED_DELIMITER = "__"
+CONFIG_FILE_ENV = "RAG_CONFIG_FILE"
+DEFAULT_CONFIG_FILE = Path("config/settings.yaml")
+DEFAULT_ENV_FILE = Path(".env")
+
+#: Values in ``.env.example`` start with this. Such values count as "not set",
+#: so copying the example file unchanged never looks like a configured key.
+PLACEHOLDER_PREFIX = "replace-with-"
+
+#: Field on :class:`Secrets` -> environment variable that supplies it.
+SECRET_ENV_VARS: dict[str, str] = {
+    "openai_api_key": "OPENAI_API_KEY",
+    "pinecone_api_key": "PINECONE_API_KEY",
+    "langsmith_api_key": "LANGSMITH_API_KEY",
+}
+
+
+class ConfigError(Exception):
+    """Configuration could not be loaded or failed validation."""
+
+
+# --------------------------------------------------------------------------- #
+# Settings (non-secret)
+# --------------------------------------------------------------------------- #
+
+
+class _Section(BaseModel):
+    """Base for settings sections: unknown keys are errors and values are read-only."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class AppSettings(_Section):
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+
+class PathSettings(_Section):
+    """Where data and generated artifacts live, relative to the project root."""
+
+    corpus: Path = Path("data/corpus")
+    processed: Path = Path("data/processed")
+    index: Path = Path("data/index")
+    eval_results: Path = Path("evals/results")
+
+
+class IngestionSettings(_Section):
+    chunk_size: int = Field(default=400, ge=50, le=4000, description="Target chunk size in tokens.")
+    chunk_overlap: int = Field(
+        default=60, ge=0, description="Tokens shared by neighboring chunks of one section."
+    )
+
+    @model_validator(mode="after")
+    def _overlap_fits_in_chunk(self) -> Self:
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("chunk_overlap must be smaller than chunk_size")
+        return self
+
+
+class EmbeddingSettings(_Section):
+    provider: Literal["mock", "openai"] = "mock"
+    model: str = "text-embedding-3-small"
+
+
+class VectorStoreSettings(_Section):
+    provider: Literal["local", "pinecone"] = "local"
+    index_name: str = "support-kb"
+    namespace: str = "default"
+
+
+class RetrievalSettings(_Section):
+    top_k: int = Field(default=5, ge=1, le=50, description="Chunks passed to the model.")
+    abstain_threshold: float = Field(
+        default=0.3,
+        ge=0.0,
+        le=1.0,
+        description="Abstain when the best retrieval score is below this value.",
+    )
+    filters: dict[str, str | list[str]] = Field(
+        default_factory=dict,
+        description="Metadata filters: a value, or a list meaning any-of.",
+    )
+
+
+class LLMSettings(_Section):
+    provider: Literal["mock", "openai"] = "mock"
+    model: str = "gpt-4o-mini"
+
+
+class AgentSettings(_Section):
+    max_retries: int = Field(
+        default=2,
+        ge=0,
+        le=10,
+        description="Failed retrieval or tool attempts allowed before the fallback path.",
+    )
+
+
+class TracingSettings(_Section):
+    provider: Literal["none", "langsmith"] = "none"
+    project: str = "rag-agentic-assistant"
+
+
+class Settings(_Section):
+    """Every non-secret setting. Safe to print and to store with evaluation results."""
+
+    app: AppSettings = Field(default_factory=AppSettings)
+    paths: PathSettings = Field(default_factory=PathSettings)
+    ingestion: IngestionSettings = Field(default_factory=IngestionSettings)
+    embedding: EmbeddingSettings = Field(default_factory=EmbeddingSettings)
+    vector_store: VectorStoreSettings = Field(default_factory=VectorStoreSettings)
+    retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
+    llm: LLMSettings = Field(default_factory=LLMSettings)
+    agent: AgentSettings = Field(default_factory=AgentSettings)
+    tracing: TracingSettings = Field(default_factory=TracingSettings)
+
+    def snapshot(self) -> dict[str, Any]:
+        """JSON-serializable copy of every setting. Contains no secrets."""
+        return self.model_dump(mode="json")
+
+
+# --------------------------------------------------------------------------- #
+# Secrets
+# --------------------------------------------------------------------------- #
+
+
+class Secrets(BaseModel):
+    """API keys. Never read from YAML, never printed, never serialized in clear."""
+
+    model_config = ConfigDict(frozen=True)
+
+    openai_api_key: SecretStr | None = None
+    pinecone_api_key: SecretStr | None = None
+    langsmith_api_key: SecretStr | None = None
+
+    def presence(self) -> dict[str, bool]:
+        """Which keys are set, by environment variable name. Safe to print."""
+        return {
+            variable: getattr(self, field) is not None
+            for field, variable in SECRET_ENV_VARS.items()
+        }
+
+
+# --------------------------------------------------------------------------- #
+# Loading
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class AppConfig:
+    """What a command needs: validated settings, secrets, and where they came from."""
+
+    settings: Settings
+    secrets: Secrets
+    root: Path
+    config_file: Path | None
+    env_file: Path | None
+
+    def resolve(self, path: Path) -> Path:
+        """Absolute form of a settings path, anchored at the project root."""
+        return path if path.is_absolute() else self.root / path
+
+
+def find_project_root(start: Path | None = None) -> Path:
+    """Nearest directory at or above ``start`` that contains ``config/settings.yaml``.
+
+    This lets commands run from any subdirectory of a checkout. When no such
+    directory exists (for example the package is used outside a checkout),
+    ``start`` itself is returned and the built-in defaults apply.
+    """
+    here = (start or Path.cwd()).resolve()
+    for candidate in (here, *here.parents):
+        if (candidate / DEFAULT_CONFIG_FILE).is_file():
+            return candidate
+    return here
+
+
+def load_config(
+    *,
+    root: Path | None = None,
+    config_file: Path | None = None,
+    env: Mapping[str, str] | None = None,
+    read_dotenv: bool = True,
+    overrides: Mapping[str, Any] | None = None,
+) -> AppConfig:
+    """Load, merge and validate configuration.
+
+    Args:
+        root: Project root. Defaults to :func:`find_project_root`.
+        config_file: YAML settings file. Defaults to the file named by
+            ``RAG_CONFIG_FILE`` if set, otherwise ``<root>/config/settings.yaml``
+            when that exists. Relative paths are resolved against ``root``.
+        env: Environment to read. Defaults to ``os.environ``. Tests pass a dict
+            so they never depend on the developer's shell.
+        read_dotenv: Whether to read ``<root>/.env`` when it exists.
+        overrides: Nested mapping applied last, e.g. ``{"retrieval": {"top_k": 3}}``.
+
+    Raises:
+        ConfigError: A named file is missing or malformed, or a value is invalid.
+    """
+    root = (root or find_project_root()).resolve()
+    process_env = dict(os.environ if env is None else env)
+
+    dotenv: dict[str, str] = {}
+    env_file: Path | None = None
+    candidate = root / DEFAULT_ENV_FILE
+    if read_dotenv and candidate.is_file():
+        env_file = candidate
+        dotenv = {k: v for k, v in dotenv_values(candidate).items() if v is not None}
+    combined_env = {**dotenv, **process_env}  # the process environment wins
+
+    yaml_path = _locate_config_file(root, config_file, combined_env)
+    layers: list[Mapping[str, Any]] = [
+        _read_yaml(yaml_path) if yaml_path else {},
+        _env_overrides(dotenv),
+        _env_overrides(process_env),
+        overrides or {},
+    ]
+    merged: dict[str, Any] = {}
+    for layer in layers:
+        merged = _deep_merge(merged, layer)
+
+    try:
+        settings = Settings.model_validate(merged)
+    except ValidationError as exc:
+        raise ConfigError(_describe(exc)) from exc
+
+    return AppConfig(
+        settings=settings,
+        secrets=_load_secrets(combined_env),
+        root=root,
+        config_file=yaml_path,
+        env_file=env_file,
+    )
+
+
+def _locate_config_file(root: Path, explicit: Path | None, env: Mapping[str, str]) -> Path | None:
+    named = explicit
+    if named is None and env.get(CONFIG_FILE_ENV, "").strip():
+        named = Path(env[CONFIG_FILE_ENV].strip())
+    if named is not None:
+        named = named.expanduser()
+        path = named if named.is_absolute() else root / named
+        if not path.is_file():
+            raise ConfigError(f"Config file not found: {path}")
+        return path
+    default = root / DEFAULT_CONFIG_FILE
+    return default if default.is_file() else None
+
+
+def _read_yaml(path: Path) -> dict[str, Any]:
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        # Report position only: never echo file content into an error message.
+        mark = getattr(exc, "problem_mark", None)
+        where = f" at line {mark.line + 1}" if mark is not None else ""
+        raise ConfigError(f"{path}: not valid YAML{where}") from exc
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path}: expected a mapping of sections at the top level")
+    return data
+
+
+def _env_overrides(env: Mapping[str, str]) -> dict[str, Any]:
+    """Turn ``RAG_SECTION__FIELD=value`` pairs into a nested dict."""
+    nested: dict[str, Any] = {}
+    # Sorted so a parent (RAG_A__B) is always handled before its children (RAG_A__B__C).
+    for name in sorted(env):
+        upper = name.upper()
+        if not upper.startswith(ENV_PREFIX) or upper == CONFIG_FILE_ENV:
+            continue
+        keys = upper[len(ENV_PREFIX) :].lower().split(NESTED_DELIMITER)
+        if not all(keys):
+            raise ConfigError(f"{name}: malformed setting name")
+        cursor = nested
+        for key in keys[:-1]:
+            child = cursor.setdefault(key, {})
+            if not isinstance(child, dict):
+                raise ConfigError(f"{name}: conflicts with another {ENV_PREFIX}* variable")
+            cursor = child
+        cursor[keys[-1]] = _parse_env_value(name, env[name])
+    return nested
+
+
+def _parse_env_value(name: str, raw: str) -> Any:
+    """Leave plain strings for pydantic to coerce; parse ``{...}`` and ``[...]`` as JSON."""
+    value = raw.strip()
+    if value.startswith(("{", "[")):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise ConfigError(f"{name}: value looks like JSON but does not parse") from exc
+    return value
+
+
+def _deep_merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict[str, Any]:
+    merged = dict(base)
+    for key, value in override.items():
+        current = merged.get(key)
+        if isinstance(value, Mapping) and isinstance(current, Mapping):
+            merged[key] = _deep_merge(current, value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def _describe(exc: ValidationError) -> str:
+    """One line per problem, naming the setting but never echoing its value."""
+    secret_names = {name.lower() for pair in SECRET_ENV_VARS.items() for name in pair}
+    lines = ["Invalid configuration:"]
+    for error in exc.errors(include_url=False, include_input=False, include_context=False):
+        location = ".".join(str(part) for part in error["loc"]) or "(top level)"
+        message = "unknown setting" if error["type"] == "extra_forbidden" else error["msg"]
+        if error["loc"] and str(error["loc"][-1]).lower() in secret_names:
+            message += " (API keys are read only from the environment or .env)"
+        lines.append(f"  {location}: {message}")
+    return "\n".join(lines)
+
+
+def _load_secrets(env: Mapping[str, str]) -> Secrets:
+    values: dict[str, SecretStr] = {}
+    for field, variable in SECRET_ENV_VARS.items():
+        raw = env.get(variable, "").strip()
+        if raw and not raw.startswith(PLACEHOLDER_PREFIX):
+            values[field] = SecretStr(raw)
+    return Secrets(**values)
