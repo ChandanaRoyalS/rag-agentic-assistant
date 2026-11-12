@@ -3,14 +3,14 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Step 2 of 14 complete.** Next: Step 3 (ingestion: load, clean, chunk).
+**Status: Step 3 of 14 complete.** Next: Step 4 (embeddings and vector index).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
 | 1 | Project foundation: scaffold, configuration, tooling | none | ✅ done |
 | 2 | Synthetic corpus of 400+ support and policy documents | 1 | ✅ done |
-| 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ⬜ next |
-| 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ⬜ |
+| 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ✅ done |
+| 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ⬜ next |
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ⬜ |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ⬜ |
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ |
@@ -109,22 +109,27 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 - [x] `data/README.md` states the data's origin and license, and how to add your own documents
       without committing them, including what leaves your machine when live providers are on.
 
-### Step 3 — Ingestion I: load, clean, normalize, section-aware chunking
+### Step 3 — Ingestion I: load, clean, normalize, section-aware chunking ✅
 
 **Goal:** turn raw files into clean, well-labeled chunks, deterministically.
 **Depends on:** 2. **Credentials:** none.
 
-- [ ] Loaders for Markdown, HTML and plain text; cleaning strips markup and boilerplate and
+- [x] Loaders for Markdown, HTML and plain text; cleaning strips markup and boilerplate and
       normalizes Unicode and whitespace while keeping the heading structure.
-- [ ] Chunks follow section boundaries: a chunk never spans two top-level sections; long
-      sections are split with the configured overlap; chunk size and overlap come from settings.
-- [ ] Every chunk carries `chunk_id`, `doc_id`, `source`, `doc_type`, `title`, `section` (heading
+- [x] Chunks follow section boundaries: a chunk holds whole sections of one document, up to
+      the configured size; only a section longer than that is split, with the configured
+      overlap between its parts; chunk size and overlap come from settings.
+      *(Reworded during this step. The first wording was "a chunk never spans two top-level
+      sections". Built that way, the sample corpus gave 2,144 chunks with a median of 31
+      estimated tokens, some as short as 4, and the chunk-size setting changed nothing. See
+      decision 11 in `docs/decisions.md`.)*
+- [x] Every chunk carries `chunk_id`, `doc_id`, `source`, `doc_type`, `title`, `section` (heading
       path), position, token count and a content hash.
-- [ ] Chunk IDs are deterministic: re-running on unchanged input yields identical IDs and
+- [x] Chunk IDs are deterministic: re-running on unchanged input yields identical IDs and
       content (test).
-- [ ] Output is a chunks file plus a short report (document and chunk counts, size
+- [x] Output is a chunks file plus a short report (document and chunk counts, size
       distribution, anything skipped and why).
-- [ ] Unit tests cover cleaning rules and chunk-boundary cases.
+- [x] Unit tests cover cleaning rules and chunk-boundary cases.
 
 ### Step 4 — Ingestion II: embeddings and vector index, safe to re-run
 
@@ -310,6 +315,13 @@ re-checked in detail at the step that first uses it.
 ## Open items
 
 - **macOS:** `make setup && make check` has been verified on Linux only so far.
+- **Token counts are estimates.** Chunk sizes are measured with a built-in estimate
+  (`estimate-v1`), not the OpenAI tokenizer, and the estimate has not been compared with it:
+  the tokenizer's data file could not be downloaded where this was built. Step 4 compares the
+  two on the first live embedding run, which reports real token counts.
+- **Default chunk size.** At the default of 400 nearly every sample article fits in one chunk
+  (416 chunks for 412 documents). That is the starting point, not a tuned value: Step 11
+  measures smaller sizes with RAGAS before anything is claimed about which is better.
 - **Decision before Step 5:** the GPT-4o mini question in the tool notes.
 
 ## Progress log
@@ -354,3 +366,38 @@ Verified by running:
 - Deliberate defects in a throwaway copy (a changed limit without regenerating, a hand-edited
   document, a real-looking email address, a fact whose answer is not in its document, a
   superseded policy that no longer differs). The suite failed for every one.
+
+### 2026-11-11 — Step 3 complete
+
+`rag-assistant chunk` reads the corpus, cleans it and writes `data/processed/chunks.jsonl` and
+`chunk_report.json`. With the default settings (chunk size 400, overlap 60, sizes estimated):
+412 documents, 0 skipped, 2,144 sections, 416 chunks, 510 boilerplate lines or blocks removed;
+estimated tokens per chunk: minimum 66, median 225, 95th percentile 296, maximum 398.
+
+Chunk counts at other sizes, from the same command (overlap 60, or a quarter of the size when
+that is smaller): 2,187 chunks at size 60, 1,152 at 120, 722 at 200, 416 at 400, 412 at 800.
+
+Verified by running:
+
+- The full suite, 195 tests, from fresh copies on Python 3.11, 3.12 and 3.13, with lint and
+  strict type checking clean. `chunks.jsonl` has the same checksum on all three.
+- A test that renders each of the 412 documents in all seven layouts (three Markdown, two
+  HTML, two plain text), with and without curly quotes and no-break spaces, and requires the
+  loaders to recover identical sections and text from every one. This found one loader bug
+  (a long plain-text title with a shortened underline), now fixed.
+- A test that finds every one of the 609 ground-truth answers in a chunk of its document that
+  holds the named section, at chunk size 400 and again at 60.
+- A test that scans every chunk for leftover markup, page furniture and unnormalized
+  characters, at both sizes.
+- Tests for a folder without a manifest: IDs and titles taken from the files, hidden files
+  ignored, and unsupported, non-UTF-8 and empty files reported with a reason.
+- Tests for input that is not tidy: HTML with end tags left out, nested lists, stray tags,
+  fenced code containing `#` lines, Windows line endings, and a malformed manifest.
+- 28 deliberate defects planted one at a time (for example: boilerplate filter off, scripts
+  kept, front matter kept, sections packed past the limit, overlap ignored, last part of a
+  split dropped, positional instead of content-based IDs, tables dropped, hidden files
+  ingested). The suite failed for 27; the one it missed (script text in the page body) showed
+  a gap in a test fixture, which was closed, after which that defect was caught too.
+
+Not verified: the token estimate against the OpenAI tokenizer, and anything on macOS (see
+open items).

@@ -72,3 +72,58 @@ cannot change between Python versions.
 ## 9. MIT license
 
 A permissive license, the common choice for a portfolio project.
+
+## 10. Loaders use only the standard library
+
+Markdown, HTML and plain text are parsed by small parsers in `ingestion/loaders.py`, built on
+`html.parser` and regular expressions.
+
+*Why:* loading must work offline with nothing extra installed, and a support article needs
+only a few constructs: headings, paragraphs, lists, tables, notes and code blocks. A test renders every
+sample document in seven layouts and requires identical output from all of them.
+
+*Passed over:* a document-parsing library such as Unstructured (heavy, and its output changes
+between releases) and BeautifulSoup with a Markdown converter (two more dependencies for what
+`html.parser` already does).
+
+*Limits:* no PDF or Word files; nested lists are flattened; code blocks keep their lines but
+lose indentation; merged table cells are not understood. Unsupported files are reported,
+never silently dropped.
+
+## 11. Chunks are whole sections, packed up to the size limit
+
+Consecutive sections of a document go into one chunk while they fit. A section is split only
+when it is longer than the limit on its own; overlap applies between the parts of such a
+section. Each chunk lists the headings it contains.
+
+*Why:* the first version made one chunk per section. On the sample corpus that gave 2,144
+chunks with a median of 31 estimated tokens. Chunks that small ("Applies to", with three
+bullet points) say little out of context, and the chunk-size setting had no effect because
+almost no section reached it, which would have left Step 11 nothing to tune. Packing keeps
+breaks on section boundaries and makes chunk size a real control: 2,187 chunks at size 60,
+722 at 200, 416 at 400.
+
+*Consequence:* at the default of 400 nearly every sample article is a single chunk. That is a
+starting point to measure against, not a claim that it is best.
+
+## 12. Token counts are estimated offline
+
+`count_tokens` counts one token per six letters of a word, one per three digits and one per
+punctuation mark.
+
+*Why:* chunk sizes must not depend on a download. The usual tokenizer library fetches its
+vocabulary on first use, which fails offline. The estimate is meant to err high, so that a
+chunk sized with it stays under the same number of real tokens.
+
+*Not yet verified:* the estimate has not been compared with the OpenAI tokenizer. Step 4 does
+that with the token counts the embedding API reports. The report names the method
+(`estimate-v1`) so a later change is visible.
+
+## 13. Chunk IDs come from content, not position
+
+A chunk ID is the document ID plus the first 12 hex digits of the SHA-256 of the text that
+gets embedded (title and chunk text).
+
+*Why:* Step 4 must be safe to re-run. With content-based IDs an unchanged chunk keeps its ID,
+so it can be skipped, an edited chunk gets a new ID, and editing one section does not renumber
+the rest of the document. Identical text repeated within one document gets a numeric suffix.

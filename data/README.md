@@ -4,7 +4,7 @@
 |------|----------|---------|
 | `data/corpus/` | Synthetic sample knowledge base: 412 support and policy documents | yes |
 | `data/private/` | **Your own documents.** Create this folder yourself | **no, ignored** |
-| `data/processed/` | Cleaned documents and chunks written by ingestion | no, regenerated |
+| `data/processed/` | `chunks.jsonl` and `chunk_report.json`, written by `rag-assistant chunk` | no, regenerated |
 | `data/index/` | Local vector index and ingestion state | no, regenerated |
 
 ## The sample corpus
@@ -57,14 +57,42 @@ committed files and the generator disagree.
 
 1. Create `data/private/` and put your files there. That path is in `.gitignore`, and a test
    fails if the ignore rule is removed.
-2. Before committing, run `git status` and confirm nothing under `data/private/` is listed.
-3. Only commit documents that are synthetic or that you are licensed to publish.
+2. Chunk them:
+
+   ```bash
+   rag-assistant chunk --source data/private --dry-run   # what would be ingested, and what not
+   rag-assistant chunk --source data/private             # write data/processed/
+   ```
+
+3. Before committing, run `git status` and confirm nothing under `data/private/` or
+   `data/processed/` is listed. Both are git-ignored, because chunks contain your documents'
+   text.
+4. Only commit documents that are synthetic or that you are licensed to publish.
+
+How a folder of your own is read:
+
+- **Supported files:** `.md`, `.markdown`, `.html`, `.htm` and `.txt`, in UTF-8, in the folder
+  and its subfolders. Hidden files and folders are ignored. Anything else, such as a PDF or a
+  Word file, is listed under "Skipped" with the reason and is not ingested; convert it to one
+  of the supported formats first.
+- **Document ID:** the path inside the folder, lower-cased with punctuation turned into
+  hyphens. `Team Handbook/Leave Policy.md` becomes `team-handbook-leave-policy`.
+- **Title:** the first top-level heading in the file, or the file name when there is none.
+- **Other metadata:** without a manifest, `doc_type` is `document`, `region` is `global` and
+  `status` is `current`. To set them, add a `manifest.jsonl` to the folder in the same shape as
+  `data/corpus/manifest.jsonl`: one JSON object per line with `doc_id` and `path` (relative to
+  the folder), and any of `title`, `doc_type`, `product`, `region`, `status`, `version`,
+  `effective`, `updated`. With a manifest, only the files it lists are ingested.
+- **Page furniture of your own:** if your files repeat a line that is not content, such as
+  "Internal use only", add a regular expression for it to `ingestion.boilerplate_patterns` in
+  `config/settings.yaml`.
 
 What leaves your machine:
 
-- With the default offline providers, nothing does.
-- With live providers switched on, ingestion will send document text to OpenAI (to embed it and
-  to answer questions) and store vectors with chunk metadata in your Pinecone index. Do not
-  ingest anything you are not permitted to send to those services.
+- Loading, cleaning and chunking never use the network.
+- With the default offline providers, nothing leaves your machine in later stages either.
+- With live providers switched on, later stages will send document text to OpenAI (to embed it
+  and to answer questions) and store vectors with chunk metadata in your Pinecone index. Do
+  not ingest anything you are not permitted to send to those services.
 
-The commands for ingesting a folder arrive with the ingestion pipeline (Steps 3 and 4).
+Embedding and indexing the chunks arrives in Step 4.

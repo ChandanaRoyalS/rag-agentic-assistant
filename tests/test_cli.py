@@ -21,6 +21,8 @@ def test_help_lists_the_commands(project: Path) -> None:
     assert result.exit_code == 0
     assert "doctor" in result.output
     assert "config" in result.output
+    assert "corpus" in result.output
+    assert "chunk" in result.output
 
 
 def test_version(project: Path) -> None:

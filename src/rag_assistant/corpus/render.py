@@ -60,6 +60,26 @@ def render(doc: Document, seed: int) -> tuple[str, str]:
     return fmt, _plain(doc, number(0, 1, seed, doc.doc_id, "variant"))
 
 
+#: How many layout variants each format has.
+VARIANTS: dict[str, int] = {"md": 3, "html": 2, "txt": 2}
+
+
+def render_as(doc: Document, fmt: str, variant: int, *, fancy: bool = False) -> str:
+    """Render a document in a chosen format and layout variant.
+
+    ``fancy`` adds typographic quotes and no-break spaces (Markdown and HTML only).
+    Used to check that every layout of one document is ingested to the same content.
+    """
+    if not 0 <= variant < VARIANTS.get(fmt, 0):
+        raise ValueError(f"no variant {variant} for format {fmt!r}")
+    if fmt == "md":
+        text = _markdown(doc, variant)
+        return _typography(text) if fancy else text
+    if fmt == "html":
+        return _html(doc, variant, fancy)
+    return _plain(doc, variant)
+
+
 def _typography(text: str) -> str:
     """Curly apostrophes and non-breaking spaces, as a word processor would add."""
     return _NUMBER_UNIT.sub("\\1\u00a0\\2", text.replace("'", "\u2019"))

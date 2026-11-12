@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Any
 
 import typer
 import yaml
@@ -12,6 +13,7 @@ import yaml
 from rag_assistant import __version__
 from rag_assistant.config import AppConfig, ConfigError, load_config
 from rag_assistant.corpus import DEFAULT_SEED, build_corpus, diff_corpus, write_corpus
+from rag_assistant.ingestion import ManifestError, build_chunks, write_outputs
 from rag_assistant.readiness import check_services
 
 app = typer.Typer(
@@ -44,10 +46,13 @@ def main(
     """RAG-powered agentic support assistant."""
 
 
-def _load() -> AppConfig:
-    """Load configuration for a command; a bad config is a clean exit 2, not a traceback."""
+def _load(overrides: dict[str, Any] | None = None) -> AppConfig:
+    """Load configuration for a command; a bad config is a clean exit 2, not a traceback.
+
+    ``overrides`` carries command-line options, which win over files and environment.
+    """
     try:
-        config = load_config()
+        config = load_config(overrides=overrides)
     except ConfigError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from exc
@@ -159,3 +164,106 @@ def corpus_generate(
 
     write_corpus(root, files)
     typer.echo(f"Wrote {documents} documents, a manifest and a facts file to {root}.")
+
+
+def _display(path: Path, root: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return str(path)
+
+
+@app.command()
+def chunk(
+    source: Annotated[
+        Path | None,
+        typer.Option(
+            help="Folder of documents to read. Defaults to the configured corpus folder.",
+            show_default=False,
+        ),
+    ] = None,
+    chunk_size: Annotated[
+        int | None,
+        typer.Option(help="Most tokens in one chunk. Overrides the setting.", show_default=False),
+    ] = None,
+    chunk_overlap: Annotated[
+        int | None,
+        typer.Option(
+            help="Tokens repeated between parts of a split section. Overrides the setting.",
+            show_default=False,
+        ),
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the summary but write no files.")
+    ] = False,
+) -> None:
+    """Load, clean and chunk the documents; write chunks.jsonl and chunk_report.json.
+
+    Works offline and makes no network calls. Running it again on unchanged
+    documents writes the same bytes.
+    """
+    ingestion: dict[str, Any] = {}
+    if chunk_size is not None:
+        ingestion["chunk_size"] = chunk_size
+    if chunk_overlap is not None:
+        ingestion["chunk_overlap"] = chunk_overlap
+    config = _load({"ingestion": ingestion} if ingestion else None)
+    settings = config.settings.ingestion
+
+    source_dir = config.resolve(source if source is not None else config.settings.paths.corpus)
+    if not source_dir.is_dir():
+        typer.secho(f"Not a folder: {source_dir}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2)
+
+    try:
+        result = build_chunks(
+            source_dir,
+            root=config.root,
+            chunk_size=settings.chunk_size,
+            chunk_overlap=settings.chunk_overlap,
+            boilerplate_patterns=settings.boilerplate_patterns,
+        )
+    except ManifestError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+    report: dict[str, Any] = result.report
+    tokens = report["tokens_per_chunk"]
+
+    typer.echo(f"Source   : {_display(source_dir, config.root)}")
+    typer.echo(
+        f"Settings : chunk_size={settings.chunk_size}, chunk_overlap={settings.chunk_overlap} "
+        f"(tokens are estimated: {report['settings']['tokenizer']})"
+    )
+    typer.echo(f"Documents: {report['documents']}")
+    typer.echo(
+        f"Chunks   : {report['chunks']} from {report['sections']} sections "
+        f"({report['sections_split_into_several_chunks']} sections split for length)"
+    )
+    if result.chunks:
+        typer.echo(
+            f"Tokens   : min {tokens['min']}, median {tokens['median']}, "
+            f"p95 {tokens['p95']}, max {tokens['max']} per chunk"
+        )
+    typer.echo(f"Removed  : {report['boilerplate_blocks_removed']} boilerplate lines or blocks")
+    skipped = report["skipped"]
+    typer.echo(f"Skipped  : {len(skipped)}")
+    for item in skipped[:20]:
+        typer.echo(f"  - {item['source']}: {item['reason']}")
+    if len(skipped) > 20:
+        typer.echo(f"  ... and {len(skipped) - 20} more, listed in the report")
+
+    if not result.chunks:
+        typer.secho(
+            "No chunks were produced. Supported files are .md, .markdown, .html, .htm and .txt.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    if dry_run:
+        typer.echo("Dry run: nothing written.")
+        return
+    out_dir = config.resolve(config.settings.paths.processed)
+    chunks_path, report_path = write_outputs(result, out_dir)
+    typer.echo(
+        f"Wrote {_display(chunks_path, config.root)} and {_display(report_path, config.root)}."
+    )

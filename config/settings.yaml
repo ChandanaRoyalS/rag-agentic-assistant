@@ -19,9 +19,10 @@ paths:                         # relative to the repository root
   index: data/index            # local vector index and ingestion state (generated)
   eval_results: evals/results  # outputs of evaluation runs
 
-ingestion:                     # used from Step 3; tuned with RAGAS in Step 11
-  chunk_size: 400              # target chunk size, in tokens
-  chunk_overlap: 60            # tokens shared by neighboring chunks of one section
+ingestion:                     # tuned with RAGAS in Step 11
+  chunk_size: 400              # most tokens in one chunk (estimated)
+  chunk_overlap: 60            # tokens repeated between parts when one long section is split
+  boilerplate_patterns: []     # extra regular expressions for page furniture to drop
 
 embedding:                     # used from Step 4
   provider: mock               # mock (offline, deterministic) | openai

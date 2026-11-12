@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,11 +82,22 @@ class IngestionSettings(_Section):
     chunk_overlap: int = Field(
         default=60, ge=0, description="Tokens shared by neighboring chunks of one section."
     )
+    boilerplate_patterns: tuple[str, ...] = Field(
+        default=(),
+        description="Extra regular expressions; a line or paragraph matching one is dropped.",
+    )
 
     @model_validator(mode="after")
     def _overlap_fits_in_chunk(self) -> Self:
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
+        for pattern in self.boilerplate_patterns:
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                raise ValueError(
+                    f"boilerplate_patterns: invalid regular expression: {exc}"
+                ) from exc
         return self
 
 

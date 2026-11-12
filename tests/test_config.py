@@ -256,3 +256,25 @@ def test_committed_settings_file_is_valid_and_fully_offline(repo_root: Path) -> 
     settings = config.settings
     assert (settings.embedding.provider, settings.vector_store.provider) == ("mock", "local")
     assert (settings.llm.provider, settings.tracing.provider) == ("mock", "none")
+
+
+def test_boilerplate_patterns_are_empty_by_default_and_accept_a_list(tmp_path: Path) -> None:
+    default = load_config(root=tmp_path, env={}, read_dotenv=False)
+    custom = load_config(
+        root=tmp_path,
+        env={"RAG_INGESTION__BOILERPLATE_PATTERNS": '["^Internal use only$", "^Draft:"]'},
+        read_dotenv=False,
+    )
+
+    assert default.settings.ingestion.boilerplate_patterns == ()
+    assert custom.settings.ingestion.boilerplate_patterns == ("^Internal use only$", "^Draft:")
+
+
+def test_an_invalid_boilerplate_pattern_is_rejected_with_its_reason(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="boilerplate_patterns: invalid regular expression"):
+        load_config(
+            root=tmp_path,
+            env={},
+            read_dotenv=False,
+            overrides={"ingestion": {"boilerplate_patterns": ["(unclosed"]}},
+        )
