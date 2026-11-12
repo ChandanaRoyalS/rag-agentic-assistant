@@ -501,3 +501,125 @@ get its full retry budget, and "this question retrieved passages, so its answer 
 must not fire because the first question did. Passage numbers stay stable across the
 conversation so a later answer can cite a passage found earlier.
 
+
+## 45. A local trace is always written; LangSmith is added to it, not required for it
+
+Every question the agent handles appends one JSON line to `data/traces/agent.jsonl`: time
+per node, tokens per model turn, each tool call with its result, the route, and the path
+through the graph. `rag-assistant traces summary` adds them up. LangSmith, when switched on,
+receives the same runs in more detail.
+
+*Why:* the four signals the project promises (latency, token use, tool-call failures,
+routing) should not depend on an account, and a test suite that runs offline has to be able
+to check them. The local file is also the only record that shows a paused question as one
+thing, with the time spent waiting kept apart from the time spent working.
+*Limit:* it is a flat file read whole. Fine for a demo's worth of questions, not a store for
+production traffic.
+
+## 46. Node timing comes from a wrapper around each node, not from tracing callbacks
+
+Each graph node is wrapped in a function that times it, notes whether it finished, paused or
+raised, reads the token counts off the model's reply, and reports to the runner.
+
+*Why:* the numbers are then the same whether LangSmith is on or off, and they do not depend
+on a callback interface that changes between LangChain versions. The wrapper also sees a
+pause as what it is: LangGraph stops a node by raising and runs it again from the top on
+resume, so the tracing callbacks record an `approval` run that ended in an error
+(`GraphInterrupt`) and later a second one. The wrapper records "paused", then "ok".
+
+## 47. This project's settings decide whether anything is sent, not the environment
+
+`tracing.provider: langsmith` plus `LANGSMITH_API_KEY` switches LangSmith on. With
+`tracing.provider: none`, the agent's runs execute inside a context that switches LangSmith
+tracing off, even if `LANGSMITH_TRACING=true` is set in the shell.
+
+*Why:* LangChain traces on its own whenever that variable is set. Someone who has it in
+their shell profile for another project would send this one's questions and documents to
+LangSmith without having asked for it here. One setting, visible in `config show` and
+`doctor`, is the whole answer to "is this being sent?". A test runs the agent in a fresh
+process with the variable set and checks that nothing arrives, and that a run outside the
+agent in the same environment does.
+
+## 48. One top run per stretch of work, opened by the runner; a pause makes two
+
+The runner opens a run named `support-agent` around each call into the graph. The graph run,
+the nodes, the model calls and the tool calls nest under it. The route and the outcome are
+added to it as tags and metadata just before it closes. A question that pauses for approval
+is two traces: one ending at the pause, one starting at the answer, joined by `thread_id`
+and `question_id`.
+
+*Why:* the route is only known when the question is finished, and tags have to be on a run
+before it is closed to be sent with it. A run the runner owns can be tagged at the right
+moment; the graph's own run cannot. Splitting at the pause keeps a person's thinking time
+out of every latency figure in LangSmith.
+*Considered:* making the graph's run the top one and updating its tags afterwards. The nodes
+would then be direct children of the top run, which is what LangSmith's "Run Types" chart
+draws. It needs a second update to a run that has already been closed, and whether LangSmith
+applies that could not be checked without the service. Per-node figures come from the local
+summary and from filtering runs by name instead.
+
+## 49. Each tool call is its own run of type "tool", marked failed when the tool fails
+
+A tool that returns an error does not raise: the error text goes back to the model as an
+observation. So inside the `tools` and `retrieve` nodes each call is wrapped in its own run,
+closed with an error when the result was one.
+
+*Why:* without this, LangSmith would show a `tools` node that succeeded, and a failed call
+could only be found by reading outputs. As a run of type `tool` with an error status it is
+counted in the dashboard's tool charts and found with one filter. A declined change is
+closed without an error and carries `approval: rejected`, for the same reason it is not
+counted as a failure in the agent (decision 42).
+
+## 50. A settings fingerprint identifies the configuration behind a result
+
+Twelve hex characters of a hash over the ingestion, embedding, vector-store, retrieval,
+model and agent settings, plus the values that empty settings resolve to (the embedding
+model, the answer model, the abstention threshold). It is on every local trace and, as a
+tag, on every LangSmith run.
+
+*Why:* "which chunk size and top-k produced this?" has to be answerable from a trace months
+later, and Step 11 compares runs across exactly those settings. Paths, the log level and the
+tracing settings are left out because they do not change what the assistant does; including
+them would make identical configurations look different.
+*Limit:* the fingerprint says two runs had the same settings. It does not say the index
+held the same documents, or that the prompt file's text was unchanged under the same version
+number.
+
+## 51. A tracing failure never costs the answer, and is not retried all session
+
+Sending happens after the answer exists. If LangSmith refuses the key, cannot be reached or
+rate-limits, the answer is returned, one line says the trace was not sent and why, and the
+local trace records it. After a failure, the rest of that session does not try again.
+
+*Why:* tracing is there to observe the assistant, not to be a way for it to fail. The
+LangSmith client retries before giving up (about 12 seconds against an address that refuses
+connections), which one question can pay; a chat where every reply waits that long cannot.
+*Cost:* a single transient failure switches LangSmith off until the program is started
+again. The local trace is unaffected, and its summary counts what was and was not sent.
+
+## 52. Text can be kept out of LangSmith with one setting
+
+`tracing.send_content: false` builds the LangSmith client so that it strips the inputs and
+outputs of every run before sending. The client's own options stop there, so a small subclass
+also replaces each run's error message with a fixed text and reduces its events to a name and
+a time. Error messages matter: a failed tool's message can quote ticket data, and the error
+LangGraph raises to pause a node repeats the arguments of the call waiting for approval.
+
+*Why:* traces contain the questions, the retrieved passages and ticket text. With the sample
+corpus that is harmless; with someone's own documents it is a decision they should be able
+to make without giving up timings, token counts and routing. Hiding at the client covers
+runs created by LangChain and LangGraph as well as this project's own. Tests search
+everything sent for the question, the passages, the ticket ID and the pending call's
+arguments.
+*Limit:* tags, metadata and run names are still sent. This project puts no user text in
+them, but the thread ID is there, so a caller who passes a meaningful thread ID is sending
+it.
+
+## 53. Traces are addressed to a named project
+
+Runs are sent to the project named by `tracing.project`, which LangSmith creates on first
+use.
+
+*Why:* LangSmith is introducing workspaces organised around agents, which on 2026-11-12 was
+a beta switched on per organisation by LangChain. Addressing a project by name works on
+every account today and is what the SDK documents.

@@ -8,6 +8,7 @@
 | `data/index/` | Local vector index, written by `rag-assistant ingest` | no, regenerated |
 | `data/fixtures/tickets.seed.json` | 20 synthetic support tickets the ticket store starts from | yes |
 | `data/tickets/` | Working ticket store: the seed plus whatever the ticketing tools changed. `rag-assistant tickets reset` restores the seed | no, ignored |
+| `data/traces/` | `agent.jsonl`: one line per question the agent handled, with the question, the answer, timings, tokens, tool calls and route. `rag-assistant traces clear` deletes it | no, ignored |
 
 ## The sample corpus
 

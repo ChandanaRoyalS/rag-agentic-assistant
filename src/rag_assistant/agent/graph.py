@@ -29,12 +29,16 @@ decision for that exact call is approve or edit.
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
+import langsmith as ls
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.errors import GraphInterrupt
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import interrupt
@@ -56,6 +60,7 @@ from rag_assistant.agent.tools import KNOWLEDGE_BASE, AgentTool, ToolBox, ToolBo
 from rag_assistant.llm.base import LLMError
 from rag_assistant.rag.citations import check_citations
 from rag_assistant.rag.context import INSUFFICIENT
+from rag_assistant.tracing.recorder import NodeEvent
 
 NODES = ("reason", "approval", "retrieve", "tools", "finish", "fallback")
 
@@ -142,6 +147,56 @@ def parse_decisions(answer: Any, calls: Sequence[dict[str, Any]]) -> dict[str, D
     return decisions
 
 
+#: Called after every node execution with the conversation's thread ID and what happened.
+NodeObserver = Callable[[str, NodeEvent], None]
+
+
+def _observed(
+    name: str, node: Callable[[AgentState], dict[str, Any]], observer: NodeObserver | None
+) -> Callable[..., dict[str, Any]]:
+    """Wrap a node so that each execution is timed and reported to ``observer``."""
+    if observer is None:
+        return node
+
+    def timed(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+        thread_id = str((config.get("configurable") or {}).get("thread_id", ""))
+        started = time.perf_counter()
+        status: Literal["ok", "paused", "error"] = "ok"
+        update: dict[str, Any] = {}
+        try:
+            update = node(state)
+            return update
+        except GraphInterrupt:
+            status = "paused"  # the run stops here until someone resumes it
+            raise
+        except Exception:
+            status = "error"
+            raise
+        finally:
+            note = ""
+            if name == "reason" and update.get("error") and "messages" not in update:
+                note = "model_error"
+            elif name == "finish" and "retries" in update:
+                note = "reply_rejected"
+            usage: Any = {}
+            for message in update.get("messages", []) if name == "reason" else []:
+                usage = getattr(message, "usage_metadata", None) or {}
+            observer(
+                thread_id,
+                NodeEvent(
+                    node=name,
+                    ms=round((time.perf_counter() - started) * 1000, 2),
+                    status=status,
+                    note=note,
+                    input_tokens=int(usage.get("input_tokens", 0)),
+                    output_tokens=int(usage.get("output_tokens", 0)),
+                    tool_calls=len(update.get("tool_log") or []),
+                ),
+            )
+
+    return timed
+
+
 def build_agent_graph(
     model: AgentModel,
     toolbox: ToolBox,
@@ -149,11 +204,14 @@ def build_agent_graph(
     system_prompt: str,
     limits: AgentLimits | None = None,
     checkpointer: BaseCheckpointSaver[Any] | None = None,
+    observer: NodeObserver | None = None,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
     """Compile the agent. ``model`` decides, ``toolbox`` acts, ``limits`` say when to stop.
 
     A run that asks for a tool that changes data pauses for approval, which needs
     a ``checkpointer`` to save the paused state and a thread ID on each call.
+    ``observer`` is told about every node execution: which node, how long it took,
+    and for a model turn the tokens it used.
     """
     limits = limits or AgentLimits()
     tools: Sequence[AgentTool] = list(toolbox.tools())
@@ -225,40 +283,56 @@ def build_agent_graph(
                     if approval == "edited":
                         as_run = json.dumps(arguments, ensure_ascii=False)
                         note = WRITE_EDITED.format(arguments=as_run) + "\n"
-            if tool is None:
-                content = (
-                    f"There is no tool named {name}. The tools are: {', '.join(sorted(by_name))}."
-                )
-                result = "error"
-            elif approval == "rejected":
-                result = "rejected"
-            else:
-                try:
-                    outcome = toolbox.call(name, arguments)
-                except ToolBoxError as exc:
-                    content, result = str(exc), "error"
+            # Each call is its own run of type "tool" in LangSmith, marked as failed when
+            # the tool fails. With tracing off this context manager sends nothing.
+            span_details = {
+                "server": tool.server if tool else "",
+                "access": tool.access if tool else "",
+                "approval": approval,
+            }
+            started = time.perf_counter()
+            with ls.trace(name, run_type="tool", inputs=arguments, metadata=span_details) as span:
+                if tool is None:
+                    content = (
+                        f"There is no tool named {name}. "
+                        f"The tools are: {', '.join(sorted(by_name))}."
+                    )
+                    result = "error"
+                elif approval == "rejected":
+                    result = "rejected"
                 else:
-                    if outcome.is_error:
-                        content = outcome.text or f"{name} reported an error."
-                        result = "error"
-                    elif name == "search_knowledge_base" and outcome.data is not None:
-                        known = [*state["sources"], *new_sources]
-                        fresh, shown = sources_from_search(outcome.data, known)
-                        new_sources.extend(fresh)
-                        content = format_search(outcome.data, shown)
-                    elif name == "get_document" and outcome.data is not None:
-                        known = [*state["sources"], *new_sources]
-                        source = source_from_document(outcome.data, known)
-                        if source["number"] > len(known):
-                            new_sources.append(source)
-                        content = format_document(
-                            source, truncated=bool(outcome.data.get("truncated"))
-                        )
+                    try:
+                        outcome = toolbox.call(name, arguments)
+                    except ToolBoxError as exc:
+                        content, result = str(exc), "error"
                     else:
-                        content = note + format_result(outcome.text, outcome.data)
+                        if outcome.is_error:
+                            content = outcome.text or f"{name} reported an error."
+                            result = "error"
+                        elif name == "search_knowledge_base" and outcome.data is not None:
+                            known = [*state["sources"], *new_sources]
+                            fresh, shown = sources_from_search(outcome.data, known)
+                            new_sources.extend(fresh)
+                            content = format_search(outcome.data, shown)
+                        elif name == "get_document" and outcome.data is not None:
+                            known = [*state["sources"], *new_sources]
+                            source = source_from_document(outcome.data, known)
+                            if source["number"] > len(known):
+                                new_sources.append(source)
+                            content = format_document(
+                                source, truncated=bool(outcome.data.get("truncated"))
+                            )
+                        else:
+                            content = note + format_result(outcome.text, outcome.data)
+                first_line = content.splitlines()[0] if content else f"{name} failed"
+                span.end(
+                    outputs={"result": content, "outcome": result},
+                    error=first_line if result == "error" else None,
+                )
+            elapsed_ms = (time.perf_counter() - started) * 1000
             if result == "error":
                 failures += 1
-                error = content.splitlines()[0] if content else f"{name} failed"
+                error = first_line
             messages.append(
                 ToolMessage(
                     content=content,
@@ -276,7 +350,8 @@ def build_agent_graph(
                     arguments=arguments,
                     result=result,
                     approval=approval,
-                    detail="" if result == "ok" else content.splitlines()[0][:200],
+                    ms=round(elapsed_ms, 1),
+                    detail="" if result == "ok" else first_line[:200],
                 )
             )
 
@@ -434,12 +509,12 @@ def build_agent_graph(
     # ------------------------------------------------------------------ #
 
     builder = StateGraph(AgentState)
-    builder.add_node("reason", reason)
-    builder.add_node("approval", approval)
-    builder.add_node("retrieve", retrieve)
-    builder.add_node("tools", run_tools)
-    builder.add_node("finish", finish)
-    builder.add_node("fallback", fallback)
+    builder.add_node("reason", _observed("reason", reason, observer))
+    builder.add_node("approval", _observed("approval", approval, observer))
+    builder.add_node("retrieve", _observed("retrieve", retrieve, observer))
+    builder.add_node("tools", _observed("tools", run_tools, observer))
+    builder.add_node("finish", _observed("finish", finish, observer))
+    builder.add_node("fallback", _observed("fallback", fallback, observer))
 
     builder.add_edge(START, "reason")
     builder.add_conditional_edges(

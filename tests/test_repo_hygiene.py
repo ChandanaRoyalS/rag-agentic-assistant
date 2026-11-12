@@ -13,7 +13,7 @@ from rag_assistant.config import PLACEHOLDER_PREFIX, SECRET_ENV_VARS
 KEY_SHAPES = [
     re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"),  # OpenAI
     re.compile(r"(?<![A-Za-z0-9])pcsk_[A-Za-z0-9_]{20,}"),  # Pinecone
-    re.compile(r"(?<![A-Za-z0-9])lsv2_(?:pt|sk)_[A-Za-z0-9_]{20,}"),  # LangSmith
+    re.compile(r"(?<![A-Za-z0-9])lsv2_(?:pt|sk|tr)_[A-Za-z0-9_]{20,}"),  # LangSmith
 ]
 
 SKIPPED_DIRS = {
@@ -78,6 +78,8 @@ def test_secrets_and_private_documents_are_git_ignored(repo_root: Path) -> None:
     assert {".env", ".env.*", "!.env.example", "data/private/"} <= ignored
     # The working ticket store holds whatever was typed while trying the tools.
     assert "data/tickets/" in ignored
+    # The local trace holds the questions asked and the answers given.
+    assert "data/traces/" in ignored
 
 
 def test_code_configuration_data_and_evaluation_assets_are_separate(repo_root: Path) -> None:

@@ -13,6 +13,9 @@ data/index/
 # --- Working ticket store: starts as a copy of data/fixtures/tickets.seed.json ---
 data/tickets/
 
+# --- Local traces of agent runs: they hold the questions asked and the replies given ---
+data/traces/
+
 # --- Python ---
 __pycache__/
 *.py[cod]

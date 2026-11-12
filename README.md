@@ -8,7 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–8 complete.**
+> **Status: under construction — Steps 1–8 complete; Step 9 (tracing) built and verified
+> offline, its live run still to do.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -64,6 +65,12 @@ LangSmith.
   conversation with that prompt built in, and `rag-assistant agent demo` replays the whole
   flow with no key. Verified with Claude on 2026-11-12: one write rejected, one edited, one
   approved, each handled as designed.
+- **A trace of every question.** Each question the agent handles is recorded locally: time
+  per graph node, tokens per model turn, tool calls that failed, and the route taken.
+  `rag-assistant traces summary` adds them up. With a LangSmith key and one setting, the same
+  runs go to LangSmith as full traces, tagged with the route, the prompt version and a
+  fingerprint of the settings. The local trace and the LangSmith wiring are verified against
+  a stand-in for the service; a run against LangSmith itself is still to do.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -78,7 +85,7 @@ LangSmith.
 | MCP servers for ticketing and knowledge base | 6 | done |
 | LangGraph ReAct agent: routing, retry limits, fallback | 7 | done |
 | Human approval for write actions | 8 | done |
-| LangSmith tracing | 9 | planned |
+| Tracing: local trace and LangSmith | 9 | built; live run open |
 | Promptfoo prompt evaluation (80 queries) | 10 | planned |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
 | Guardrails and red-team evaluation | 12–13 | planned |
@@ -655,11 +662,47 @@ Each question is a few model calls, each carrying the tool definitions and the c
 so far. In the live run of 2026-11-12 a greeting took 4,080 input tokens and a question that
 needed one tool call between 8,500 and 10,100.
 
+## Tracing
+
+Every question the agent handles leaves a trace, with no account needed:
+
+```bash
+rag-assistant agent ask "How long do I have to ask for a refund in the EU?"
+rag-assistant agent ask "What is the status of TCK-1003?"
+rag-assistant traces summary
+```
+
+The summary reports four things: **latency** (mean, p50, p95 and max for the whole question,
+per route and per graph node), **token use** (in total, per question, per model turn),
+**tool-call failures** (per tool, plus failed model calls and replies the answer check sent
+back) and **routing decisions** (questions per route and how often each edge of the graph was
+taken). `rag-assistant traces show` walks through one question step by step.
+
+To send the same runs to [LangSmith](https://smith.langchain.com), put two lines in `.env`:
+
+```bash
+LANGSMITH_API_KEY=<your key>
+RAG_TRACING__PROVIDER=langsmith
+```
+
+Each question then appears there as one trace: the graph's nodes, every request to Claude
+with its prompt, reply and token counts, and every tool call, with a failed call marked as
+failed. Traces are tagged `route:…`, `prompt:agent-v1`, `settings:<fingerprint>` and
+`model:…`, so they can be filtered and compared. If LangSmith cannot be reached, the answer
+is unaffected and one line says the trace was not sent.
+
+With LangSmith on, questions, retrieved passages, ticket text and answers are sent to your
+LangSmith account. `tracing.send_content: false` sends structure, timing and token counts
+without the text.
+
+[docs/tracing.md](docs/tracing.md) has a sample summary, what each trace contains, where to
+find each of the four signals on the LangSmith website, and what is not traced.
+
 ## Configuration
 
 | What | Where | Committed? |
 |------|-------|------------|
-| Non-secret settings: chunk size, embedding batch size, index name, top-k, abstention threshold, filters, models, providers, agent limits | [`config/settings.yaml`](config/settings.yaml) | yes |
+| Non-secret settings: chunk size, embedding batch size, index name, top-k, abstention threshold, filters, models, providers, agent limits, tracing | [`config/settings.yaml`](config/settings.yaml) | yes |
 | API keys and personal overrides | `.env`, copied from [`.env.example`](.env.example) | no, git-ignored |
 
 Values are resolved in this order, later wins:
@@ -682,7 +725,7 @@ keys appear only as present or absent.
 providers (the example file shows how). Providers switch independently, so you can, for
 example, keep the offline embedder while trying the Pinecone index, or the reverse.
 `rag-assistant doctor` exits non-zero and names the missing variable if a selected provider has
-no key. Tracing comes into use in a later step.
+no key.
 
 ## Repository layout
 
@@ -703,6 +746,7 @@ no key. Tracing comes into use in a later step.
 │   ├── tickets/             ticket models and the local ticket store
 │   ├── mcp_servers/         knowledge-base and ticketing MCP servers, and the client helpers
 │   ├── agent/               LangGraph agent: state, graph, models, MCP tool adapter
+│   ├── tracing/             local trace recorder, settings fingerprint, LangSmith wiring
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── prompts/
 │   ├── answer.v1.yaml       the answer prompt, versioned
@@ -715,7 +759,8 @@ no key. Tracing comes into use in a later step.
 │   └── results/             outputs of real evaluation runs
 ├── docs/
 │   ├── agent-graph.md       the agent's graph, generated from the code
-│   └── decisions.md         technical choices and the reasons for them
+│   ├── decisions.md         technical choices and the reasons for them
+│   └── tracing.md           the local trace, LangSmith, and where to find each signal
 ├── tests/                   offline test suite
 ├── .env.example             placeholders for every key the project can use
 ├── Makefile                 setup, check, doctor

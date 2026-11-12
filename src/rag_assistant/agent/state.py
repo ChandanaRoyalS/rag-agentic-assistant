@@ -89,6 +89,7 @@ class ToolRecord(TypedDict):
     arguments: dict[str, Any]  # as run: after a person's edit, if there was one
     result: Literal["ok", "error", "rejected"]
     approval: Literal["", "approved", "edited", "rejected"]  # empty for tools that only read
+    ms: float  # how long the call took, in milliseconds; near zero when it was not run
     detail: str  # first line of an error or a rejection; empty when ok
 
 

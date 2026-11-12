@@ -133,6 +133,10 @@ def test_settings_snapshot_is_plain_json(tmp_path: Path) -> None:
         ({"RAG_AGENT__MCP_TRANSPORT": "http"}, "agent.mcp_transport"),
         ({"RAG_AGENT__PROMPT_VERSION": "latest"}, "agent.prompt_version"),
         ({"RAG_AGENT__ESCALATION_CONTACT": ""}, "agent.escalation_contact"),
+        ({"RAG_TRACING__PROVIDER": "langfuse"}, "tracing.provider"),
+        ({"RAG_TRACING__ENDPOINT": "eu"}, "tracing.endpoint"),
+        ({"RAG_TRACING__PROJECT": ""}, "tracing.project"),
+        ({"RAG_TRACING__SEND_CONTENT": "sometimes"}, "tracing.send_content"),
         ({"RAG_RETRIEVAL__TOPK": "5"}, "retrieval.topk"),  # typo in a field name
         ({"RAG_RETREIVAL__TOP_K": "5"}, "retreival"),  # typo in a section name
         ({"RAG_RETRIEVAL__FILTERS": "{not json"}, "RAG_RETRIEVAL__FILTERS"),
@@ -291,3 +295,14 @@ def test_an_invalid_boilerplate_pattern_is_rejected_with_its_reason(tmp_path: Pa
             read_dotenv=False,
             overrides={"ingestion": {"boilerplate_patterns": ["(unclosed"]}},
         )
+
+
+def test_tracing_settings_default_to_the_us_endpoint_and_sending_text(tmp_path: Path) -> None:
+    tracing = load_config(root=tmp_path, env={}).settings.tracing
+
+    assert (tracing.provider, tracing.project) == ("none", "rag-agentic-assistant")
+    assert tracing.endpoint is None and tracing.send_content is True
+    eu = load_config(
+        root=tmp_path, env={"RAG_TRACING__ENDPOINT": "https://eu.api.smith.langchain.com"}
+    )
+    assert eu.settings.tracing.endpoint == "https://eu.api.smith.langchain.com"

@@ -79,6 +79,7 @@ class PathSettings(_Section):
     eval_results: Path = Path("evals/results")
     tickets: Path = Path("data/tickets/tickets.json")
     tickets_seed: Path = Path("data/fixtures/tickets.seed.json")
+    traces: Path = Path("data/traces/agent.jsonl")
 
 
 class IngestionSettings(_Section):
@@ -217,8 +218,28 @@ class AgentSettings(_Section):
 
 
 class TracingSettings(_Section):
-    provider: Literal["none", "langsmith"] = "none"
-    project: str = "rag-agentic-assistant"
+    provider: Literal["none", "langsmith"] = Field(
+        default="none",
+        description="Where agent runs are traced besides the local trace file, which is "
+        "always written.",
+    )
+    project: str = Field(
+        default="rag-agentic-assistant",
+        min_length=1,
+        max_length=128,
+        description="LangSmith project the traces go to. Created on first use.",
+    )
+    endpoint: str | None = Field(
+        default=None,
+        pattern=r"^https?://\S+$",
+        description="LangSmith API URL. Empty means the US region; an account in another "
+        "region needs its own, for example https://eu.api.smith.langchain.com.",
+    )
+    send_content: bool = Field(
+        default=True,
+        description="Send questions, passages, ticket text and replies to LangSmith. False "
+        "sends only structure, timing, tags and token counts.",
+    )
 
 
 #: Starting abstention thresholds, by embedding provider. Similarity scores are not

@@ -34,6 +34,7 @@ from rag_assistant.vectorstores import (
 if TYPE_CHECKING:
     from rag_assistant.agent.runner import Agent, AgentResult, ApprovalRequest, Decisions
     from rag_assistant.mcp_servers.client import ServerInfo, ToolOutcome
+    from rag_assistant.tracing.recorder import Latency, Trace
 
 app = typer.Typer(
     help="RAG-powered agentic support assistant.",
@@ -55,6 +56,11 @@ agent_app = typer.Typer(
     help="The support agent: reasons, uses the MCP tools, and stops safely.", no_args_is_help=True
 )
 app.add_typer(agent_app, name="agent")
+traces_app = typer.Typer(
+    help="The local trace of agent runs: latency, tokens, tool failures, routing.",
+    no_args_is_help=True,
+)
+app.add_typer(traces_app, name="traces")
 
 
 _CHATTY_LOGGERS = ("pinecone", "openai", "httpx", "httpx2", "httpcore", "httpcore2", "mcp")
@@ -97,6 +103,9 @@ def _load(overrides: dict[str, Any] | None = None, *, root: Path | None = None) 
     quiet = logging.NOTSET if config.settings.app.log_level == "DEBUG" else logging.WARNING
     for name in _CHATTY_LOGGERS:
         logging.getLogger(name).setLevel(quiet)
+    # A LangSmith failure is reported once, in the answer's "Trace:" line, not as SDK warnings.
+    reported = logging.NOTSET if config.settings.app.log_level == "DEBUG" else logging.CRITICAL
+    logging.getLogger("langsmith").setLevel(reported)
     return config
 
 
@@ -948,6 +957,14 @@ def _print_agent_result(result: AgentResult, show_steps: bool) -> None:
         f"Model: {result.model}, agent prompt {result.prompt_version}, "
         f"{result.input_tokens:,} input and {result.output_tokens:,} output tokens{estimated}."
     )
+    if result.langsmith == "sent":
+        typer.echo("Trace: sent to LangSmith.")
+    elif result.langsmith:
+        why = result.langsmith.removeprefix("failed: ")
+        typer.secho(
+            f"Trace: not sent to LangSmith ({why}). The local trace was still written.",
+            fg=typer.colors.YELLOW,
+        )
     if show_steps:
         typer.echo("")
         typer.echo("Tool calls")
@@ -989,6 +1006,10 @@ def _agent_json(result: AgentResult) -> dict[str, Any]:
         "model": result.model,
         "prompt_version": result.prompt_version,
         "tokens": {"input": result.input_tokens, "output": result.output_tokens},
+        "trace_id": result.trace_id,
+        "thread_id": result.thread_id,
+        "settings_fingerprint": result.settings_fingerprint,
+        "langsmith": result.langsmith,
     }
 
 
@@ -1075,13 +1096,14 @@ def _edited_arguments(request: ApprovalRequest) -> dict[str, Any] | None:
 def _build_agent(config: AppConfig) -> Agent:
     from rag_assistant.agent.runner import build_agent
     from rag_assistant.agent.tools import ToolBoxError
+    from rag_assistant.tracing.langsmith import TracingError
 
-    _require_keys(config, ("embeddings", "vector store", "llm"))
+    _require_keys(config, ("embeddings", "vector store", "llm", "tracing"))
     try:
         return build_agent(config)
     except PromptError as exc:
         raise _fail(str(exc), 2) from exc
-    except (EmbeddingError, VectorStoreError, LLMError, ToolBoxError) as exc:
+    except (EmbeddingError, VectorStoreError, LLMError, ToolBoxError, TracingError) as exc:
         raise _fail(str(exc), 1) from exc
 
 
@@ -1264,3 +1286,202 @@ def agent_graph(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(wanted, encoding="utf-8")
     typer.echo(f"Wrote {where}.")
+
+
+# --------------------------------------------------------------------------- #
+# The local trace
+# --------------------------------------------------------------------------- #
+
+LastOption = Annotated[
+    int | None,
+    typer.Option("--last", min=1, help="Only the most recent N questions.", show_default=False),
+]
+
+
+def _read_traces(last: int | None) -> tuple[list[Trace], str]:
+    from rag_assistant.tracing.recorder import TraceError, TraceRecorder
+
+    config = _load()
+    recorder = TraceRecorder(config.resolve(config.settings.paths.traces))
+    try:
+        return recorder.read(last=last), _display(recorder.path, config.root)
+    except TraceError as exc:
+        raise _fail(str(exc), 1) from exc
+
+
+def _latency_row(label: str, value: Latency, width: int) -> str:
+    return (
+        f"  {label:<{width}}  {value.calls:>5}  {value.mean:>9,.1f}  {value.p50:>9,.1f}  "
+        f"{value.p95:>9,.1f}  {value.max:>9,.1f}"
+    )
+
+
+@traces_app.command("summary")
+def traces_summary(
+    last: LastOption = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the summary as JSON.")] = False,
+) -> None:
+    """Summarize the local trace: latency per node, tokens, tool failures, routing.
+
+    Every `agent ask` and `agent chat` question adds one trace to the file, with or
+    without LangSmith.
+    """
+    from rag_assistant.tracing.recorder import as_json as summary_json
+    from rag_assistant.tracing.recorder import summarize
+
+    traces, where = _read_traces(last)
+    if not traces:
+        raise _fail(f"No traces yet in {where}. Ask the agent something first.", 1)
+    summary = summarize(traces)
+    if as_json:
+        typer.echo(json.dumps(summary_json(summary), indent=2, ensure_ascii=False))
+        return
+
+    def counts(values: dict[str, int]) -> str:
+        return ", ".join(f"{name} {count}" for name, count in values.items())
+
+    typer.echo(
+        f"{summary.questions} question{'s' if summary.questions != 1 else ''} in {where}, "
+        f"{summary.first} to {summary.last}."
+    )
+    typer.echo(f"Routes  : {counts(summary.routes)}")
+    outcomes = counts(summary.outcomes)
+    if summary.fallback_reasons:
+        outcomes += f" ({counts(summary.fallback_reasons).replace('_', ' ')})"
+    typer.echo(f"Outcomes: {outcomes}")
+    typer.echo(f"Models  : {counts(summary.models)}")
+    typer.echo(f"Settings: {counts(summary.fingerprints)}")
+
+    width = max(
+        len("waiting for you"),
+        *(len(f"node {name}") for name in summary.nodes),
+        *(len(f"route {name}") for name in summary.by_route_latency),
+    )
+    typer.echo("")
+    typer.echo("Latency in milliseconds")
+    typer.echo(f"  {'':<{width}}  {'calls':>5}  {'mean':>9}  {'p50':>9}  {'p95':>9}  {'max':>9}")
+    typer.echo(_latency_row("whole question", summary.question_latency, width))
+    for name, value in summary.by_route_latency.items():
+        typer.echo(_latency_row(f"route {name}", value, width))
+    for name in ("reason", "approval", "retrieve", "tools", "finish", "fallback"):
+        if name in summary.nodes:
+            typer.echo(_latency_row(f"node {name}", summary.nodes[name], width))
+    if summary.waiting.calls:
+        typer.echo(_latency_row("waiting for you", summary.waiting, width))
+
+    typer.echo("")
+    estimated = ""
+    if summary.estimated_questions == summary.questions:
+        estimated = " (estimated: the offline rule set has no real token counts)"
+    elif summary.estimated_questions:
+        estimated = f" ({summary.estimated_questions} questions with estimated counts)"
+    typer.echo(
+        f"Tokens  : {summary.input_tokens:,} input and {summary.output_tokens:,} output over "
+        f"{summary.model_turns} model turn{'s' if summary.model_turns != 1 else ''}; "
+        f"{summary.input_tokens / summary.questions:,.0f} input and "
+        f"{summary.output_tokens / summary.questions:,.0f} output per question{estimated}."
+    )
+    typer.echo(
+        f"Failures: {summary.tool_errors} tool call{'s' if summary.tool_errors != 1 else ''} "
+        f"failed, {summary.model_errors} model call{'s' if summary.model_errors != 1 else ''} "
+        f"failed, {summary.rejected_replies} "
+        f"repl{'ies' if summary.rejected_replies != 1 else 'y'} rejected by the answer check."
+    )
+
+    if summary.tools:
+        tool_width = max(len("tool"), *(len(name) for name in summary.tools))
+        typer.echo("")
+        typer.echo("Tool calls")
+        typer.echo(
+            f"  {'tool':<{tool_width}}  {'calls':>5}  {'failed':>6}  {'declined':>8}  "
+            f"{'mean ms':>9}"
+        )
+        for name, stats in summary.tools.items():
+            typer.echo(
+                f"  {name:<{tool_width}}  {stats.calls:>5}  {stats.errors:>6}  "
+                f"{stats.rejected:>8}  {stats.latency.mean:>9,.1f}"
+            )
+
+    typer.echo("")
+    typer.echo("Routing decisions")
+    for step, count in summary.transitions.items():
+        typer.echo(f"  {count:>5}  {step}")
+    if summary.langsmith_sent or summary.langsmith_failed:
+        typer.echo("")
+        typer.echo(
+            f"LangSmith: {summary.langsmith_sent} sent, {summary.langsmith_failed} not sent."
+        )
+
+
+@traces_app.command("show")
+def traces_show(last: LastOption = 1) -> None:
+    """Show recent questions step by step: each node, its time, its tokens, its tool calls."""
+    traces, where = _read_traces(last)
+    if not traces:
+        raise _fail(f"No traces yet in {where}. Ask the agent something first.", 1)
+    for index, trace in enumerate(traces):
+        if index:
+            typer.echo("")
+        reason = (
+            f" ({trace['fallback_reason'].replace('_', ' ')})" if trace["fallback_reason"] else ""
+        )
+        typer.echo(
+            f"{trace['started_at']}  {trace['route']}, {trace['outcome']}{reason}, "
+            f"{trace['duration_ms']:,.0f} ms  [{trace['trace_id']}]"
+        )
+        typer.echo(f"Q: {trace['question']}")
+        typer.echo(f"A: {trace['answer']}")
+        tools = list(trace["tools"])
+        for event in trace["nodes"]:
+            line = f"  {event['node']:<9} {event['ms']:>9,.1f} ms"
+            if event["status"] == "paused":
+                line += "  paused for approval"
+            elif event["status"] == "error":
+                line += "  raised an error"
+            if event["input_tokens"] or event["output_tokens"]:
+                line += f"  {event['input_tokens']:,} in / {event['output_tokens']:,} out tokens"
+            if event["note"]:
+                line += f"  {event['note'].replace('_', ' ')}"
+            typer.echo(line)
+            for tool in tools[: event["tool_calls"]]:
+                decided = f", {tool['approval']}" if tool["approval"] else ""
+                detail = f": {tool['detail']}" if tool["detail"] else ""
+                typer.echo(
+                    f"      {tool['name']} ({tool['access']}{decided}) {tool['result']}, "
+                    f"{tool['ms']:,.1f} ms{detail}"
+                )
+            tools = tools[event["tool_calls"] :]
+        if trace["waiting_ms"]:
+            typer.echo(f"  waited {trace['waiting_ms']:,.0f} ms for approval")
+        estimated = " (estimated)" if trace["tokens_estimated"] else ""
+        typer.echo(
+            f"  {trace['model']}, agent prompt {trace['prompt_version']}, settings "
+            f"{trace['settings_fingerprint']}; {trace['input_tokens']:,} input and "
+            f"{trace['output_tokens']:,} output tokens{estimated}; {trace['retries']} "
+            f"failure{'s' if trace['retries'] != 1 else ''}"
+            + (f"; LangSmith: {trace['langsmith']}" if trace["langsmith"] else "")
+        )
+
+
+@traces_app.command("clear")
+def traces_clear(
+    yes: Annotated[bool, typer.Option("--yes", help="Do not ask for confirmation.")] = False,
+) -> None:
+    """Delete the local trace file."""
+    from rag_assistant.tracing.recorder import TraceError, TraceRecorder
+
+    config = _load()
+    recorder = TraceRecorder(config.resolve(config.settings.paths.traces))
+    where = _display(recorder.path, config.root)
+    if not recorder.path.exists():
+        typer.echo(f"There is no trace file at {where}.")
+        return
+    if not yes:
+        typer.confirm(f"Delete {where}?", default=False, abort=True)
+    try:
+        count = recorder.clear()
+    except TraceError:
+        recorder.path.unlink(missing_ok=True)
+        typer.echo(f"Deleted {where}.")
+        return
+    typer.echo(f"Deleted {where} ({count} trace{'s' if count != 1 else ''}).")

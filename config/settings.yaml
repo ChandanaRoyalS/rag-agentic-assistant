@@ -21,6 +21,7 @@ paths:                         # relative to the repository root
   eval_results: evals/results  # outputs of evaluation runs
   tickets: data/tickets/tickets.json             # working ticket store (generated, git-ignored)
   tickets_seed: data/fixtures/tickets.seed.json  # synthetic tickets the store starts from
+  traces: data/traces/agent.jsonl                # local trace of every agent question (git-ignored)
 
 ingestion:                     # tuned with RAGAS in Step 11
   chunk_size: 400              # most tokens in one chunk (estimated)
@@ -68,6 +69,8 @@ agent:
   mcp_transport: in-process    # in-process | stdio (each server as a separate program)
   escalation_contact: support@calderwick.example   # where the fallback sends people
 
-tracing:                       # used from Step 9
-  provider: none               # none | langsmith
-  project: rag-agentic-assistant
+tracing:                       # a local trace file is always written; this adds LangSmith
+  provider: none               # none | langsmith (needs LANGSMITH_API_KEY)
+  project: rag-agentic-assistant   # LangSmith project the traces go to
+  endpoint: null               # null = US region; EU accounts: https://eu.api.smith.langchain.com
+  send_content: true           # false = send structure, timing and token counts, but no text

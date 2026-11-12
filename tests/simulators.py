@@ -1,18 +1,20 @@
-"""Small stand-ins for the Pinecone, OpenAI and Claude HTTP APIs, so the real SDKs run offline.
+"""Small stand-ins for the Pinecone, OpenAI, Claude and LangSmith HTTP APIs.
 
-The tests point the real ``pinecone``, ``openai`` and ``anthropic`` clients at these servers on
-the loopback interface. That checks two things the project cannot check any
-other way without accounts: that every call the project makes passes the SDK's
-own validation, and what the SDK then puts on the wire and raises on errors.
+The tests point the real ``pinecone``, ``openai``, ``anthropic`` and ``langsmith`` clients at
+these servers on the loopback interface, so the real SDKs run offline. That checks two
+things the project cannot check any other way without accounts: that every call the
+project makes passes the SDK's own validation, and what the SDK then puts on the wire and
+raises on errors.
 
 They do not prove how the hosted services behave. The response shapes are read
 from the SDKs' parsers (``pinecone`` 10.3 with API version 2026-07, ``openai``
-3.49, ``anthropic`` 2.8), and filtering, scoring and answering are simple
+3.49, ``anthropic`` 2.8, ``langsmith`` 0.14), and filtering, scoring and answering are simple
 reimplementations. The live path still has to be confirmed by a real run.
 """
 
 from __future__ import annotations
 
+import email
 import json
 import math
 import threading
@@ -22,6 +24,25 @@ from typing import Any
 from rag_assistant.embeddings import HashingEmbedder
 from rag_assistant.ingestion.chunking import count_tokens
 from rag_assistant.llm import ExtractiveModel, Message
+
+
+def _multipart_fields(content_type: str, raw: bytes) -> dict[str, Any]:
+    """The named parts of a multipart form body, each parsed as JSON where it is JSON."""
+    message = email.message_from_bytes(
+        b"MIME-Version: 1.0\r\nContent-Type: " + content_type.encode() + b"\r\n\r\n" + raw
+    )
+    fields: dict[str, Any] = {}
+    for part in message.walk():
+        name = part.get_param("name", header="content-disposition")
+        if not isinstance(name, str):
+            continue
+        payload = part.get_payload(decode=True)
+        text = payload.decode("utf-8") if isinstance(payload, bytes) else ""
+        try:
+            fields[name] = json.loads(text)
+        except json.JSONDecodeError:
+            fields[name] = text
+    return {"multipart": fields}
 
 
 class _JsonServer:
@@ -64,7 +85,12 @@ class _JsonServer:
 
             def _respond(self, method: str) -> None:
                 length = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(length)) if length else None
+                raw = self.rfile.read(length) if length else b""
+                kind = self.headers.get("Content-Type") or ""
+                if kind.startswith("multipart/form-data"):
+                    body: Any = _multipart_fields(kind, raw)
+                else:
+                    body = json.loads(raw) if raw else None
                 with simulator._lock:
                     simulator.requests.append((method, self.path, body))
                     simulator.headers.append({k.lower(): v for k, v in self.headers.items()})
@@ -272,6 +298,73 @@ def _tool_use_problem(body: Any) -> str:
         if sorted(asked) != sorted(answered):
             return "tool_use ids were found without tool_result blocks immediately after"
     return ""
+
+
+class LangSmithSimulator(_JsonServer):
+    """Receives traces the way the LangSmith API does, and keeps what it was sent.
+
+    By default it tells the client to use the JSON batch endpoint. With ``multipart``
+    set it tells the client to use the multipart endpoint, as the hosted service
+    does, where a run's inputs, outputs and events travel as parts of their own.
+    Either way each run arrives as a "post" when it starts and a "patch" when it
+    ends; :meth:`runs` merges them.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.reject_api_key = False
+        self.multipart = False
+
+    def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
+        route = path.split("?")[0]
+        if method == "GET" and route == "/info":
+            return (
+                200,
+                {
+                    "version": "0.12.0",
+                    "batch_ingest_config": {
+                        "use_multipart_endpoint": self.multipart,
+                        "size_limit": 100,
+                        "size_limit_bytes": 20_971_520,
+                        "scale_up_nthreads_limit": 4,
+                        "scale_up_qsize_trigger": 1000,
+                        "scale_down_nempty_trigger": 4,
+                    },
+                },
+                {},
+            )
+        if self.reject_api_key:
+            return 401, {"detail": "Invalid token"}, {}
+        if method == "POST" and route == "/runs/batch" and not self.multipart:
+            return 200, {}, {}
+        if method == "POST" and route == "/runs/multipart" and self.multipart:
+            return 202, {}, {}
+        return 404, {"detail": "not found"}, {}
+
+    def runs(self) -> list[dict[str, Any]]:
+        """Every run received, start and end merged, in the order they started."""
+        merged: dict[str, dict[str, Any]] = {}
+
+        def merge(run_id: str, fields: dict[str, Any]) -> None:
+            known = merged.setdefault(run_id, {})
+            known.update({key: value for key, value in fields.items() if value is not None})
+
+        for _, path, body in list(self.requests):
+            if not isinstance(body, dict):
+                continue
+            if path.startswith("/runs/batch"):
+                for kind in ("post", "patch"):
+                    for run in body.get(kind, []):
+                        merge(run["id"], run)
+            elif path.startswith("/runs/multipart"):
+                # Parts are named post.<id>, patch.<id> and post.<id>.<field>.
+                for name, value in body["multipart"].items():
+                    _, run_id, *field = name.split(".")
+                    merge(run_id, {field[0]: value} if field else value)
+        return list(merged.values())
+
+    def named(self, name: str) -> list[dict[str, Any]]:
+        return [run for run in self.runs() if run.get("name") == name]
 
 
 class PineconeSimulator(_JsonServer):
