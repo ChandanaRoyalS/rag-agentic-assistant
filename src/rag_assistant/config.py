@@ -104,12 +104,30 @@ class IngestionSettings(_Section):
 class EmbeddingSettings(_Section):
     provider: Literal["mock", "openai"] = "mock"
     model: str = "text-embedding-3-small"
+    dimensions: int | None = Field(
+        default=None,
+        ge=8,
+        le=20000,
+        description="Vector length. Empty means the model's own length.",
+    )
+    batch_size: int = Field(default=128, ge=1, le=2048, description="Texts per request.")
+    max_retries: int = Field(
+        default=5, ge=0, le=10, description="Retries after a rate limit, timeout or server error."
+    )
 
 
 class VectorStoreSettings(_Section):
     provider: Literal["local", "pinecone"] = "local"
-    index_name: str = "support-kb"
-    namespace: str = "default"
+    index_name: str = Field(
+        default="support-kb",
+        pattern=r"^[a-z0-9]([a-z0-9-]{0,43}[a-z0-9])?$",
+        description="Lowercase letters, digits and hyphens, at most 45 characters.",
+    )
+    namespace: str = Field(default="default", pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    cloud: Literal["aws", "gcp", "azure"] = Field(
+        default="aws", description="Where a new Pinecone index is created."
+    )
+    region: str = Field(default="us-east-1", description="Region for a new Pinecone index.")
 
 
 class RetrievalSettings(_Section):

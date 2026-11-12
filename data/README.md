@@ -5,7 +5,7 @@
 | `data/corpus/` | Synthetic sample knowledge base: 412 support and policy documents | yes |
 | `data/private/` | **Your own documents.** Create this folder yourself | **no, ignored** |
 | `data/processed/` | `chunks.jsonl` and `chunk_report.json`, written by `rag-assistant chunk` | no, regenerated |
-| `data/index/` | Local vector index and ingestion state | no, regenerated |
+| `data/index/` | Local vector index, written by `rag-assistant ingest` | no, regenerated |
 
 ## The sample corpus
 
@@ -64,6 +64,19 @@ committed files and the generator disagree.
    rag-assistant chunk --source data/private             # write data/processed/
    ```
 
+   Then build a searchable index from them. Give your documents their own index name so they
+   do not replace the sample corpus in the default one:
+
+   ```bash
+   export RAG_VECTOR_STORE__INDEX_NAME=my-docs
+   rag-assistant ingest --source data/private --dry-run  # the plan; sends and writes nothing
+   rag-assistant ingest --source data/private
+   rag-assistant search "a question about your documents"
+   ```
+
+   `ingest` makes the index match the folder it is given: chunks from any other folder that are
+   in the same index and namespace are removed.
+
 3. Before committing, run `git status` and confirm nothing under `data/private/` or
    `data/processed/` is listed. Both are git-ignored, because chunks contain your documents'
    text.
@@ -90,9 +103,13 @@ How a folder of your own is read:
 What leaves your machine:
 
 - Loading, cleaning and chunking never use the network.
-- With the default offline providers, nothing leaves your machine in later stages either.
-- With live providers switched on, later stages will send document text to OpenAI (to embed it
-  and to answer questions) and store vectors with chunk metadata in your Pinecone index. Do
-  not ingest anything you are not permitted to send to those services.
+- With the default offline providers, `ingest` and `search` do not use it either. Vectors,
+  chunk text and metadata stay in `data/index/`, which is git-ignored.
+- With `embedding.provider: openai`, `ingest` sends each new or changed chunk's text, with
+  its document title, to OpenAI to be embedded. `search` sends the query.
+- With `vector_store.provider: pinecone`, `ingest` stores each chunk in your Pinecone index:
+  its vector, its full text, and its metadata (document ID, title, source path, section
+  headings, type, region, status, version, dates).
+- `ingest --dry-run` sends no document text to either service.
 
-Embedding and indexing the chunks arrives in Step 4.
+Do not ingest anything you are not permitted to send to those services.

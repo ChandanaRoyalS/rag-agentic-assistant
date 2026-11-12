@@ -24,14 +24,19 @@ ingestion:                     # tuned with RAGAS in Step 11
   chunk_overlap: 60            # tokens repeated between parts when one long section is split
   boilerplate_patterns: []     # extra regular expressions for page furniture to drop
 
-embedding:                     # used from Step 4
-  provider: mock               # mock (offline, deterministic) | openai
-  model: text-embedding-3-small
+embedding:
+  provider: mock               # mock (offline, deterministic, matches on shared words) | openai
+  model: text-embedding-3-small  # used when provider is openai
+  dimensions: null             # vector length; null = the model's own (1536 for this model)
+  batch_size: 128              # texts per embedding request
+  max_retries: 5               # retries after a rate limit, timeout or server error
 
-vector_store:                  # used from Step 4
-  provider: local              # local (on-disk, offline) | pinecone
-  index_name: support-kb
+vector_store:
+  provider: local              # local (one file under paths.index, offline) | pinecone
+  index_name: support-kb       # created on first ingest if it does not exist
   namespace: default
+  cloud: aws                   # where a new Pinecone index is created
+  region: us-east-1
 
 retrieval:                     # used from Step 5
   top_k: 5                     # chunks passed to the model

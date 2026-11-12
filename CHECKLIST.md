@@ -3,15 +3,16 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Step 3 of 14 complete.** Next: Step 4 (embeddings and vector index).
+**Status: Steps 1–3 complete. Step 4 is built and verified offline; its live run with real
+OpenAI and Pinecone keys is still open.** Next: that live run, then Step 5 (RAG answers).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
 | 1 | Project foundation: scaffold, configuration, tooling | none | ✅ done |
 | 2 | Synthetic corpus of 400+ support and policy documents | 1 | ✅ done |
 | 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ✅ done |
-| 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ⬜ next |
-| 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ⬜ |
+| 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | 🟡 offline done, live run open |
+| 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ⬜ next |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ⬜ |
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ |
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ |
@@ -131,22 +132,25 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
       distribution, anything skipped and why).
 - [x] Unit tests cover cleaning rules and chunk-boundary cases.
 
-### Step 4 — Ingestion II: embeddings and vector index, safe to re-run
+### Step 4 — Ingestion II: embeddings and vector index, safe to re-run 🟡
 
 **Goal:** chunks become searchable vectors, and re-running never duplicates or wastes work.
 **Depends on:** 3. **Credentials:** OpenAI and Pinecone for the live path.
 
-- [ ] An embedding interface with two implementations: OpenAI `text-embedding-3-small`
+- [x] An embedding interface with two implementations: OpenAI `text-embedding-3-small`
       (batched, with retry and backoff) and a deterministic offline embedder.
-- [ ] A vector-store interface with two implementations: Pinecone (index created if missing;
+- [x] A vector-store interface with two implementations: Pinecone (index created if missing;
       dimension and metric verified) and a local on-disk store with the same query and
       metadata-filter semantics.
-- [ ] Re-running with no changes makes zero embedding calls and zero writes. Changing one
+- [x] Re-running with no changes makes zero embedding calls and zero writes. Changing one
       document re-embeds only its changed chunks. Chunks removed from the corpus are removed
       from the index. All three are tested offline.
-- [ ] `rag-assistant ingest` runs the whole pipeline; `--dry-run` prints the plan, including a
+- [x] `rag-assistant ingest` runs the whole pipeline; `--dry-run` prints the plan, including a
       token count, before anything is sent.
 - [ ] Live path verified by a real run with keys, with index statistics recorded.
+      *(Open. It needs the maintainer's own OpenAI and Pinecone keys; the commands are in the
+      README under "Going live". Until it is done, the OpenAI and Pinecone code has only been
+      run against local stand-ins for those services.)*
 
 ### Step 5 — RAG answers: filtered retrieval, citations, abstention
 
@@ -303,8 +307,8 @@ re-checked in detail at the step that first uses it.
 |-------------------|---------------------|-------------|
 | GPT-4o mini | OpenAI deprecated `gpt-4o-mini-2024-07-18` on 2026-10-14; **shutdown 2027-01-14**; OpenAI recommends `gpt-6-luna` | Stays the default, as specified, while it exists. The model is one setting (`llm.model`). Live baselines must be recorded before the shutdown date, and results always name the model. **Open decision before Step 5:** evaluate on GPT-4o mini only, or also on a successor. |
 | `text-embedding-3-small` | Not listed as deprecated on OpenAI's deprecations page | No change |
-| OpenAI Python SDK | `openai` 3.49.0 | Check SDK docs in Step 4 |
-| Pinecone | Package is `pinecone` 10.3.0; the old name `pinecone-client` stopped at 6.0.0 (Feb 2025) | Use `pinecone`; check docs in Step 4 |
+| OpenAI Python SDK | `openai` 3.49.0. Embeddings: `client.embeddings.create(model, input, dimensions, encoding_format)`; at most 2,048 inputs and 300,000 tokens per request, 8,192 tokens per input | Used as documented. The client's own retries are switched off because the embedder retries itself, where the attempts are counted and tested |
+| Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Not yet run against the hosted service (see open items) |
 | LangGraph | `langgraph` 1.2.20; human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Check docs in Steps 7 and 8 |
 | LangSmith | `langsmith` 0.14.17; variables are `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT` | `.env.example` uses these names |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28); `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 chooses: `mcp` 1.30.x with the adapter, or `mcp` 2.x with a small adapter in this repo |
@@ -314,11 +318,16 @@ re-checked in detail at the step that first uses it.
 
 ## Open items
 
-- **macOS:** `make setup && make check` has been verified on Linux only so far.
+- **Step 4 live run.** Nothing in this repository has called OpenAI or Pinecone yet. The
+  offline tests drive the real `openai` and `pinecone` SDKs against local stand-ins, which
+  proves the calls are well-formed and shows what goes on the wire. It does not prove how the
+  hosted services answer. Three things in particular can only be confirmed live: Pinecone
+  accepting metadata fields that were never declared in the schema and filtering on them;
+  `include_fields=["*"]` on search returning the stored fields; and how long Pinecone takes to
+  show new writes in its counts.
 - **Token counts are estimates.** Chunk sizes are measured with a built-in estimate
-  (`estimate-v1`), not the OpenAI tokenizer, and the estimate has not been compared with it:
-  the tokenizer's data file could not be downloaded where this was built. Step 4 compares the
-  two on the first live embedding run, which reports real token counts.
+  (`estimate-v1`), not the OpenAI tokenizer. The first live `ingest` prints the token count
+  OpenAI reports next to the estimate; that ratio has not been measured yet.
 - **Default chunk size.** At the default of 400 nearly every sample article fits in one chunk
   (416 chunks for 412 documents). That is the starting point, not a tuned value: Step 11
   measures smaller sizes with RAGAS before anything is claimed about which is better.
@@ -401,3 +410,45 @@ Verified by running:
 
 Not verified: the token estimate against the OpenAI tokenizer, and anything on macOS (see
 open items).
+
+### 2026-11-11 — macOS verified
+
+The maintainer ran `make setup && make check` on macOS (Python 3.12.14 through
+uv) at the Step 3 commit: lint and type check clean, 195 tests passed. `rag-assistant chunk`
+wrote a `chunks.jsonl` with the same checksum as the Linux runs. This closes the macOS open
+item.
+
+### 2026-11-11 — Step 4 built and verified offline; live run open
+
+`rag-assistant ingest` chunks the corpus, embeds what changed and brings the vector index up
+to date. `rag-assistant search` shows the closest chunks for a query, with optional metadata
+filters. With the default offline providers on the sample corpus: 416 chunks embedded (about
+92,903 estimated tokens) and stored; a second run reports 416 unchanged, embeds nothing and
+does not rewrite the index file.
+
+Verified by running:
+
+- The full suite, 361 tests, from fresh copies on Python 3.11, 3.12 and 3.13, with lint and
+  strict type checking clean; and on Python 3.11 with the lowest dependency versions that
+  `pyproject.toml` allows. The local index file has the same checksum on all three versions.
+- Every vector-store test and every incremental-ingestion test against both stores: the
+  on-disk store, and the Pinecone store through the real `pinecone` SDK talking to a local
+  simulator. One test loads the same records into both and requires identical ranking,
+  scores and metadata for a set of queries and filters.
+- The three re-run guarantees, on both stores: no change means no embedding and no write;
+  editing one section embeds one chunk and deletes one; a removed document's chunks leave
+  the index. Also: a metadata-only change replaces the record under the same ID, switching
+  the embedding model re-embeds everything, and an interrupted run resumes without redoing
+  the batches already written.
+- The OpenAI embedder against a scripted client and against the real `openai` SDK talking
+  to a local simulator: batching, order, retry with backoff, `Retry-After`, giving up after
+  the configured retries, and no retry for a rejected key, an exhausted quota or a bad
+  request.
+- The commands end to end, including the live configuration (`openai` + `pinecone`) pointed
+  at the simulators: a dry run sends no text and creates no index; a second `ingest` makes no
+  embedding request and no write request.
+- 29 deliberate defects planted one at a time (for example: stale chunks never deleted,
+  everything re-embedded each run, filters ignored, index shape not checked, failed writes
+  ignored, no backoff, dry run writes). The suite failed for every one.
+
+Not verified: anything against the real OpenAI or Pinecone services (see open items).

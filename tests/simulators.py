@@ -1,0 +1,310 @@
+"""Small stand-ins for the Pinecone and OpenAI HTTP APIs, so the real SDKs run offline.
+
+The tests point the real ``pinecone`` and ``openai`` clients at these servers on
+the loopback interface. That checks two things the project cannot check any
+other way without accounts: that every call the project makes passes the SDK's
+own validation, and what the SDK then puts on the wire and raises on errors.
+
+They do not prove how the hosted services behave. The response shapes are read
+from the SDKs' parsers (``pinecone`` 10.3 with API version 2026-07, ``openai``
+3.49), and filtering and scoring are simple reimplementations. The live path
+still has to be confirmed by a real run.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+from rag_assistant.embeddings import HashingEmbedder
+from rag_assistant.ingestion.chunking import count_tokens
+
+
+class _JsonServer:
+    """A JSON-over-HTTP server on a free loopback port, with a log of what it received."""
+
+    def __init__(self) -> None:
+        self.requests: list[tuple[str, str, Any]] = []  # (method, path, body)
+        self.headers: list[dict[str, str]] = []
+        self._lock = threading.Lock()
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
+        self._thread = threading.Thread(
+            target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+        )
+        self._thread.start()
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self._server.server_address[1]}"
+
+    def close(self) -> None:
+        self._server.shutdown()
+        self._server.server_close()
+        self._thread.join(timeout=5)
+
+    def calls(self, suffix: str) -> list[Any]:
+        """Bodies of the requests whose path ends with ``suffix``."""
+        return [body for _, path, body in self.requests if path.endswith(suffix)]
+
+    def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
+        raise NotImplementedError
+
+    def _handler(self) -> type[BaseHTTPRequestHandler]:
+        simulator = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, format: str, *args: Any) -> None:
+                pass  # keep test output quiet
+
+            def _respond(self, method: str) -> None:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length)) if length else None
+                with simulator._lock:
+                    simulator.requests.append((method, self.path, body))
+                    simulator.headers.append({k.lower(): v for k, v in self.headers.items()})
+                    status, payload, extra = simulator.handle(method, self.path, body)
+                data = json.dumps(payload).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                for name, value in extra.items():
+                    self.send_header(name, value)
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self) -> None:
+                self._respond("GET")
+
+            def do_POST(self) -> None:
+                self._respond("POST")
+
+        return Handler
+
+
+class OpenAISimulator(_JsonServer):
+    """Answers ``POST /v1/embeddings`` with deterministic vectors.
+
+    ``failures`` is a list of ``(status, headers, error code)`` returned, in order,
+    before requests start succeeding.
+    """
+
+    def __init__(self, dimension: int = 1536) -> None:
+        super().__init__()
+        self.dimension = dimension
+        self.failures: list[tuple[int, dict[str, str], str]] = []
+
+    @property
+    def base_url(self) -> str:
+        return f"{self.url}/v1"
+
+    def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
+        if method != "POST" or path != "/v1/embeddings":
+            return 404, {"error": {"message": "not found", "type": "invalid_request_error"}}, {}
+        if self.failures:
+            status, headers, code = self.failures.pop(0)
+            error = {"message": f"simulated {status}", "type": "error", "code": code}
+            return status, {"error": error}, headers
+        texts = [body["input"]] if isinstance(body["input"], str) else body["input"]
+        embedder = HashingEmbedder(body.get("dimensions") or self.dimension)
+        tokens = sum(count_tokens(text) for text in texts)
+        payload = {
+            "object": "list",
+            "model": body["model"],
+            "data": [
+                {"object": "embedding", "index": i, "embedding": vector}
+                for i, vector in enumerate(embedder.embed_documents(texts))
+            ],
+            "usage": {"prompt_tokens": tokens, "total_tokens": tokens},
+        }
+        return 200, payload, {}
+
+
+def _matches(document: dict[str, Any], condition: dict[str, Any] | None) -> bool:
+    if not condition:
+        return True
+    for key, wanted in condition.items():
+        if key == "$and":
+            if not all(_matches(document, clause) for clause in wanted):
+                return False
+        elif isinstance(wanted, dict):
+            for operator, value in wanted.items():
+                if operator == "$eq":
+                    if document.get(key) != value:
+                        return False
+                elif operator == "$in":
+                    if document.get(key) not in value:
+                        return False
+                else:
+                    raise ValueError(f"operator {operator} is not simulated")
+        elif document.get(key) != wanted:
+            return False
+    return True
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(x * x for x in b))
+    return (
+        sum(x * y for x, y in zip(a, b, strict=True)) / (norm_a * norm_b)
+        if norm_a and norm_b
+        else 0.0
+    )
+
+
+class PineconeSimulator(_JsonServer):
+    """Holds the simulated account: its indexes and their documents."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.indexes: dict[str, dict[str, Any]] = {}
+        self.documents: dict[str, dict[str, dict[str, Any]]] = {}  # namespace -> id -> document
+        self.reject_api_key = False
+        self.unknown_namespace_is_404 = False  # answer reads of an unwritten namespace with 404
+        self.stats_lag = 0  # how many statistics calls still report the previous counts
+        self._reported: dict[str, int] = {}
+
+    def add_index(self, name: str, fields: dict[str, Any]) -> None:
+        self.indexes[name] = {
+            "schema": {"fields": fields},
+            "deployment": {"deployment_type": "managed", "cloud": "aws", "region": "us-east-1"},
+        }
+
+    # -- request handling --------------------------------------------------- #
+
+    def _index_json(self, name: str) -> dict[str, Any]:
+        index = self.indexes[name]
+        return {
+            "name": name,
+            "host": self.url,
+            "schema": index["schema"],
+            "deployment": index["deployment"],
+            "status": {"ready": True, "state": "Ready"},
+            "deletion_protection": "disabled",
+        }
+
+    def _dimension(self) -> int | None:
+        for index in self.indexes.values():
+            for field in index["schema"]["fields"].values():
+                if field.get("type") == "dense_vector":
+                    return int(field["dimension"])
+        return None
+
+    def handle(self, method: str, path: str, body: Any) -> tuple[int, Any, dict[str, str]]:
+        status, payload = self._route(method, path, body)
+        return status, payload, {}
+
+    def _route(self, method: str, path: str, body: Any) -> tuple[int, Any]:
+        not_found = (404, {"error": {"code": "NOT_FOUND", "message": "not found"}, "status": 404})
+        if self.reject_api_key:
+            return 401, {"error": {"code": "UNAUTHENTICATED", "message": "bad key"}, "status": 401}
+        parts = path.strip("/").split("/")
+
+        if method == "GET" and parts[0] == "indexes" and len(parts) == 2:
+            return (200, self._index_json(parts[1])) if parts[1] in self.indexes else not_found
+        if method == "POST" and path == "/indexes":
+            self.indexes[body["name"]] = {
+                "schema": body["schema"],
+                "deployment": body["deployment"],
+            }
+            return 201, self._index_json(body["name"])
+        if method == "POST" and path == "/describe_index_stats":
+            counts = {name: len(docs) for name, docs in self.documents.items() if docs}
+            if self.stats_lag > 0:
+                self.stats_lag -= 1
+                counts = dict(self._reported)
+            else:
+                self._reported = dict(counts)
+            return 200, {
+                "namespaces": {name: {"vectorCount": n} for name, n in counts.items()},
+                "dimension": self._dimension(),
+                "indexFullness": 0.0,
+                "totalVectorCount": sum(counts.values()),
+            }
+        if (
+            method != "POST"
+            or len(parts) != 4
+            or parts[0] != "namespaces"
+            or parts[2] != "documents"
+        ):
+            return not_found
+
+        namespace, operation = parts[1], parts[3]
+        if (
+            self.unknown_namespace_is_404
+            and operation != "upsert"
+            and namespace not in self.documents
+        ):
+            return not_found
+        stored = self.documents.setdefault(namespace, {})
+        usage = {"read_units": 1}
+        if operation == "upsert":
+            dimension = self._dimension()
+            for document in body["documents"]:
+                vector = document.get("embedding")
+                if not isinstance(vector, list) or len(vector) != dimension:
+                    message = f"document {document.get('_id')} needs an embedding of {dimension}"
+                    return 400, {
+                        "error": {"code": "INVALID_ARGUMENT", "message": message},
+                        "status": 400,
+                    }
+            for document in body["documents"]:
+                stored[document["_id"]] = document
+            return 200, {"upserted_count": len(body["documents"])}
+        if operation == "list":
+            ids = sorted(stored)
+            start = int(body.get("pagination_token") or 0)
+            limit = int(body.get("limit") or 100)
+            page: dict[str, Any] = {
+                "documents": [{"_id": record_id} for record_id in ids[start : start + limit]],
+                "namespace": namespace,
+                "usage": usage,
+            }
+            if start + limit < len(ids):
+                page["pagination"] = {"next": str(start + limit)}
+            return 200, page
+        if operation == "fetch":
+            include = body.get("include_fields")
+            found = {}
+            for record_id in body.get("ids") or []:
+                if record_id in stored:
+                    document = stored[record_id]
+                    fields = (
+                        document
+                        if not include or include == ["*"]
+                        else {k: v for k, v in document.items() if k in include}
+                    )
+                    found[record_id] = {**fields, "_id": record_id}
+            return 200, {"documents": found, "namespace": namespace, "usage": usage}
+        if operation == "delete":
+            if body.get("delete_all"):
+                stored.clear()
+            for record_id in body.get("ids") or []:
+                stored.pop(record_id, None)
+            return 200, {}
+        if operation == "search":
+            clause = body["score_by"][0]
+            ranked = sorted(
+                (
+                    (_cosine(document[clause["field"]], clause["values"]), record_id)
+                    for record_id, document in stored.items()
+                    if _matches(document, body.get("filter"))
+                ),
+                key=lambda item: (-item[0], item[1]),
+            )[: body["top_k"]]
+            include = body.get("include_fields") or []
+            matches = []
+            for score, record_id in ranked:
+                document = stored[record_id]
+                fields = (
+                    document
+                    if include == ["*"]
+                    else {k: v for k, v in document.items() if k in include}
+                )
+                matches.append({**fields, "_id": record_id, "_score": score})
+            return 200, {"matches": matches, "namespace": namespace, "usage": usage}
+        return not_found

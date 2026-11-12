@@ -7,7 +7,8 @@ the passages it used, declines to answer when retrieval is weak, and can act on 
 MCP tools only after a human approves. Every part is built to run two ways: fully offline on
 mock providers, with no accounts or keys, and live against OpenAI, Pinecone and LangSmith.
 
-> **Status: under construction — Step 3 of 14 complete.**
+> **Status: under construction — Steps 1–3 complete; Step 4 works offline and its live run
+> with real keys is still open.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -27,6 +28,13 @@ mock providers, with no accounts or keys, and live against OpenAI, Pinecone and 
   text, removes markup and page furniture, normalizes the text, and writes section-aware
   chunks with metadata and stable, content-based IDs. Running it again on unchanged files
   writes the same bytes.
+- **Embedding and indexing, safe to re-run.** `rag-assistant ingest` embeds the chunks and
+  loads them into a vector index. Run it again and only what changed is embedded; chunks that
+  no longer exist are removed. Offline it uses a deterministic embedder and an index in one
+  local file; with keys it uses OpenAI `text-embedding-3-small` and Pinecone. **The OpenAI
+  and Pinecone path has so far only been run against local stand-ins for those services.**
+- **`rag-assistant search`.** Shows the chunks closest to a question, with scores and
+  optional metadata filters. Retrieval only; answers arrive in Step 5.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -36,7 +44,7 @@ mock providers, with no accounts or keys, and live against OpenAI, Pinecone and 
 |------------|------|--------|
 | Synthetic corpus of 400+ support and policy documents | 2 | done |
 | Ingestion: clean, normalize, section-aware chunks with metadata | 3 | done |
-| Ingestion: embeddings and vector index, safe to re-run | 4 | planned |
+| Ingestion: embeddings and vector index, safe to re-run | 4 | works offline; live run open |
 | RAG answers with inline citations and abstention | 5 | planned |
 | MCP servers for ticketing and knowledge base | 6 | planned |
 | LangGraph ReAct agent with human approval for write actions | 7–8 | planned |
@@ -60,7 +68,8 @@ make check     # lint + type check + tests, all offline
 make doctor    # which providers are selected, and are they ready?
 
 .venv/bin/rag-assistant corpus generate --check   # corpus matches its generator
-.venv/bin/rag-assistant chunk                     # clean and chunk it into data/processed/
+.venv/bin/rag-assistant ingest                    # chunk, embed and index it (offline)
+.venv/bin/rag-assistant search "how long do I have to ask for a refund" --filter region=eu
 ```
 
 `make doctor` on a fresh clone reports:
@@ -154,11 +163,93 @@ OpenAI tokenizer, so that chunking works offline; the two have not been compared
 the default size nearly every sample article fits in one chunk; whether smaller chunks retrieve
 better is measured in Step 11, not assumed.
 
+## Ingestion: from chunks to a searchable index
+
+```bash
+rag-assistant ingest --dry-run   # the plan and a token count; sends and writes nothing
+rag-assistant ingest             # chunk, embed what changed, update the index
+rag-assistant ingest             # again: nothing to do
+rag-assistant search "error DSK-4402 routing rule" --top-k 3
+rag-assistant search "refund window" --filter region=eu,uk --filter status=current
+```
+
+A first run on the sample corpus, offline:
+
+```text
+Embeddings  : mock (hashing-v1, 512 values per vector)
+Vector store: local (data/index/support-kb/default.jsonl), cosine similarity
+Plan
+  new       : 416 chunks to embed and add
+  changed   : 0 chunks to embed again and replace
+  unchanged : 0 chunks left as they are
+  removed   : 0 chunks to delete from the index
+  to embed  : 416 chunks, about 92,903 tokens (estimated), offline, no requests
+Wrote data/processed/chunks.jsonl and data/processed/chunk_report.json.
+Embedded 416 chunks offline.
+Wrote 416 chunks, deleted 0.
+Index now holds 416 chunks; the corpus has 416.
+```
+
+The second run ends with `Index is up to date: nothing embedded, nothing written.`
+
+**How re-runs stay cheap.** Each stored chunk carries a fingerprint of its text, its metadata
+and the embedding model. `ingest` reads the fingerprints from the index and compares:
+
+| Chunk is | Meaning | What happens |
+|----------|---------|--------------|
+| new | not in the index | embedded and added |
+| changed | same ID, different fingerprint: its metadata or the embedding model changed | embedded again and replaced |
+| unchanged | same ID and fingerprint | nothing: no embedding call, no write |
+| removed | in the index, no longer in the corpus | deleted |
+
+A chunk's ID comes from its text, so an edited chunk appears as one removed and one new. The
+index itself is the record of what was ingested; there is no state file to lose or to drift.
+New chunks are written before stale ones are deleted, and work is saved batch by batch, so an
+interrupted run continues where it stopped.
+
+**Two interchangeable pairs.**
+
+| | Offline (default) | Live |
+|---|-------------------|------|
+| Embeddings | `mock`: words and word pairs hashed into 512 values. Deterministic, no download. Matches on shared vocabulary, not on meaning | `openai`: `text-embedding-3-small`, 1,536 values, batched, retried with backoff on rate limits, timeouts and server errors |
+| Vector store | `local`: one file under `data/index/`, exact cosine search | `pinecone`: index created on first write, its vector length and metric checked on every run |
+
+Both stores apply the same filter rules. A filter is `field=value`, or `field=a,b` for any-of;
+several filters must all match. Filterable fields: `doc_id`, `doc_type`, `product`, `region`,
+`source`, `status`, `version`.
+
+Scores are cosine similarity. The offline embedder's scores say how many words two texts
+share, so they show that the pipeline works, not how well a real model retrieves.
+
+### Going live
+
+Needs an OpenAI API key with credit and a Pinecone API key. Keys go in `.env` only.
+
+```bash
+cp .env.example .env    # add the two keys; uncomment RAG_EMBEDDING__PROVIDER=openai
+                        # and RAG_VECTOR_STORE__PROVIDER=pinecone
+rag-assistant doctor            # both keys found?
+rag-assistant ingest --dry-run  # what would be sent: chunk count and estimated tokens
+rag-assistant ingest            # creates the index "support-kb" if needed, embeds, writes
+rag-assistant ingest            # should report: nothing embedded, nothing written
+rag-assistant search "how long do I have to ask for a refund" --filter region=eu
+```
+
+- The dry run reads the index's stored IDs to build its plan. It sends no document text and
+  creates nothing.
+- A live run prints the token count OpenAI reports next to the offline estimate.
+- The providers switch independently. To try OpenAI embeddings before opening a Pinecone
+  account, switch only the embedding provider and run `rag-assistant ingest --rebuild`: the
+  local index was built for 512-value vectors and has to be recreated for 1,536.
+- `--rebuild` empties the configured namespace and ingests everything again.
+- A new Pinecone index is created in `vector_store.cloud` / `vector_store.region`
+  (`aws` / `us-east-1` by default).
+
 ## Configuration
 
 | What | Where | Committed? |
 |------|-------|------------|
-| Non-secret settings: chunk size, top-k, abstention threshold, filters, models, providers | [`config/settings.yaml`](config/settings.yaml) | yes |
+| Non-secret settings: chunk size, embedding batch size, index name, top-k, abstention threshold, filters, models, providers | [`config/settings.yaml`](config/settings.yaml) | yes |
 | API keys and personal overrides | `.env`, copied from [`.env.example`](.env.example) | no, git-ignored |
 
 Values are resolved in this order, later wins:
@@ -181,7 +272,8 @@ keys appear only as present or absent.
 providers (the example file shows how). Providers switch independently, so you can, for
 example, use OpenAI with the local vector store before creating a Pinecone account.
 `rag-assistant doctor` exits non-zero and names the missing variable if a selected provider has
-no key. The features that use these providers arrive in later steps.
+no key. Ingestion and search use the embedding and vector-store providers today; the model and
+tracing providers come into use in later steps.
 
 ## Repository layout
 
@@ -194,7 +286,9 @@ no key. The features that use these providers arrive in later steps.
 │   ├── cli.py               `rag-assistant` commands
 │   ├── config.py            typed settings, secrets, layered loading
 │   ├── corpus/              generator for the synthetic knowledge base
-│   ├── ingestion/           loaders, cleaning, section-aware chunking
+│   ├── ingestion/           loaders, cleaning, section-aware chunking, incremental sync
+│   ├── embeddings/          embedder interface: offline hashing, OpenAI
+│   ├── vectorstores/        vector-store interface: local file, Pinecone
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── data/
 │   └── corpus/              412 synthetic documents, manifest, facts (see data/README.md)

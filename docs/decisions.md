@@ -127,3 +127,81 @@ gets embedded (title and chunk text).
 *Why:* Step 4 must be safe to re-run. With content-based IDs an unchanged chunk keeps its ID,
 so it can be skipped, an edited chunk gets a new ID, and editing one section does not renumber
 the rest of the document. Identical text repeated within one document gets a numeric suffix.
+
+## 14. The index is the record of what was ingested
+
+Each stored chunk carries a fingerprint: a hash of its text, its metadata and the embedding
+model's name and vector length. `ingest` reads the IDs and fingerprints from the vector store
+and compares them with the current chunks to decide what to embed, replace and delete.
+
+*Why:* a separate state file can be lost, or can disagree with the index after a failed run or
+a run from another machine. Asking the index is always right, and it makes an interrupted run
+resumable for free.
+
+*Cost:* each run lists the stored IDs and fetches their fingerprints. For Pinecone that is one
+list request per 100 chunks and one fetch per 1,000.
+
+*Passed over:* an embedding cache keyed by content. It would save re-embedding a chunk whose
+metadata alone changed, at the price of another store to keep correct. Worth adding only if
+that case turns out to be common.
+
+## 15. Pinecone through its current document API
+
+`pinecone` 10 (API version 2026-07) creates indexes with a schema of named fields and serves
+them through `index.documents`. This project declares one `dense_vector` field, `embedding`,
+with the cosine metric, and stores chunk metadata as ordinary document fields.
+
+*Why:* it is the documented path for a new index. The older `index.upsert` / `index.query`
+calls serve indexes created under earlier API versions, and the create-time `dimension=` and
+`metric=` arguments are deprecated.
+
+*Consequences:* search asks for every stored field (`include_fields=["*"]`), which also
+returns the vector; that is simple and certain to include the metadata, and can be narrowed
+once the live behavior has been observed. Filters are limited to seven single-valued text
+fields, so that "equals" and "any of" mean exactly the same in both stores.
+
+*Not yet verified against the service.* See the open items in `CHECKLIST.md`.
+
+## 16. The local store is one file, searched exactly
+
+Records live in one JSON Lines file with vectors as base64-encoded 32-bit floats, rewritten
+atomically on each change, and searched with a single matrix product (NumPy).
+
+*Why:* thousands of chunks do not need an approximate index, exact search makes results
+reproducible, and one file is easy to inspect, delete and reason about.
+
+*Passed over:* FAISS and Chroma. Both are heavier than this needs, and the hosted option here
+is Pinecone.
+
+## 17. The offline embedder hashes words
+
+`mock` embeddings hash each word and adjacent word pair into one of 512 buckets.
+
+*Why:* it is deterministic on every platform, needs no model download, and gives sensible
+rankings for demos and tests because support questions tend to reuse the words of their
+answers. It is a stand-in, and its scores are never reported as retrieval quality.
+
+*Passed over:* a small local sentence-embedding model. Better rankings, but a large download
+and a heavy dependency for a path whose job is to prove the plumbing.
+
+## 18. Retries for embeddings are handled here, not by the SDK
+
+The OpenAI client is created with `max_retries=0`, and the embedder retries rate limits,
+timeouts, connection errors and server errors itself: exponential backoff with jitter, capped
+at 60 seconds, honoring `Retry-After`. A rejected key, an exhausted quota and a bad request are
+not retried.
+
+*Why:* the attempts are counted and reported, the behavior is tested with real SDK exceptions,
+and an account without credit fails at once with a clear message instead of after a minute of
+waiting.
+
+## 19. Service SDKs are ordinary dependencies, imported only when used
+
+`openai`, `pinecone` and `numpy` are installed by `make setup`. The two service SDKs are
+imported inside the functions that need them.
+
+*Why:* one install command gives a working project either way, and the offline path never
+loads a service SDK. The tests still exercise both SDKs for real, against local simulators in
+`tests/simulators.py`, which is how the request shapes and error handling are checked without
+accounts.
+

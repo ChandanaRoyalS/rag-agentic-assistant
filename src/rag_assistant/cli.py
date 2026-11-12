@@ -13,8 +13,18 @@ import yaml
 from rag_assistant import __version__
 from rag_assistant.config import AppConfig, ConfigError, load_config
 from rag_assistant.corpus import DEFAULT_SEED, build_corpus, diff_corpus, write_corpus
-from rag_assistant.ingestion import ManifestError, build_chunks, write_outputs
+from rag_assistant.embeddings import Embedder, EmbeddingError, build_embedder
+from rag_assistant.ingestion import IngestResult, ManifestError, build_chunks, write_outputs
+from rag_assistant.ingestion.sync import apply_sync, plan_sync
 from rag_assistant.readiness import check_services
+from rag_assistant.vectorstores import (
+    FilterError,
+    PineconeVectorStore,
+    VectorStore,
+    VectorStoreError,
+    build_vector_store,
+    local_index_path,
+)
 
 app = typer.Typer(
     help="RAG-powered agentic support assistant.",
@@ -173,48 +183,46 @@ def _display(path: Path, root: Path) -> str:
         return str(path)
 
 
-@app.command()
-def chunk(
-    source: Annotated[
-        Path | None,
-        typer.Option(
-            help="Folder of documents to read. Defaults to the configured corpus folder.",
-            show_default=False,
-        ),
-    ] = None,
-    chunk_size: Annotated[
-        int | None,
-        typer.Option(help="Most tokens in one chunk. Overrides the setting.", show_default=False),
-    ] = None,
-    chunk_overlap: Annotated[
-        int | None,
-        typer.Option(
-            help="Tokens repeated between parts of a split section. Overrides the setting.",
-            show_default=False,
-        ),
-    ] = None,
-    dry_run: Annotated[
-        bool, typer.Option("--dry-run", help="Print the summary but write no files.")
-    ] = False,
-) -> None:
-    """Load, clean and chunk the documents; write chunks.jsonl and chunk_report.json.
+def _fail(message: str, code: int) -> typer.Exit:
+    typer.secho(message, fg=typer.colors.RED, err=True)
+    return typer.Exit(code=code)
 
-    Works offline and makes no network calls. Running it again on unchanged
-    documents writes the same bytes.
-    """
+
+SourceOption = Annotated[
+    Path | None,
+    typer.Option(
+        help="Folder of documents to read. Defaults to the configured corpus folder.",
+        show_default=False,
+    ),
+]
+ChunkSizeOption = Annotated[
+    int | None,
+    typer.Option(help="Most tokens in one chunk. Overrides the setting.", show_default=False),
+]
+ChunkOverlapOption = Annotated[
+    int | None,
+    typer.Option(
+        help="Tokens repeated between parts of a split section. Overrides the setting.",
+        show_default=False,
+    ),
+]
+
+
+def _load_for_chunking(chunk_size: int | None, chunk_overlap: int | None) -> AppConfig:
     ingestion: dict[str, Any] = {}
     if chunk_size is not None:
         ingestion["chunk_size"] = chunk_size
     if chunk_overlap is not None:
         ingestion["chunk_overlap"] = chunk_overlap
-    config = _load({"ingestion": ingestion} if ingestion else None)
-    settings = config.settings.ingestion
+    return _load({"ingestion": ingestion} if ingestion else None)
 
+
+def _chunk_source(config: AppConfig, source: Path | None) -> tuple[Path, IngestResult]:
+    """Load, clean and chunk the source folder, printing the summary."""
+    settings = config.settings.ingestion
     source_dir = config.resolve(source if source is not None else config.settings.paths.corpus)
     if not source_dir.is_dir():
-        typer.secho(f"Not a folder: {source_dir}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=2)
-
+        raise _fail(f"Not a folder: {source_dir}", 2)
     try:
         result = build_chunks(
             source_dir,
@@ -224,8 +232,7 @@ def chunk(
             boilerplate_patterns=settings.boilerplate_patterns,
         )
     except ManifestError as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=2) from exc
+        raise _fail(str(exc), 2) from exc
     report: dict[str, Any] = result.report
     tokens = report["tokens_per_chunk"]
 
@@ -253,17 +260,235 @@ def chunk(
         typer.echo(f"  ... and {len(skipped) - 20} more, listed in the report")
 
     if not result.chunks:
-        typer.secho(
+        raise _fail(
             "No chunks were produced. Supported files are .md, .markdown, .html, .htm and .txt.",
-            fg=typer.colors.RED,
-            err=True,
+            1,
         )
-        raise typer.Exit(code=1)
-    if dry_run:
-        typer.echo("Dry run: nothing written.")
-        return
+    return source_dir, result
+
+
+def _write_chunks(config: AppConfig, result: IngestResult) -> None:
     out_dir = config.resolve(config.settings.paths.processed)
     chunks_path, report_path = write_outputs(result, out_dir)
     typer.echo(
         f"Wrote {_display(chunks_path, config.root)} and {_display(report_path, config.root)}."
     )
+
+
+@app.command()
+def chunk(
+    source: SourceOption = None,
+    chunk_size: ChunkSizeOption = None,
+    chunk_overlap: ChunkOverlapOption = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the summary but write no files.")
+    ] = False,
+) -> None:
+    """Load, clean and chunk the documents; write chunks.jsonl and chunk_report.json.
+
+    Works offline and makes no network calls. Running it again on unchanged
+    documents writes the same bytes.
+    """
+    config = _load_for_chunking(chunk_size, chunk_overlap)
+    _, result = _chunk_source(config, source)
+    if dry_run:
+        typer.echo("Dry run: nothing written.")
+        return
+    _write_chunks(config, result)
+
+
+def _require_keys(config: AppConfig, components: tuple[str, ...]) -> None:
+    missing = sorted(
+        {
+            check.requires or ""
+            for check in check_services(config)
+            if check.component in components and not check.ready
+        }
+    )
+    if missing:
+        raise _fail(
+            f"Not ready: add {', '.join(missing)} to .env (see .env.example), "
+            "or switch that provider back to its offline option.",
+            1,
+        )
+
+
+def _open_index(config: AppConfig) -> tuple[Embedder, VectorStore]:
+    """The configured embedder and vector store, or a clean exit if a key is missing."""
+    _require_keys(config, ("embeddings", "vector store"))
+    try:
+        embedder = build_embedder(config)
+        store = build_vector_store(config, dimension=embedder.dimension)
+    except (EmbeddingError, VectorStoreError) as exc:
+        raise _fail(str(exc), 1) from exc
+    return embedder, store
+
+
+def _describe_providers(config: AppConfig, embedder: Embedder) -> None:
+    """Say which embedder and index are in use. Reads settings only, never the index."""
+    settings = config.settings
+    if settings.vector_store.provider == "local":
+        location = _display(local_index_path(config), config.root)
+    else:
+        store = settings.vector_store
+        location = f"index {store.index_name}, namespace {store.namespace}"
+    typer.echo(
+        f"Embeddings  : {settings.embedding.provider} "
+        f"({embedder.name}, {embedder.dimension} values per vector)"
+    )
+    typer.echo(f"Vector store: {settings.vector_store.provider} ({location}), cosine similarity")
+
+
+@app.command()
+def ingest(
+    source: SourceOption = None,
+    chunk_size: ChunkSizeOption = None,
+    chunk_overlap: ChunkOverlapOption = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            "--dry-run",
+            help="Show what would be embedded, written and deleted. Sends and writes nothing.",
+        ),
+    ] = False,
+    rebuild: Annotated[
+        bool,
+        typer.Option(
+            "--rebuild",
+            help="Empty this index namespace first, then ingest everything again.",
+        ),
+    ] = False,
+) -> None:
+    """Chunk the documents, embed what changed, and bring the vector index up to date.
+
+    Safe to run again: unchanged chunks are neither embedded nor written, changed
+    chunks are replaced, and chunks that no longer exist are removed from the index.
+    """
+    config = _load_for_chunking(chunk_size, chunk_overlap)
+    _, chunked = _chunk_source(config, source)
+    embedder, store = _open_index(config)
+    typer.echo("")
+    try:
+        if rebuild and not dry_run:
+            store.clear()
+        _describe_providers(config, embedder)
+        stored = {} if rebuild else store.fingerprints()
+        plan = plan_sync(chunked.chunks, stored, embedder)
+        texts = [item.embedding_text for item in plan.to_embed]
+        requests = embedder.request_count(texts)
+
+        typer.echo("Plan")
+        if rebuild:
+            typer.echo("  rebuild   : every chunk now in this namespace is deleted first")
+        typer.echo(f"  new       : {len(plan.new)} chunks to embed and add")
+        typer.echo(f"  changed   : {len(plan.changed)} chunks to embed again and replace")
+        typer.echo(f"  unchanged : {plan.unchanged} chunks left as they are")
+        typer.echo(f"  removed   : {len(plan.removed)} chunks to delete from the index")
+        where = f"in {requests} requests" if requests else "offline, no requests"
+        typer.echo(
+            f"  to embed  : {len(texts)} chunks, about {plan.tokens_estimated:,} tokens "
+            f"(estimated), {where}"
+        )
+        if dry_run:
+            typer.echo("Dry run: nothing was embedded, written or deleted.")
+            return
+
+        _write_chunks(config, chunked)
+        if plan.is_noop:
+            typer.echo("Index is up to date: nothing embedded, nothing written.")
+        else:
+            result = apply_sync(plan, store, embedder)
+            usage = embedder.usage
+            line = f"Embedded {result.embedded} chunks"
+            line += f" in {usage.requests} requests" if usage.requests else " offline"
+            if usage.tokens:
+                ratio = plan.tokens_estimated / usage.tokens
+                line += (
+                    f"; the provider counted {usage.tokens:,} tokens "
+                    f"(the estimate was {ratio:.2f} times that)"
+                )
+            if usage.retries:
+                line += f"; {usage.retries} retries"
+            typer.echo(line + ".")
+            typer.echo(f"Wrote {result.written} chunks, deleted {result.deleted}.")
+
+        expected = len(chunked.chunks)
+        count = (
+            store.wait_for_count(expected)
+            if isinstance(store, PineconeVectorStore)
+            else store.info().count
+        )
+        typer.echo(f"Index now holds {count} chunks; the corpus has {expected}.")
+        if count != expected:
+            typer.echo(
+                "The counts differ. Pinecone applies writes with a short delay; "
+                "run the command again in a minute to confirm."
+            )
+    except (EmbeddingError, VectorStoreError) as exc:
+        raise _fail(str(exc), 1) from exc
+
+
+def _parse_filters(pairs: list[str]) -> dict[str, str | list[str]]:
+    filters: dict[str, str | list[str]] = {}
+    for pair in pairs:
+        name, separator, value = pair.partition("=")
+        if not separator or not name or not value:
+            raise _fail(f"Filters look like field=value, for example region=eu. Got: {pair}", 2)
+        values = [part for part in value.split(",") if part]
+        filters[name] = values[0] if len(values) == 1 else values
+    return filters
+
+
+@app.command()
+def search(
+    query: Annotated[str, typer.Argument(help="What to look for.")],
+    top_k: Annotated[
+        int | None,
+        typer.Option(help="How many chunks to return. Overrides the setting.", show_default=False),
+    ] = None,
+    filters: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--filter",
+            help="Keep only chunks whose metadata matches, as field=value. "
+            "Repeat for several fields; use commas for any-of, e.g. region=eu,uk.",
+            show_default=False,
+        ),
+    ] = None,
+) -> None:
+    """Show the chunks closest to a query, with scores. Retrieval only: no answer is written."""
+    overrides: dict[str, Any] = {}
+    if top_k is not None:
+        overrides["top_k"] = top_k
+    if filters:
+        overrides["filters"] = _parse_filters(filters)
+    config = _load({"retrieval": overrides} if overrides else None)
+    retrieval = config.settings.retrieval
+    embedder, store = _open_index(config)
+    try:
+        matches = store.query(embedder.embed_query(query), retrieval.top_k, retrieval.filters)
+    except FilterError as exc:
+        raise _fail(str(exc), 2) from exc
+    except (EmbeddingError, VectorStoreError) as exc:
+        raise _fail(str(exc), 1) from exc
+
+    if retrieval.filters:
+        shown = ", ".join(
+            f"{name}={value if isinstance(value, str) else ','.join(value)}"
+            for name, value in sorted(retrieval.filters.items())
+        )
+        typer.echo(f"Filters: {shown}")
+    if not matches:
+        typer.echo("No chunks found. If the index is empty, run `rag-assistant ingest` first.")
+        raise typer.Exit(code=1)
+    for rank, match in enumerate(matches, 1):
+        meta = match.metadata
+        section = meta.get("section", "")
+        heading = f"{meta.get('title', '')} > {section}" if section else str(meta.get("title", ""))
+        labels = " ".join(
+            f"{name}={meta[name]}" for name in ("doc_type", "region", "status") if meta.get(name)
+        )
+        preview = " ".join(str(meta.get("text", "")).split())
+        typer.echo(f"{rank}. {match.score:.3f}  {match.id}  [{labels}]")
+        typer.echo(f"   {heading}")
+        typer.echo(f"   {preview[:160]}{'...' if len(preview) > 160 else ''}")

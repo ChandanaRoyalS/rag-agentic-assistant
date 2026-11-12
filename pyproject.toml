@@ -22,6 +22,9 @@ classifiers = [
 ]
 # Each later step adds the libraries it uses, after checking their current docs.
 dependencies = [
+    "numpy>=2.0,<3",
+    "openai>=3.49,<4",
+    "pinecone>=10.3,<11",
     "pydantic>=2.11,<3",
     "python-dotenv>=1.0,<2",
     "pyyaml>=6.0.1,<7",
