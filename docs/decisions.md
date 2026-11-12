@@ -524,8 +524,9 @@ raised, reads the token counts off the model's reply, and reports to the runner.
 *Why:* the numbers are then the same whether LangSmith is on or off, and they do not depend
 on a callback interface that changes between LangChain versions. The wrapper also sees a
 pause as what it is: LangGraph stops a node by raising and runs it again from the top on
-resume, so the tracing callbacks record an `approval` run that ended in an error
-(`GraphInterrupt`) and later a second one. The wrapper records "paused", then "ok".
+resume, so the tracing callbacks record an `approval` run that ended by raising
+`GraphInterrupt` (LangSmith shows it as "interrupted") and later a second one. The wrapper
+records "paused", then "ok".
 
 ## 47. This project's settings decide whether anything is sent, not the environment
 

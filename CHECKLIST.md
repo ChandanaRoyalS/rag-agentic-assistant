@@ -3,8 +3,7 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–8 complete; Step 9 built and verified offline, its live run open.** Next:
-the Step 9 live run, then Step 10 (prompt versions and Promptfoo).
+**Status: Steps 1–9 complete.** Next: Step 10 (prompt versions and Promptfoo).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -16,8 +15,8 @@ the Step 9 live run, then Step 10 (prompt versions and Promptfoo).
 | 6 | MCP servers: ticketing and knowledge base | 5 | ✅ done |
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ✅ done |
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ✅ done |
-| 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | 🟡 built; live run open |
-| 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ |
+| 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ✅ done |
+| 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ next |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ⬜ |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ⬜ |
 | 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ⬜ |
@@ -245,7 +244,7 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       the earlier ones. Run by the maintainer on 2026-11-12: one conversation with a rejected,
       an edited and an approved write, recorded in the progress log.)*
 
-### Step 9 — Tracing with LangSmith 🟡
+### Step 9 — Tracing with LangSmith ✅
 
 **Goal:** see where time and tokens go, where tools fail, and how requests are routed.
 **Depends on:** 7, 8. **Credentials:** LangSmith for the live path.
@@ -253,14 +252,18 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
 - [x] LangSmith tracing turns on through configuration alone; runs are tagged with route,
       prompt version and a settings fingerprint. *(`tracing.provider: langsmith` and the key;
       checked with the real `langsmith`, LangChain and LangGraph packages against a local
-      stand-in for the service, which keeps every run it is sent. Not yet against LangSmith.)*
+      stand-in for the service, and on 2026-11-12 against LangSmith: the tags were read back
+      from the stored traces.)*
 - [x] A local trace recorder always captures per-node latency, token use, tool-call failures
       and routing decisions, with a summary command. This is the offline path.
       *(`data/traces/agent.jsonl`; `traces summary`, `traces show`, `traces clear`.)*
 - [x] A short guide shows where to find each of the four signals in LangSmith.
-      *([docs/tracing.md](docs/tracing.md). Written from LangSmith's documentation; the
-      website itself has not been looked at yet, which the live run is for.)*
-- [ ] Live path verified by a real traced run.
+      *([docs/tracing.md](docs/tracing.md). Its filter queries were run against LangSmith's
+      API on the live traces and return what the guide says. Where to click on the website is
+      from LangSmith's documentation; the website was not opened. See open items.)*
+- [x] Live path verified by a real traced run. *(Run by the maintainer on 2026-11-12: six
+      questions sent as seven traces, then read back from LangSmith. Recorded in the progress
+      log.)*
 
 ### Step 10 — Prompt versions and Promptfoo evaluation
 
@@ -357,7 +360,7 @@ re-checked in detail at the step that first uses it.
 | Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Run against the hosted service on 2026-11-11 |
 | LangGraph | `langgraph` 1.2.20 (checked 2026-11-12): `StateGraph(State)`, `add_node`, `add_conditional_edges(source, path, path_map)`, `compile()`, `invoke(state, {"recursion_limit": n})`, `get_graph()`; state keys take reducers through `Annotated`. Human-in-the-loop: `interrupt(value)` inside a node pauses the run and needs a checkpointer and a `thread_id`; `invoke` returns the payload under `__interrupt__`; `invoke(Command(resume=value), config)` continues, and the node runs again from its first line with `interrupt()` returning the value | Steps 7 and 8 use the graph API as documented. Because the node runs again on resume, the `approval` node does nothing before it pauses |
 | Claude in the agent | `langchain-anthropic` 1.7.10 with `langchain-core` 1.8.0 (checked 2026-11-12 by inspecting the requests it sends): `ChatAnthropic(...).bind_tools([...])` accepts tools in the Claude API's own format, sends no sampling parameter unless one is set, and keeps a turn's thinking blocks in the message so they go back with the tool results. Errors are `anthropic.APIStatusError` subclasses carrying the status code | The agent's Claude calls go through `ChatAnthropic`, so LangSmith can trace them in Step 9 without extra code. `ask` (Step 5) still uses the `anthropic` SDK directly |
-| LangSmith | `langsmith` 0.14.17 (checked 2026-11-12 against the package and its documentation). `tracing_context(enabled, client, project_name)` scopes tracing to a block; `trace(name, run_type, inputs, tags, metadata)` opens a run that LangChain and LangGraph runs started inside it nest under; `Client(hide_inputs, hide_outputs, tracing_error_callback)`. LangChain traces on its own when `LANGSMITH_TRACING=true` is in the environment. Tags and metadata given at the start reach every child run; a run's error message and events are not covered by `hide_inputs` / `hide_outputs`. The website's dashboards chart tool runs by name and the direct children of the top run. Workspaces organised around agents are a beta enabled per organisation | Step 9 uses the SDK as documented and addresses a named project. Only `LANGSMITH_API_KEY` is read from the environment: this project's `tracing.provider` decides whether anything is sent, and switches tracing off for the agent when it is `none`. `langsmith` is now a declared dependency, since the code imports it. Not yet run against the hosted service |
+| LangSmith | `langsmith` 0.14.17 (checked 2026-11-12 against the package and its documentation). `tracing_context(enabled, client, project_name)` scopes tracing to a block; `trace(name, run_type, inputs, tags, metadata)` opens a run that LangChain and LangGraph runs started inside it nest under; `Client(hide_inputs, hide_outputs, tracing_error_callback)`. LangChain traces on its own when `LANGSMITH_TRACING=true` is in the environment. Tags and metadata given at the start reach every child run; a run's error message and events are not covered by `hide_inputs` / `hide_outputs`. The website's dashboards chart tool runs by name and the direct children of the top run. Workspaces organised around agents are a beta enabled per organisation | Step 9 uses the SDK as documented and addresses a named project. Only `LANGSMITH_API_KEY` is read from the environment: this project's `tracing.provider` decides whether anything is sent, and switches tracing off for the agent when it is `none`. `langsmith` is now a declared dependency, since the code imports it. Run against the hosted service on 2026-11-12. Seen then: a node stopped by `GraphInterrupt` is stored with status `interrupted`, not `error`; and `Client.list_runs()` warns that it is deprecated and will be removed after 2027-01-31 in favour of `client.runs.query()`. The project does not call it; the read-back in the progress log did |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28; the 1.x line is in maintenance, last release 1.30.0). **Changed in 2.0:** `FastMCP` is now `mcp.server.MCPServer`; a new `mcp.Client` replaces the transport + session + initialize setup; fields are snake_case in Python (`input_schema`, `is_error`). It implements protocol 2026-07-28 and still serves 2025-11-25 clients. `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 uses `mcp` 2.3 as documented. Consequence for Step 7: the LangChain adapter cannot be installed next to it, so the agent gets a small adapter in this repo unless the adapter library supports `mcp` 2 by then (re-check in Step 7) |
 | Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published | Node 22.22+ needed locally for Step 10 |
 | RAGAS | `ragas` 0.4.3, last released 2026-01-13; installing it next to the rest of the stack makes the resolver hold `openai` back at 3.3.0 or fall back to `ragas` 0.3.1 | Evaluation tools get their own dependency group, possibly their own environment; decide in Step 11 |
@@ -415,32 +418,31 @@ re-checked in detail at the step that first uses it.
 - **The citation check is the same as in Step 5.** It confirms a cited passage was retrieved,
   not that the passage supports the sentence. A reply that uses only ticket data is not
   checked against the ticket at all.
-- **LangSmith has not received a trace from this project yet.** Everything about it was
-  checked against a local stand-in that keeps the runs it is sent, over both ways the SDK
-  delivers them (the multipart endpoint and the JSON batch endpoint). The stand-in accepts
-  whatever it is given: it does not show what the hosted service rejects, how it displays a
-  run, or whether its ingestion differs from the SDK's reading of it. The Step 9 live run is
-  what shows the traces arrive and look as described.
-- **The LangSmith guide was written from documentation.** `docs/tracing.md` gives filters
-  and dashboard sections as LangSmith's documentation describes them. Nobody has yet followed
-  it on the website with this project's traces; labels there may differ.
-- **A paused question is two LangSmith traces, and its `approval` run shows an error.** The
-  route is on the second trace only. LangGraph pauses a node by raising `GraphInterrupt`, and
-  the tracer records that as the run's error. It is harmless and documented, but it does put
-  one errored run in every paused trace.
-- **Per-node latency is not on LangSmith's ready-made dashboard.** That dashboard charts the
-  direct children of the top run, which here is the single graph run. Per-node figures come
-  from `traces summary`, or from filtering runs by name in LangSmith.
+- **The LangSmith website has not been looked at.** Traces from this project were read back
+  through LangSmith's API, and the guide's filter queries return what it says. Where to click
+  and what the ready-made dashboard draws are taken from LangSmith's documentation. Nobody
+  has followed `docs/tracing.md` on the website yet; labels there may differ.
+- **`tracing.send_content: false` has not been run against LangSmith.** It is tested against
+  the stand-in, where no text is sent. Not known: whether LangSmith still shows a pause as
+  `interrupted` when its message is replaced, or lists it as an error.
+- **A paused question is two LangSmith traces.** The route and outcome are on the second
+  only; the first is tagged `paused:approval`. They share a thread ID. The local trace keeps
+  the question as one entry.
+- **Per-node latency is not on LangSmith's ready-made dashboard**, going by its
+  documentation: that dashboard charts the direct children of the top run, which here is the
+  single graph run. Per-node figures come from `traces summary`, or from filtering runs by
+  name, which was checked.
 - **One failed send switches LangSmith off for the rest of that session.** Deliberate, so a
   chat does not wait on retries at every reply, but a single dropped connection costs the
-  remaining traces of that session. The local trace is unaffected.
+  remaining traces of that session. The local trace is unaffected. Not seen live: every
+  send in the live run succeeded.
 - **Only the agent is traced.** `ask`, `search` and the MCP commands are not, and a tool call
   is one run: the embedding request and index query behind a search are not broken out.
 - **The local trace file grows without limit** and holds questions and answers in plain
   text. It is git-ignored; `traces clear` deletes it. Nothing rotates it.
-- **Latency figures so far are from the offline rule set.** The numbers in `docs/tracing.md`
-  show what the summary contains. They say nothing about the speed of the assistant with
-  Claude and Pinecone; the live run records those.
+- **Latency has been measured on six questions.** 2.3 seconds a question on average, from
+  one machine on one morning. Enough to see where the time goes (the model turns and the
+  knowledge-base search), not a figure to quote for the assistant.
 - **Abstention thresholds are starting values.** 0.2 for the offline embedder and 0.3 for
   Pinecone's are guesses from a handful of questions, not tuned numbers. Live scores seen so
   far: best match 0.574 to 0.590 for answerable questions, 0.118 for an off-topic one, and
@@ -1101,3 +1103,76 @@ Not verified:
   2026-11-12; the website was not opened.
 - Latency and token figures with Claude and Pinecone. The sample in `docs/tracing.md` is from
   the offline rule set and says so.
+
+### 2026-11-12 — Step 9 live run: complete
+
+Run by the maintainer on macOS at commit `c10eb67` (956 tests passing there, Python 3.12.14),
+with `RAG_TRACING__PROVIDER=langsmith`, Claude Haiku 5.5, Pinecone for embeddings and the
+index, agent prompt v1, settings fingerprint `02d23e9ab72a`. Six `agent ask` questions, each
+ending with "Trace: sent to LangSmith."
+
+| Question | Route | Working time | Tokens in / out | Note |
+|----------|-------|--------------|-----------------|------|
+| Hello | direct | 0.88 s | 4,072 / 38 | |
+| How long do I have to ask for a refund in the EU? | retrieval | 3.34 s | 9,872 / 149 | 14 days for a first payment, 7 for a renewal; both match the policy document |
+| What is the status of TCK-1003? | tool | 1.65 s | 8,681 / 152 | matches the seed ticket |
+| What is the status of TCK-9999? | tool | 2.36 s | 8,256 / 292 | `get_ticket` failed; Claude read the error and asked for the ID to be checked |
+| What is the airspeed of an unladen swallow? | fallback (not covered) | 3.05 s | 10,220 / 214 | searched, then declined |
+| Please raise the priority of TCK-1007 to high | tool, with approval | 2.45 s | 8,693 / 231 | approved after a wait of 301.6 s, which is reported separately |
+
+`traces summary` for the six, as printed:
+
+| | calls | mean ms | p50 ms | max ms |
+|---|---|---|---|---|
+| whole question | 6 | 2,288.2 | 2,363.2 | 3,337.3 |
+| node `reason` (a model turn) | 11 | 1,015.4 | 870.1 | 1,599.3 |
+| node `retrieve` (knowledge-base search) | 2 | 1,188.4 | 1,026.3 | 1,350.4 |
+| node `tools` (ticket calls) | 3 | 32.7 | 40.3 | 51.2 |
+| nodes `approval`, `finish`, `fallback` | 8 | under 1 | | |
+
+Tokens: 49,794 input and 1,076 output over 11 model turns. Failures: 1 tool call, 0 model
+calls, 0 rejected replies. LangSmith: 6 sent, 0 not sent. With six questions, p95 is the
+slowest one and is left out of the table.
+
+**Read back from LangSmith.** The maintainer then listed the project's runs with the
+`langsmith` SDK and ran the guide's filter queries against them:
+
+| Checked | Result |
+|---------|--------|
+| Traces (top runs) | 7, all named `support-agent`, all successes: one per question, two for the approved change |
+| Tags on a trace | `model:claude-haiku-5-5`, `prompt:agent-v1`, `settings:02d23e9ab72a`, `route:…`, `outcome:…` |
+| Routes | direct, retrieval, tool, tool, fallback; then `paused:approval` followed by tool. The `path` metadata equals the path printed locally for each |
+| `has(tags, "route:fallback")` | 1 trace |
+| Runs of type `tool` | 5: `search_knowledge_base` 2, `get_ticket` 2, `update_ticket` 1 |
+| `and(eq(run_type, "tool"), eq(status, "error"))` | 1: `get_ticket` |
+| Metadata `approval` = `approved` | 1: `update_ticket` |
+| Runs of type `llm` | 11, all `ChatAnthropic` |
+| `eq(name, "reason")`, `eq(name, "after_reason")` | 11 each |
+| `gt(latency, "1s")` | 26 runs |
+| Token totals of the model calls | 49,794 in, 1,076 out: the local trace's totals exactly |
+| Per-trace token totals | equal to the local counts for each question; the two traces of the approved change add up to its 8,924 |
+| Statuses of all 78 runs | 76 success, 1 interrupted, 1 error |
+| Threads | 6; the largest has 2 traces, the pause and its resume |
+
+Durations stored by LangSmith for the top runs were 0.92, 3.36, 1.67, 2.38, 3.08 and
+1.27 + 1.20 seconds: each a few tens of milliseconds above the local working time, which
+starts its clock slightly later.
+
+What this confirmed, which the stand-in could not: LangSmith accepts and stores the runs as
+sent; the tags, metadata and run types are filterable with the queries in the guide; token
+counts reach LangSmith from `ChatAnthropic` without extra code; and a failed tool call is the
+one run LangSmith counts as an error.
+
+What it corrected: the paused `approval` run is stored as **interrupted**, not as an error.
+The guide and an open item said a filter on errors would list it; it does not. Both are
+fixed.
+
+What it did not show: see open items. In short, the website was not opened, and
+`send_content: false`, a refused key and an unreachable service were not tried live.
+
+Cost of the six questions at the published price for prompts under 100,000 tokens ($0.10 per
+million input tokens, $0.50 per million output tokens, read on 2026-11-11): about $0.0055.
+Computed from the token counts, not read from a bill.
+
+Documentation only was changed after this run; the suite was run again on Python 3.12
+(956 passing).

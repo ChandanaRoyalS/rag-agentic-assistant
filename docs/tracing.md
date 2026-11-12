@@ -89,8 +89,11 @@ Routing decisions
 
 These numbers come from the offline rule set on the build machine. They show what the
 summary contains, not how fast or how costly the assistant is: the "model" here is a few
-string checks, and its token counts are estimates. Numbers from Claude are in the checklist's
-progress log once a live run has been recorded.
+string checks, and its token counts are estimates. The same six questions were run with
+Claude Haiku 5.5 and Pinecone on 2026-11-12; that summary is in the
+[checklist's progress log](../CHECKLIST.md#progress-log). In it a question took 2.3 seconds on
+average, a model turn 1.0 second and a knowledge-base search 1.2 seconds. Six questions on
+one machine, not a benchmark.
 
 How to read it:
 
@@ -215,19 +218,22 @@ answer and carries the route and outcome. Both have the same `thread_id` and `qu
 The time you took to answer is in neither: it is the gap between them. (The local trace
 keeps such a question as one entry, with the wait in its own field.)
 
-In the first of the two, the `approval` run ends with an error that begins `GraphInterrupt`.
-That is how LangGraph stops a node, not a failure: the runs above it close normally, and the
-filters for failed tool calls below do not match it because it is not a run of type `tool`.
+In the first of the two, the `approval` run has the status `interrupted`. That is how
+LangGraph stops a node, and LangSmith does not count it as an error: the runs above it close
+as successes, and a filter on `eq(status, "error")` does not list it.
 
 ## Finding the four signals in LangSmith
 
-> This section follows LangSmith's documentation as read on 2026-11-12
+> **What was checked.** On 2026-11-12 the filter queries below were run against LangSmith
+> through its API, on the traces of a live run of this project, and each returned what this
+> page says it does. The website itself was not opened: where to click, and what the
+> dashboard shows, follow LangSmith's documentation as read that day
 > ([filtering](https://docs.langchain.com/langsmith/filter-traces-in-application),
 > [query syntax](https://docs.langchain.com/langsmith/trace-query-syntax),
 > [dashboards](https://docs.langchain.com/langsmith/dashboards),
 > [threads](https://docs.langchain.com/langsmith/threads)). The website has more than one
-> layout and its labels move. The raw queries below are the stable part: paste one after
-> choosing **Switch to raw query** at the bottom of the filter popover.
+> layout and its labels move. The queries are the stable part: paste one after choosing
+> **Switch to raw query** at the bottom of the filter popover.
 
 Start at **Tracing**, then the project `rag-agentic-assistant`. The filter bar at the top
 left has a **Threads / Traces / Runs** switch: **Traces** lists one row per question (the
@@ -268,9 +274,9 @@ left has a **Threads / Traces / Runs** switch: **Traces** lists one row per ques
   name.
 
 A failed tool call does not make the question fail: the model reads the error and usually
-answers from it, so the trace as a whole is still a success. Questions that ended in the
-fallback are found by route, below. A bare `eq(status, "error")` over all runs also lists the
-`approval` run of every paused question (see above), so keep the run type in the filter.
+answers from it, so the trace as a whole is still a success. In the live run, one failed
+`get_ticket` was the only run with status error among 78; its trace, and the fallback's, were
+successes. Questions that ended in the fallback are found by route, below.
 
 ### Routing decisions
 
@@ -305,7 +311,9 @@ To keep text out, set `tracing.send_content: false` (or `RAG_TRACING__SEND_CONTE
 Run names, the tree, timings, token counts, tags and metadata are still sent. Inputs and
 outputs are not. Error messages are replaced: a failed call is still marked as failed, with
 `error (text not sent)` in place of what the tool said, and a pause with
-`GraphInterrupt (text not sent)` in place of the call it is waiting on.
+`GraphInterrupt (text not sent)` in place of the call it is waiting on. This setting has not
+been run against LangSmith itself; in particular, whether a pause is still shown as
+`interrupted` with the shortened message is not known.
 With the sample data nothing here is private. With your own documents or real tickets, decide
 this before switching LangSmith on.
 
@@ -329,4 +337,6 @@ it, the rest of that `agent chat` session does not try again, and each local tra
 - Inside a tool call: the run shows the call and its result, not the embedding request or
   the index query behind a knowledge-base search.
 - Cost in dollars. LangSmith estimates cost from its own price table; whether it has a price
-  for this model has not been checked. The local trace records tokens only.
+  for this model has not been checked. The local trace records tokens only. Token counts do
+  agree: in the live run LangSmith's total for the model calls was the local trace's total
+  exactly.

@@ -8,8 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–8 complete; Step 9 (tracing) built and verified
-> offline, its live run still to do.**
+> **Status: under construction — Steps 1–9 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -69,8 +68,9 @@ LangSmith.
   per graph node, tokens per model turn, tool calls that failed, and the route taken.
   `rag-assistant traces summary` adds them up. With a LangSmith key and one setting, the same
   runs go to LangSmith as full traces, tagged with the route, the prompt version and a
-  fingerprint of the settings. The local trace and the LangSmith wiring are verified against
-  a stand-in for the service; a run against LangSmith itself is still to do.
+  fingerprint of the settings. Verified against LangSmith on 2026-11-12: six questions sent,
+  then read back through its API with the route tags, the failed tool call and the same
+  token totals as the local trace.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -85,7 +85,7 @@ LangSmith.
 | MCP servers for ticketing and knowledge base | 6 | done |
 | LangGraph ReAct agent: routing, retry limits, fallback | 7 | done |
 | Human approval for write actions | 8 | done |
-| Tracing: local trace and LangSmith | 9 | built; live run open |
+| Tracing: local trace and LangSmith | 9 | done |
 | Promptfoo prompt evaluation (80 queries) | 10 | planned |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
 | Guardrails and red-team evaluation | 12–13 | planned |
