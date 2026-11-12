@@ -3,7 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–7 complete.** Next: Step 8 (human approval for write actions).
+**Status: Steps 1–7 complete. Step 8 is built and verified offline; its live run with Claude
+is still open.** Next: that live run, then Step 9 (tracing with LangSmith).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -14,8 +15,8 @@ actually been verified. Updated at the end of every step.
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ✅ done |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ✅ done |
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ✅ done |
-| 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ next |
-| 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ⬜ |
+| 8 | Human approval for write actions (LangGraph interrupt) | 7 | 🟡 offline done, live run open |
+| 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ⬜ next |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ⬜ |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ⬜ |
@@ -226,18 +227,22 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 
 Not in this step, on purpose: the two tools that change data are offered to the model but
 never run. A call to one comes back as "not done, this needs approval". Step 8 replaces that
-refusal with a pause for a person's decision.
+refusal with a pause for a person's decision. *(Done in Step 8.)*
 
-### Step 8 — Human approval for write actions
+### Step 8 — Human approval for write actions 🟡
 
 **Goal:** nothing changes state without an explicit yes.
 **Depends on:** 7. **Credentials:** none for the demo.
 
-- [ ] Any write tool pauses the graph with a LangGraph interrupt before it runs; state is
-      checkpointed and the run resumes on approve, reject or edit.
-- [ ] A test proves the store is unchanged until approval, and stays unchanged on rejection.
-- [ ] A command-line chat shows the approval prompt; a scripted demo reproduces it without
-      credentials.
+- [x] Any write tool pauses the graph with a LangGraph interrupt before it runs; state is
+      checkpointed and the run resumes on approve, reject or edit. *(The `approval` node; the
+      checkpointer is LangGraph's in-memory saver.)*
+- [x] A test proves the store is unchanged until approval, and stays unchanged on rejection.
+      *(The store file is compared byte for byte.)*
+- [x] A command-line chat shows the approval prompt; a scripted demo reproduces it without
+      credentials. *(`agent chat` and `agent demo`; `agent ask` shows the same prompt.)*
+- [ ] Live path verified by a real run with the Claude API. *(Added during this step, to match
+      the earlier ones. Open: it needs the maintainer's key and a person at the prompt.)*
 
 ### Step 9 — Tracing with LangSmith
 
@@ -344,7 +349,7 @@ re-checked in detail at the step that first uses it.
 | Pinecone Inference (hosted embeddings) | `pc.inference.embed(model, inputs, parameters)`. `llama-text-embed-v2`: 1,024 values by default (384, 512, 768 or 2,048 on request), at most 2,048 tokens per input and 96 inputs per request, `input_type` of `passage` or `query` required. Starter plan: 5,000,000 embedding tokens a month per model; 250,000 passage or 50,000 query tokens a minute | Used as documented, with `truncate: NONE` so an over-long text is an error instead of being cut. Run against the hosted service on 2026-11-11 |
 | OpenAI Python SDK | `openai` 3.49.0. Embeddings: `client.embeddings.create(model, input, dimensions, encoding_format)`; at most 2,048 inputs and 300,000 tokens per request, 8,192 tokens per input | Used as documented. The client's own retries are switched off because the embedder retries itself, where the attempts are counted and tested |
 | Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Run against the hosted service on 2026-11-11 |
-| LangGraph | `langgraph` 1.2.20 (checked 2026-11-12): `StateGraph(State)`, `add_node`, `add_conditional_edges(source, path, path_map)`, `compile()`, `invoke(state, {"recursion_limit": n})`, `get_graph()`; state keys take reducers through `Annotated`. Human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Step 7 uses the graph API as documented. Interrupts are checked again in Step 8 |
+| LangGraph | `langgraph` 1.2.20 (checked 2026-11-12): `StateGraph(State)`, `add_node`, `add_conditional_edges(source, path, path_map)`, `compile()`, `invoke(state, {"recursion_limit": n})`, `get_graph()`; state keys take reducers through `Annotated`. Human-in-the-loop: `interrupt(value)` inside a node pauses the run and needs a checkpointer and a `thread_id`; `invoke` returns the payload under `__interrupt__`; `invoke(Command(resume=value), config)` continues, and the node runs again from its first line with `interrupt()` returning the value | Steps 7 and 8 use the graph API as documented. Because the node runs again on resume, the `approval` node does nothing before it pauses |
 | Claude in the agent | `langchain-anthropic` 1.7.10 with `langchain-core` 1.8.0 (checked 2026-11-12 by inspecting the requests it sends): `ChatAnthropic(...).bind_tools([...])` accepts tools in the Claude API's own format, sends no sampling parameter unless one is set, and keeps a turn's thinking blocks in the message so they go back with the tool results. Errors are `anthropic.APIStatusError` subclasses carrying the status code | The agent's Claude calls go through `ChatAnthropic`, so LangSmith can trace them in Step 9 without extra code. `ask` (Step 5) still uses the `anthropic` SDK directly |
 | LangSmith | `langsmith` 0.14.17; variables are `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT` | `.env.example` uses these names |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28; the 1.x line is in maintenance, last release 1.30.0). **Changed in 2.0:** `FastMCP` is now `mcp.server.MCPServer`; a new `mcp.Client` replaces the transport + session + initialize setup; fields are snake_case in Python (`input_schema`, `is_error`). It implements protocol 2026-07-28 and still serves 2025-11-25 clients. `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 uses `mcp` 2.3 as documented. Consequence for Step 7: the LangChain adapter cannot be installed next to it, so the agent gets a small adapter in this repo unless the adapter library supports `mcp` 2 by then (re-check in Step 7) |
@@ -372,31 +377,32 @@ re-checked in detail at the step that first uses it.
   was used. The README gives the commands for both.
 - **The servers speak stdio only.** There is no HTTP transport and so no authentication:
   whoever can start the program can use every tool. That fits a local demo and nothing more.
-- **Write tools are marked, not blocked.** The ticketing server carries out `create_ticket`
-  and `update_ticket` for any client that calls them. The marking tells a client which calls
-  to hold for approval; holding them is Step 8, in the agent. The `mcp call` command asks
-  before running a write.
+- **Write tools are marked, not blocked, at the server.** The ticketing server carries out
+  `create_ticket` and `update_ticket` for any client that calls them. The marking tells a
+  client which calls to hold for approval. This project's agent holds them (Step 8) and its
+  `mcp call` command asks first; another client connected to the server decides for itself.
 - **The ticket store is a demo store.** One JSON file, rewritten whole on each change. Calls
   inside one server process are serialized; two processes writing at the same moment are not
   coordinated.
 - **How well the agent chooses is unmeasured.** Claude Haiku 5.5 took the expected route on
   each of five live questions under agent prompt v1. That is five questions, not a rate;
   Step 10 measures it.
-- **The refusal of a write has not happened live.** Asked to close a ticket, the model looked
-  the ticket up and asked for confirmation instead of calling `update_ticket`, so the branch
-  that refuses a write ran only in tests.
-- **The agent says it can open tickets, and in this version it cannot.** In its live reply to
-  a greeting the model offered to open a new ticket, because it is shown that tool. A user
-  who takes the offer gets "this needs approval, nothing was changed". Step 8 makes the
-  offer true.
+- **Step 8 live run.** No write has been asked for by the real model yet: in Step 7's live
+  run it looked a ticket up and asked for confirmation instead. The approval flow has run
+  with scripted turns, with the offline rule set, and with the real Claude packages against
+  a stand-in, but not with Claude deciding to change a ticket and a person answering.
+- **A paused run does not survive the program.** The checkpointer keeps state in memory.
+  That covers a pause inside `agent ask` or `agent chat`; closing the program while it waits
+  loses the conversation (the ticket store, on disk, is unaffected). A durable checkpointer
+  is a configuration change in LangGraph and is not set up here.
+- **Approval is asked at the command line only.** There is no web page, queue or second
+  person: whoever runs the command decides. Each decision covers one tool call.
+- **The agent prompt does not mention approval.** It is still v1, as used in the recorded live
+  run. The model learns that a call was declined, or run with changed arguments, from the
+  tool result it reads next.
 - **Each model turn carries about 4,000 input tokens before the question.** The six tool
   definitions and the prompt are sent on every turn (4,080 input tokens for a one-turn
   greeting). Prompt caching is not used.
-- **The agent cannot change tickets yet.** `create_ticket` and `update_ticket` are refused
-  inside the graph. The fallback message therefore points to the support address instead of
-  offering to open a ticket itself. Step 8 adds approval and with it the write path.
-- **One question per run.** `agent ask` starts a new conversation each time. The state can
-  hold a longer conversation; the chat command that uses it comes with Step 8.
 - **The citation check is the same as in Step 5.** It confirms a cited passage was retrieved,
   not that the passage supports the sentence. A reply that uses only ticket data is not
   checked against the ticket at all.
@@ -852,3 +858,74 @@ questions are not a measurement.
 Cost of the five questions at the published price for prompts under 100,000 tokens ($0.10 per
 million input tokens, $0.50 per million output tokens, read on 2026-11-11): 41,223 input and
 1,053 output tokens, about $0.0047. Computed from the token counts, not read from a bill.
+
+### 2026-11-12 — Step 8 built and verified offline; live run open
+
+A model turn that asks for `create_ticket` or `update_ticket` now goes to a new `approval`
+node before anything in that turn runs. The node calls LangGraph's `interrupt` with the
+pending calls (ID, tool, server, whether it overwrites, arguments); the run stops with its
+state saved under the conversation's thread ID. It is resumed with one decision per call:
+
+| Decision | Effect |
+|----------|--------|
+| approve | The call runs as the model wrote it |
+| edit | The call runs with the person's arguments; the model is told they were changed |
+| reject | The call does not run; the model is told it was declined, with the reason if given |
+| none, or anything malformed | Rejected |
+
+`tools` runs a write only when the saved decision for that exact call ID is approve or edit.
+Read tools never pause. A rejection is not counted as a failure.
+
+Also in this step:
+
+- `agent chat`: one conversation over several messages. The model sees the earlier turns
+  and passage numbers carry on; steps, failures, the tool log and the path start again with
+  each question.
+- `agent ask` shows the same approval prompt (on standard error, so `--json` stays clean).
+  With no one to answer, the call is rejected.
+- `agent demo`: three scripted requests (approved, rejected, edited) with the offline rule
+  set on a temporary copy of the seed tickets, printing the store's state before, during and
+  after each one.
+- The fallback message now ends "or ask me to open a support ticket for you", which is true
+  from this step on. The runs recorded earlier show the previous wording.
+
+Found and fixed while building it:
+
+- Resuming with a malformed decision (a string where an object was expected) raised an error
+  and left the run paused. It is now treated as a rejection, like every other unclear answer.
+- In a conversation, the rule "passages were retrieved, so the reply must cite one" looked at
+  the whole conversation. A plain reply after an earlier search was sent back for having no
+  citation. The rule now looks at the current question only.
+
+Verified by running:
+
+- The full suite, 852 tests (49 of them new), from fresh copies on Python 3.11, 3.12 and
+  3.13, lint and strict type checking clean, and on Python 3.11 with the lowest allowed
+  dependency versions.
+- The pause: with the store file compared byte for byte, a write leaves it unchanged while
+  the run waits; the model is not called again; the saved state shows `approval` as the next
+  node with no tool run. After approval the ticket is changed; after rejection the file is
+  identical to before.
+- Edit: the store holds the person's value, not the model's, and the tool record shows the
+  arguments as run.
+- Fail closed: eight malformed or partial answers, and five things that are not decisions at
+  all, each end in a rejection with the file unchanged. So does a saved state altered to step
+  past the approval node with no decision recorded.
+- Scope of a decision: two writes in one turn get one decision each; approving one write
+  does not approve a later one; a search in the same turn does not run until the write is
+  decided.
+- The checkpointer holds the pause: a run paused by one agent object was resumed by a second
+  that shares only the checkpointer.
+- The command line: `a`, `e` with JSON, `r` with a reason, Enter alone, unrelated text,
+  three failed attempts at an edit, and closed input. Run as a real program with the answer
+  piped in, `--json` puts only JSON on standard output.
+- Claude's path through the real packages against the stand-in: a write it asks for waits
+  for the prompt, and what goes back to it is the result with the note about the edit.
+- 29 deliberate defects (for example: writes skipping approval, a missing decision running
+  the write, an unknown answer approving, the prompt defaulting to yes, one approval covering
+  later writes, the demo using the real store). On the first pass the suite failed for 26.
+  The other three were not covered and each got a test: a write reaching `tools` with no
+  decision, chat starting a new conversation per message, and the citation rule's scope.
+  All 29 are caught now.
+
+Not verified: anything against the real Claude API (see open items).

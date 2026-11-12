@@ -18,15 +18,18 @@ hand: a test fails when this file and the code disagree. Dashed lines are condit
 | Node | What it does |
 |------|--------------|
 | `reason` | Asks the model for the next move: tool calls, or the final reply |
+| `approval` | Pauses the run (a LangGraph interrupt) until a person decides on each write |
 | `retrieve` | Runs knowledge-base tool calls; the passages become numbered, citable sources |
-| `tools` | Runs every other MCP tool call. Tools that change data are refused |
+| `tools` | Runs every other MCP tool call. A call that changes data runs only if it was approved |
 | `finish` | Checks the final reply: every citation must point at a retrieved passage |
 | `fallback` | Fixed, safe message that says how to reach a person. No model call |
 
 | From | To | When |
 |------|----|------|
-| `reason` | `retrieve` | the model asked for a knowledge-base tool |
-| `reason` | `tools` | the model asked only for other tools |
+| `reason` | `approval` | the model asked for a tool that changes data |
+| `reason` | `retrieve` | the model asked for a knowledge-base tool, and for no write |
+| `reason` | `tools` | the model asked only for other tools that read |
+| `approval` | `retrieve`, `tools` | the run was resumed with a decision for each write |
 | `reason` | `finish` | the model replied without asking for a tool |
 | `reason` | `reason` | the model call failed and retries remain |
 | `reason` | `fallback` | the step limit is reached, the model is unavailable, or retries ran out |

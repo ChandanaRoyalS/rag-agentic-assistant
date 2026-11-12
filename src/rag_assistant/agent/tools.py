@@ -34,6 +34,7 @@ class AgentTool:
     description: str
     input_schema: dict[str, Any]
     access: Literal["read", "write"]
+    overwrites: bool = False  # a write that can change or remove existing data
 
     def for_model(self) -> dict[str, Any]:
         """The tool definition sent to the model."""
@@ -127,6 +128,7 @@ class McpToolBox:
                         description=tool.description,
                         input_schema=tool.input_schema,
                         access=tool.access,
+                        overwrites=tool.overwrites,
                     )
             self._tools = found
         return self._tools

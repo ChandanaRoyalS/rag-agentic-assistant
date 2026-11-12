@@ -29,7 +29,7 @@ from rag_assistant.agent.graph import (
 from rag_assistant.agent.models import CHECK_NOTE, ScriptedAgentModel, Step, say, use
 from rag_assistant.agent.prompts import load_agent_prompt
 from rag_assistant.agent.runner import Agent, AgentResult, build_agent
-from rag_assistant.agent.state import AgentState, add_sources, initial_state
+from rag_assistant.agent.state import AgentState, add_sources, next_question
 from rag_assistant.agent.tools import (
     AgentTool,
     McpToolBox,
@@ -315,7 +315,7 @@ def test_ticket_results_come_back_as_data(desk: Path) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Tools that change data are not run
+# Tools that change data (the approval flow has its own file: test_agent_approval.py)
 # --------------------------------------------------------------------------- #
 
 
@@ -329,21 +329,24 @@ def test_ticket_results_come_back_as_data(desk: Path) -> None:
         ),
     ],
 )
-def test_a_write_tool_is_refused_and_the_store_is_untouched(
+def test_with_nobody_to_approve_a_write_is_not_run(
     desk: Path, call: tuple[str, dict[str, Any]]
 ) -> None:
     before = tickets_file(desk)
-    agent, model = make([use(call), say("I could not change that; it needs approval.")])
+    agent, model = make([use(call), say("I could not change that; nobody approved it.")])
 
-    result = agent.ask("Please do it")
+    result = agent.ask("Please do it")  # no approver
 
     assert tickets_file(desk) == before
     (record,) = result.tool_calls
-    assert (record["name"], record["access"], record["result"]) == (call[0], "write", "refused")
+    assert (record["name"], record["access"]) == (call[0], "write")
+    assert (record["result"], record["approval"]) == ("rejected", "rejected")
     (observation,) = observations(model, 1)
     assert str(observation.content).startswith(f"Not done. {call[0]} changes data")
+    assert "nobody gave one" in str(observation.content)
     assert "Nothing was changed" in str(observation.content)
-    assert result.retries == 0  # a refusal is not a failure of the tool
+    assert result.path == ("reason", "approval", "tools", "reason", "finish")
+    assert result.retries == 0  # a write that was not approved is not a failure
     assert result.outcome == "answered" and result.route == "tool"
 
 
@@ -566,7 +569,7 @@ def test_every_fallback_message_says_how_to_reach_a_person(reason: str) -> None:
 
     assert message.startswith(FALLBACK_OPENINGS[reason])
     assert "write to help@acme.example" in message
-    assert "open a ticket" in message
+    assert "ask me to open a support ticket" in message
 
 
 def test_the_escalation_contact_comes_from_settings(
@@ -669,7 +672,7 @@ def test_every_state_key_is_documented_and_has_a_starting_value() -> None:
     documented = set(re.findall(r"^``(\w+)``", state_module.__doc__ or "", re.MULTILINE))
 
     assert documented == keys
-    assert set(initial_state("q")) == keys
+    assert set(next_question("q")) == keys
 
 
 def test_sources_are_kept_once_per_passage() -> None:
@@ -683,14 +686,17 @@ def test_sources_are_kept_once_per_passage() -> None:
 
 
 def test_the_graph_has_the_nodes_and_edges_the_design_describes() -> None:
-    assert NODES == ("reason", "retrieve", "tools", "finish", "fallback")
+    assert NODES == ("reason", "approval", "retrieve", "tools", "finish", "fallback")
     assert edges() == [
         ("__start__", "reason", False),
         ("reason", "reason", True),
+        ("reason", "approval", True),
         ("reason", "retrieve", True),
         ("reason", "tools", True),
         ("reason", "finish", True),
         ("reason", "fallback", True),
+        ("approval", "retrieve", True),
+        ("approval", "tools", True),
         ("retrieve", "reason", True),
         ("retrieve", "tools", True),
         ("retrieve", "fallback", True),

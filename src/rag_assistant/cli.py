@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
@@ -31,7 +32,7 @@ from rag_assistant.vectorstores import (
 )
 
 if TYPE_CHECKING:
-    from rag_assistant.agent.runner import AgentResult
+    from rag_assistant.agent.runner import Agent, AgentResult, ApprovalRequest, Decisions
     from rag_assistant.mcp_servers.client import ServerInfo, ToolOutcome
 
 app = typer.Typer(
@@ -936,7 +937,10 @@ def _print_agent_result(result: AgentResult, show_steps: bool) -> None:
     )
     if result.tool_calls:
         calls = ", ".join(
-            f"{call['name']} ({call['access']}, {call['result']})" for call in result.tool_calls
+            f"{call['name']} ({call['access']}, "
+            f"{call['approval'] + ', ' if call['approval'] not in ('', 'rejected') else ''}"
+            f"{call['result']})"
+            for call in result.tool_calls
         )
         typer.echo(f"Tools: {calls}")
     estimated = " (estimated)" if result.model == "rules-v1" else ""
@@ -952,7 +956,10 @@ def _print_agent_result(result: AgentResult, show_steps: bool) -> None:
         for call in result.tool_calls:
             arguments = json.dumps(call["arguments"], ensure_ascii=False)
             typer.echo(f"  turn {call['step']}: {call['server']} {call['name']} {arguments}")
-            typer.echo(f"      {call['result']}{': ' + call['detail'] if call['detail'] else ''}")
+            decided = f"{call['approval']} by you; " if call["approval"] else ""
+            typer.echo(
+                f"      {decided}{call['result']}{': ' + call['detail'] if call['detail'] else ''}"
+            )
 
 
 def _agent_json(result: AgentResult) -> dict[str, Any]:
@@ -985,6 +992,90 @@ def _agent_json(result: AgentResult) -> dict[str, Any]:
     }
 
 
+_EDIT_ATTEMPTS = 3
+
+
+def _approval_prompt(requests: Sequence[ApprovalRequest]) -> Decisions:
+    """Show each pending write and ask what to do with it. No clear yes means no.
+
+    Prompts go to standard error, so `--json` output stays clean. When there is no
+    one to answer (input closed), the call is rejected.
+    """
+    decisions: dict[str, dict[str, Any]] = {}
+    for request in requests:
+        kind = "changes existing data" if request["overwrites"] else "adds new data"
+        typer.echo("", err=True)
+        typer.secho(
+            f"Approval needed: {request['name']} ({kind})", fg=typer.colors.YELLOW, err=True
+        )
+        for name, value in request["arguments"].items():
+            shown = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+            typer.echo(f"  {name}: {shown}", err=True)
+        try:
+            choice = typer.prompt("[a]pprove, [r]eject or [e]dit?", default="r", err=True)
+        except (typer.Abort, EOFError):
+            typer.echo("  No answer: rejected.", err=True)
+            continue  # no entry means rejected
+        choice = choice.strip().lower()
+        if choice in ("a", "approve"):
+            decisions[request["id"]] = {"action": "approve"}
+            typer.echo("  Approved.", err=True)
+        elif choice in ("e", "edit"):
+            edited = _edited_arguments(request)
+            if edited is None:
+                decisions[request["id"]] = {"action": "reject", "reason": "the edit was abandoned"}
+                typer.echo("  No valid arguments given: rejected.", err=True)
+            else:
+                decisions[request["id"]] = {"action": "edit", "arguments": edited}
+                typer.echo("  Approved with your changes.", err=True)
+        else:
+            try:
+                reason = typer.prompt(
+                    "  Reason (optional)", default="", err=True, show_default=False
+                )
+            except (typer.Abort, EOFError):
+                reason = ""
+            decisions[request["id"]] = {"action": "reject", "reason": reason.strip()}
+            typer.echo("  Rejected.", err=True)
+    return decisions
+
+
+def _edited_arguments(request: ApprovalRequest) -> dict[str, Any] | None:
+    """New arguments typed as a JSON object, or ``None`` if none could be read."""
+    typer.echo(
+        "  Type the arguments to run it with, as one line of JSON. Current:\n  "
+        + json.dumps(request["arguments"], ensure_ascii=False),
+        err=True,
+    )
+    for _ in range(_EDIT_ATTEMPTS):
+        try:
+            raw = typer.prompt("  Arguments", err=True)
+        except (typer.Abort, EOFError):
+            return None
+        try:
+            edited = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            typer.echo(f"  That is not valid JSON ({exc.msg}).", err=True)
+            continue
+        if isinstance(edited, dict):
+            return edited
+        typer.echo("  That is not a JSON object.", err=True)
+    return None
+
+
+def _build_agent(config: AppConfig) -> Agent:
+    from rag_assistant.agent.runner import build_agent
+    from rag_assistant.agent.tools import ToolBoxError
+
+    _require_keys(config, ("embeddings", "vector store", "llm"))
+    try:
+        return build_agent(config)
+    except PromptError as exc:
+        raise _fail(str(exc), 2) from exc
+    except (EmbeddingError, VectorStoreError, LLMError, ToolBoxError) as exc:
+        raise _fail(str(exc), 1) from exc
+
+
 @agent_app.command("ask")
 def agent_ask(
     question: Annotated[str, typer.Argument(help="What to ask the agent.")],
@@ -997,27 +1088,141 @@ def agent_ask(
 
     The agent decides whether to search the knowledge base, look up tickets, or reply
     directly. A reply is shown only after its citations check out; when the agent cannot
-    answer reliably it says so and points to a person. Tools that change data are refused
-    in this version.
+    answer reliably it says so and points to a person. Before a tool that changes data
+    runs, the run pauses and asks you to approve, reject or edit the call; with no one
+    to answer, it is rejected.
     """
-    from rag_assistant.agent.runner import build_agent
-    from rag_assistant.agent.tools import ToolBoxError
-
     if not question.strip():
         raise _fail("The question is empty.", 2)
-    config = _load()
-    _require_keys(config, ("embeddings", "vector store", "llm"))
-    try:
-        agent = build_agent(config)
-    except PromptError as exc:
-        raise _fail(str(exc), 2) from exc
-    except (EmbeddingError, VectorStoreError, LLMError, ToolBoxError) as exc:
-        raise _fail(str(exc), 1) from exc
-    result = agent.ask(question)
+    agent = _build_agent(_load())
+    result = agent.ask(question, approver=_approval_prompt)
     if as_json:
         typer.echo(json.dumps(_agent_json(result), indent=2, ensure_ascii=False))
     else:
         _print_agent_result(result, show_steps)
+
+
+@agent_app.command("chat")
+def agent_chat(
+    show_steps: Annotated[
+        bool, typer.Option("--show-steps", help="Also list each tool call and its arguments.")
+    ] = False,
+) -> None:
+    """Talk to the agent, one message after another, in one conversation.
+
+    The agent remembers the conversation. Before a tool that changes data runs, it stops
+    and asks you to approve, reject or edit the call. Type `exit`, or press Ctrl+D, to leave.
+    """
+    import uuid
+
+    agent = _build_agent(_load())
+    thread_id = uuid.uuid4().hex
+    typer.echo("Ask a question. Type exit, or press Ctrl+D, to leave.")
+    while True:
+        try:
+            message = typer.prompt("\nYou", prompt_suffix="> ")
+        except (typer.Abort, EOFError):
+            typer.echo("")
+            break
+        if message.strip().lower() in ("exit", "quit"):
+            break
+        if not message.strip():
+            continue
+        result = agent.ask(message, approver=_approval_prompt, thread_id=thread_id)
+        typer.echo("")
+        _print_agent_result(result, show_steps)
+
+
+#: The scripted demo: what is typed, and what is answered at each approval prompt.
+DEMO_SCRIPT: tuple[tuple[str, str, dict[str, Any]], ...] = (
+    (
+        "Please open a ticket: PDF export gives a blank page. I am sam@oakfield.example",
+        "approve",
+        {"action": "approve"},
+    ),
+    (
+        "Set TCK-1007 to urgent",
+        "reject (reason: not urgent)",
+        {"action": "reject", "reason": "not urgent"},
+    ),
+    (
+        "Set TCK-1007 to urgent",
+        "edit: priority high instead of urgent",
+        {"action": "edit", "arguments": {"ticket_id": "TCK-1007", "priority": "high"}},
+    ),
+)
+
+
+@agent_app.command("demo")
+def agent_demo() -> None:
+    """Show the approval flow end to end, with no key and without touching your tickets.
+
+    A scripted conversation asks for three changes; the first is approved, the second
+    rejected, the third edited. It runs the offline rule set against a temporary copy of
+    the seed tickets, and prints the ticket store's state after every step.
+    """
+    import tempfile
+
+    from rag_assistant.agent.models import RuleBasedAgentModel
+    from rag_assistant.agent.prompts import load_agent_prompt
+    from rag_assistant.agent.runner import Agent, Paused, limits_from
+    from rag_assistant.agent.tools import McpToolBox
+    from rag_assistant.mcp_servers.ticketing import build_ticketing_server
+
+    config = _load()
+    seed = config.resolve(config.settings.paths.tickets_seed)
+    if not seed.is_file():
+        raise _fail(
+            f"The seed tickets were not found at {_display(seed, config.root)}. "
+            "Run this from the project folder.",
+            1,
+        )
+    try:
+        prompt = load_agent_prompt(
+            config.resolve(config.settings.paths.prompts), config.settings.agent.prompt_version
+        )
+    except PromptError as exc:
+        raise _fail(str(exc), 2) from exc
+
+    with tempfile.TemporaryDirectory(prefix="rag-assistant-demo-") as folder:
+        store = TicketStore(Path(folder) / "tickets.json", seed_path=seed)
+        agent = Agent(
+            RuleBasedAgentModel(),
+            McpToolBox({"ticketing": build_ticketing_server(store)}),
+            system_prompt=prompt.system,
+            prompt_version=prompt.version,
+            limits=limits_from(config),
+        )
+
+        def describe() -> str:
+            ticket = store.get("TCK-1007")
+            return f"{store.count()} tickets; TCK-1007 has priority {ticket.priority}"
+
+        typer.echo("Scripted demo: the offline rule set, on a temporary copy of the seed tickets.")
+        typer.echo(f"Store at the start: {describe()}.")
+        thread_id = "demo"
+        for message, typed, decision in DEMO_SCRIPT:
+            typer.echo("")
+            typer.echo(f"You> {message}")
+            outcome = agent.start(message, thread_id=thread_id)
+            while isinstance(outcome, Paused):
+                for request in outcome.requests:
+                    kind = "changes existing data" if request["overwrites"] else "adds new data"
+                    typer.secho(
+                        f"Approval needed: {request['name']} ({kind})", fg=typer.colors.YELLOW
+                    )
+                    for name, value in request["arguments"].items():
+                        typer.echo(f"  {name}: {value}")
+                typer.echo(f"Store while waiting: {describe()}.")
+                typer.echo(f"[a]pprove, [r]eject or [e]dit? {typed}")
+                outcome = agent.resume(
+                    outcome, {request["id"]: decision for request in outcome.requests}
+                )
+            typer.echo(f"Agent> {outcome.text}")
+            typer.echo(f"       ({' > '.join(outcome.path)})")
+            typer.echo(f"Store now: {describe()}.")
+    typer.echo("")
+    typer.echo("The temporary store was removed. Your own tickets were not touched.")
 
 
 @agent_app.command("graph")

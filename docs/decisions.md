@@ -443,3 +443,61 @@ knowledge-base search; replies are assembled from the tool result.
 no key. *It is a stand-in:* it matches words, not meaning, and its results are never
 reported as a measure of how well the agent chooses tools or answers.
 
+## 40. Approval is a node of its own, before anything in the turn runs
+
+A model turn that includes a write goes to `approval`, which pauses with LangGraph's
+`interrupt`. Only after it is resumed do `retrieve` and `tools` run that turn's calls.
+
+*Why a separate node:* on resume LangGraph runs the interrupted node again from its first
+line. Had the pause been inside `tools`, any read call made before it in the same turn would
+run twice. `approval` does nothing before it pauses, so running it twice is harmless.
+*Why before everything:* a person deciding on a change should see the turn before any of it
+has happened, and "nothing ran while it waited" is a claim a test can check.
+*Decision 38 ends here:* the refusal it described is now this pause.
+
+## 41. Only an explicit yes lets a write run, and it covers one call
+
+Decisions are stored in the state by tool-call ID. `tools` runs a write only if the decision
+for that ID is approve or edit. No entry, an unknown action, an edit without arguments, a
+decision addressed to another call, and resuming with something that is not a set of
+decisions are all rejections. At the prompt the default answer is reject.
+
+*Why by call ID:* an approval then cannot leak to a different call, in the same turn or a
+later one. *Why check again in `tools`:* the graph routes every write through `approval`,
+but the node that performs the write should not depend on the routing being right. A test
+alters a saved state to step past `approval` and confirms the write still does not run.
+
+## 42. A rejection is a result the model reads, not a failure
+
+A declined call comes back as a successful tool result saying it was not done, with the
+person's reason, and asking the model not to try again unless asked. It does not count
+toward `agent.max_retries`.
+
+*Why:* the person said no; the system worked. Counting it as a failure would send a run to
+the fallback for behaving correctly. *Edit* is reported the same way: the result starts
+with the arguments the call actually ran with, so the model's reply describes what happened
+and not what it had asked for.
+
+## 43. The checkpointer is in memory
+
+The graph is compiled with LangGraph's `InMemorySaver`. Conversations and pauses are kept
+per thread ID for as long as the program runs.
+
+*Why:* the pause-and-resume mechanism is the same with any checkpointer, and the command
+line asks and resumes within one process, so nothing here needs the state to outlive it.
+*Limit, stated in the README:* closing the program during a pause loses the conversation.
+A durable saver (SQLite, Postgres) is a different argument to the same `compile` call and
+would be the first change for a deployment where approval arrives later or from someone
+else.
+
+## 44. Per-question keys are reset; the conversation's are kept
+
+`messages`, `sources` and `decisions` grow for the life of a conversation. `tool_log`,
+`path`, `steps`, `retries` and the outcome keys describe the current question and are reset
+when the next one starts.
+
+*Why:* limits and checks are about one question. A conversation's tenth question should
+get its full retry budget, and "this question retrieved passages, so its answer must cite"
+must not fire because the first question did. Passage numbers stay stable across the
+conversation so a later answer can cite a passage found earlier.
+

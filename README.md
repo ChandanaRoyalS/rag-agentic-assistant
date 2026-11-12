@@ -8,7 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–7 complete.**
+> **Status: under construction — Steps 1–7 complete; Step 8 (approval for changes) works offline
+> and its live run with Claude is still open.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -58,6 +59,11 @@ LangSmith.
   set; with a key, by Claude Haiku 5.5. Verified against the Claude API on 2026-11-12 with
   five questions, one for each route. That shows the path works; how well the agent chooses
   is measured in later steps.
+- **Nothing changes without a yes.** When the agent wants to create or update a ticket, the
+  run pauses on a LangGraph interrupt with its state saved, shows you the exact call, and
+  waits. Approve it, reject it, or edit its arguments first. `rag-assistant agent chat` is a
+  conversation with that prompt built in, and `rag-assistant agent demo` replays the whole
+  flow with no key.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -71,7 +77,7 @@ LangSmith.
 | RAG answers with inline citations and abstention | 5 | done |
 | MCP servers for ticketing and knowledge base | 6 | done |
 | LangGraph ReAct agent: routing, retry limits, fallback | 7 | done |
-| Human approval for write actions | 8 | planned |
+| Human approval for write actions | 8 | works offline; live run open |
 | LangSmith tracing | 9 | planned |
 | Promptfoo prompt evaluation (80 queries) | 10 | planned |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
@@ -489,10 +495,13 @@ to the user until it has been checked.
 flowchart TD
     start([Start]) --> reason
     reason -.-> reason
+    reason -.-> approval
     reason -.-> retrieve
     reason -.-> tools
     reason -.-> finish
     reason -.-> fallback
+    approval -.-> retrieve
+    approval -.-> tools
     retrieve -.-> reason
     retrieve -.-> tools
     retrieve -.-> fallback
@@ -510,8 +519,9 @@ which also lists when each edge is taken). Dashed lines are conditional edges.
 | Node | What it does |
 |------|--------------|
 | `reason` | Asks the model for the next move: tool calls, or the final reply |
+| `approval` | Pauses the run until a person decides on each tool call that changes data |
 | `retrieve` | Runs knowledge-base tool calls; the passages become numbered, citable sources |
-| `tools` | Runs every other MCP tool call |
+| `tools` | Runs every other MCP tool call. A call that changes data runs only if it was approved |
 | `finish` | Checks the final reply before anyone sees it |
 | `fallback` | A fixed, safe message with a way to reach a person. No model call |
 
@@ -539,9 +549,11 @@ passage. One question for each route:
 rag-assistant agent ask "What is the status of TCK-1004?"   # tool: a ticket lookup
 rag-assistant agent ask "Hello!"                            # direct: no tool
 rag-assistant agent ask "What is the capital of France?"    # fallback: not in the knowledge base
-rag-assistant agent ask "Please close TCK-1002"             # a write: refused, nothing changes
+rag-assistant agent ask "Set TCK-1007 to high"              # a write: asks you first
 rag-assistant agent ask "..." --show-steps                  # also list each tool call
 rag-assistant agent ask "..." --json                        # the whole result as JSON
+rag-assistant agent chat                                    # a conversation, one message after another
+rag-assistant agent demo                                    # the approval flow, scripted, no key
 rag-assistant agent graph --check                           # is docs/agent-graph.md current?
 ```
 
@@ -560,20 +572,76 @@ How it behaves:
   cover the question, or a limit is reached, or the model cannot be called, the reply is a
   prepared message naming the reason and the support address in
   `agent.escalation_contact`.
-- **Tools that change data are not run yet.** The model can ask for `create_ticket` or
-  `update_ticket`, and the graph refuses: the ticket store stays untouched and the model is
-  told the action needs a person's approval. That approval is the next step.
+- **Tools that change data wait for a person.** See the next section.
+- **A conversation keeps its history.** In `agent chat` the model sees the earlier turns and
+  a passage keeps its citation number. Step and failure counts start again with each
+  question.
 - **The state is typed and documented.** [`agent/state.py`](src/rag_assistant/agent/state.py)
   lists every key the nodes share and what it means.
 - **The tools are the MCP servers above.** By default they run inside the agent's process and
   are still reached through the MCP client. `agent.mcp_transport: stdio` starts each one as
   a separate program instead.
 
+### Approval before anything changes
+
+`create_ticket` and `update_ticket` are marked as writes by the ticketing server. When the
+model asks for one, the graph goes to the `approval` node, which calls LangGraph's
+`interrupt`: the run stops, its state is saved by the checkpointer, and the command line
+shows the call and waits.
+
+```text
+$ rag-assistant agent ask "Set TCK-1007 to urgent"
+
+Approval needed: update_ticket (changes existing data)
+  ticket_id: TCK-1007
+  priority: urgent
+[a]pprove, [r]eject or [e]dit? [r]:
+```
+
+| You answer | What happens |
+|------------|--------------|
+| `a` | The call runs as shown |
+| `e` | You type new arguments as one line of JSON; the call runs with yours, and the model is told they were changed |
+| `r`, Enter, or anything else | The call does not run. The model is told it was declined, with your reason if you give one, and not to try again unless asked |
+| nothing (input closed, for example in a script) | Rejected |
+
+- **The default is no.** Only `a` or a completed edit lets a write run. A decision applies
+  to one tool call: approving one does not approve the next.
+- **Nothing runs while it waits.** If the same model turn also asked for a search, that
+  waits too. Tests compare the ticket file byte for byte before the pause, during it, and
+  after a rejection.
+- **Tools that only read never pause.**
+- **Approval is not a bypass.** An approved call still goes through the tool's own checks:
+  a closed ticket stays closed, and edited arguments are validated like any others.
+- **The paused run lives in the checkpointer.** Here that is LangGraph's in-memory saver, so
+  a pause survives between calls in one program and is lost when the program exits.
+
+See it without a key or any risk to your tickets:
+
+```bash
+rag-assistant agent demo
+```
+
+```text
+You> Set TCK-1007 to urgent
+Approval needed: update_ticket (changes existing data)
+  ticket_id: TCK-1007
+  priority: urgent
+Store while waiting: 21 tickets; TCK-1007 has priority normal.
+[a]pprove, [r]eject or [e]dit? edit: priority high instead of urgent
+Agent> TCK-1007 updated (priority). TCK-1007 is open, priority high, assigned to nobody, with 0 comments. Subject: Shared vault missing for one team member.
+       (reason > approval > tools > reason > finish)
+Store now: 21 tickets; TCK-1007 has priority high.
+```
+
+The demo runs three requests (one approved, one rejected, one edited) with the offline rule
+set, on a temporary copy of the seed tickets that is deleted afterwards.
+
 ### Which model drives it
 
 | `llm.provider` | Model | What it is |
 |----------------|-------|------------|
-| `mock` (default) | `rules-v1` | A rule set that needs no key. A ticket ID means a ticket lookup, the word "ticket" a ticket search, a greeting a direct reply, anything else a knowledge-base search. It matches words, not meaning: enough to run every route, not a measure of anything |
+| `mock` (default) | `rules-v1` | A rule set that needs no key. A ticket ID means a ticket lookup, or an update if the message says what to change; the word "ticket" a ticket search; "open a ticket" with an email address a new ticket; a greeting a direct reply; anything else a knowledge-base search. It matches words, not meaning: enough to run every route, not a measure of anything |
 | `anthropic` | `claude-haiku-5-5` | Claude, through LangChain's `ChatAnthropic`, with the six tools and the prompt in [`prompts/agent.v1.yaml`](prompts/agent.v1.yaml) |
 
 With the keys from the sections above in `.env` and `RAG_LLM__PROVIDER=anthropic`:

@@ -15,29 +15,40 @@ Key                 Meaning
                     the model uses for it. A passage keeps its number for the
                     whole run, however often it is retrieved. Appends, without
                     duplicates.
-``tool_log``        One record per tool call: which tool, on which server,
-                    whether it reads or writes, and whether it worked. Appends.
-``path``            Names of the nodes visited, in order. Appends.
-``steps``           Model turns taken so far. The run stops at
-                    ``agent.max_steps``.
-``retries``         Failures so far: a tool call that returned an error, a model
-                    call that failed, or a final reply that failed its checks.
-                    More than ``agent.max_retries`` sends the run to the
-                    fallback.
-``outcome``         ``answered`` or ``fallback`` once the run is over; empty
-                    while it is still going.
-``answer``          The text shown to the user. Set once, by ``finish`` or by
-                    ``fallback``.
+``tool_log``        One record per tool call for the current question: which
+                    tool, on which server, whether it reads or writes, whether
+                    it worked, and for a write what the person decided.
+                    Appends; emptied when a new question starts.
+``decisions``       What a person decided about each tool call that changes
+                    data, by tool-call ID: approve, reject, or edit (approve
+                    with changed arguments). A write runs only if its ID is
+                    here with approve or edit. Merges.
+``path``            Names of the nodes visited for the current question, in
+                    order. Appends; emptied when a new question starts.
+``steps``           Model turns taken for the current question. The run stops
+                    at ``agent.max_steps``.
+``retries``         Failures for the current question: a tool call that
+                    returned an error, a model call that failed, or a final
+                    reply that failed its checks. More than
+                    ``agent.max_retries`` sends the run to the fallback.
+``outcome``         ``answered`` or ``fallback`` once the question is dealt
+                    with; empty while the run is still going or paused.
+``answer``          The text shown to the user. Set once per question, by
+                    ``finish`` or by ``fallback``.
 ``citations``       Numbers of the sources the answer cites, in order of use.
 ``fallback_reason`` Why the run went to the fallback (see ``FallbackReason``);
                     empty otherwise.
 ``error``           The last failure in words, for logs and traces.
 ==================  ==========================================================
+
+In a conversation the state lives on between questions, saved by the graph's
+checkpointer under the conversation's thread ID. ``messages``, ``sources``
+and ``decisions`` keep growing; everything else describes the current question
+and is reset by :func:`next_question`.
 """
 
 from __future__ import annotations
 
-import operator
 from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.messages import AnyMessage
@@ -75,9 +86,27 @@ class ToolRecord(TypedDict):
     server: str
     name: str
     access: Literal["read", "write"]
-    arguments: dict[str, Any]
-    result: Literal["ok", "error", "refused"]
-    detail: str  # first line of an error or a refusal; empty when ok
+    arguments: dict[str, Any]  # as run: after a person's edit, if there was one
+    result: Literal["ok", "error", "rejected"]
+    approval: Literal["", "approved", "edited", "rejected"]  # empty for tools that only read
+    detail: str  # first line of an error or a rejection; empty when ok
+
+
+class Decision(TypedDict):
+    """What a person decided about one tool call that changes data."""
+
+    action: Literal["approve", "reject", "edit"]
+    arguments: dict[str, Any]  # the arguments to run with; differs from the model's on edit
+    reason: str  # why it was rejected, if the person said; empty otherwise
+
+
+def add_or_reset(existing: list[Any], new: list[Any] | None) -> list[Any]:
+    """Append ``new``; ``None`` empties the list, which is how a new question starts."""
+    return [] if new is None else [*existing, *new]
+
+
+def add_decisions(existing: dict[str, Decision], new: dict[str, Decision]) -> dict[str, Decision]:
+    return {**existing, **new}
 
 
 def add_sources(existing: list[Source], new: list[Source]) -> list[Source]:
@@ -96,8 +125,9 @@ class AgentState(TypedDict):
 
     messages: Annotated[list[AnyMessage], add_messages]
     sources: Annotated[list[Source], add_sources]
-    tool_log: Annotated[list[ToolRecord], operator.add]
-    path: Annotated[list[str], operator.add]
+    tool_log: Annotated[list[ToolRecord], add_or_reset]
+    decisions: Annotated[dict[str, Decision], add_decisions]
+    path: Annotated[list[str], add_or_reset]
     steps: int
     retries: int
     outcome: Outcome
@@ -107,20 +137,25 @@ class AgentState(TypedDict):
     error: str
 
 
-def initial_state(question: str) -> AgentState:
-    """The state a run starts from: one user message and nothing else."""
+def next_question(question: str) -> dict[str, Any]:
+    """The update that starts a question: the user's message and fresh per-question keys.
+
+    The growing keys get nothing new, so in a running conversation they keep what
+    they hold, and in a new one they start empty.
+    """
     from langchain_core.messages import HumanMessage
 
-    return AgentState(
-        messages=[HumanMessage(content=question.strip())],
-        sources=[],
-        tool_log=[],
-        path=[],
-        steps=0,
-        retries=0,
-        outcome="",
-        answer="",
-        citations=[],
-        fallback_reason="",
-        error="",
-    )
+    return {
+        "messages": [HumanMessage(content=question.strip())],
+        "sources": [],
+        "tool_log": None,  # emptied: see add_or_reset
+        "decisions": {},
+        "path": None,
+        "steps": 0,
+        "retries": 0,
+        "outcome": "",
+        "answer": "",
+        "citations": [],
+        "fallback_reason": "",
+        "error": "",
+    }

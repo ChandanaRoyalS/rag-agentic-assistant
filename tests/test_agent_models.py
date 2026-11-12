@@ -127,6 +127,7 @@ def test_the_rules_open_a_ticket_only_with_an_address_to_put_it_under() -> None:
     (call,) = with_address.tool_calls
     assert call["name"] == "create_ticket"
     assert call["args"]["requester_email"] == "sam@oakfield.example"
+    assert call["args"]["subject"] == "export is broken"
     assert call["args"]["description"].startswith("Please open a ticket")
 
 
@@ -213,17 +214,16 @@ def test_the_rules_list_tickets_a_search_found() -> None:
     )
 
 
-def test_the_rules_pass_on_a_tool_error_and_a_refused_write() -> None:
+def test_the_rules_pass_on_a_tool_error_and_a_rejected_write() -> None:
     error = after_result(
         "Status of TCK-9999?", "get_ticket", "There is no ticket TCK-9999.", status="error"
     )
-    refused = after_result(
-        "Close TCK-1002", "update_ticket", "Not done. update_ticket changes data, and so on."
+    rejected = after_result(
+        "Close TCK-1002", "update_ticket", "Not done. The user was asked and declined."
     )
 
     assert error == "That did not work: There is no ticket TCK-9999."
-    assert refused.startswith("I could not do that. Changing a ticket needs a person's approval")
-    assert "Tell the user" not in refused
+    assert rejected == "Understood. That was not approved, so nothing was changed."
 
 
 def test_the_rules_have_no_second_idea_when_a_reply_is_sent_back() -> None:
@@ -268,7 +268,7 @@ def desk(support_desk: Path) -> Path:
         ("What is the status of TCK-1004?", "answered", "tool", "TCK-1004 is resolved"),
         ("Hello!", "answered", "direct", "Hello."),
         ("What is the capital of France?", "fallback", "fallback", "I will not guess"),
-        ("Please close TCK-1002", "answered", "tool", "nothing was changed"),
+        ("Please close TCK-1002", "answered", "tool", "nothing was changed"),  # nobody approves
     ],
 )
 def test_every_route_runs_offline_with_the_rule_set(

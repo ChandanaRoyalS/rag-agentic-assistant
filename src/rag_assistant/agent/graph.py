@@ -2,7 +2,9 @@
 
 ::
 
-    START -> reason -+-> retrieve -+-> reason        (knowledge-base tools)
+    START -> reason -+-> approval -+-> retrieve      (a tool that changes data: ask a person)
+                     |             +-> tools
+                     +-> retrieve -+-> reason        (knowledge-base tools)
                      |             +-> tools
                      +-> tools ------> reason        (every other MCP tool)
                      +-> finish -+---> END           (the reply passed its checks)
@@ -16,34 +18,46 @@ to ``tools``, and a reply with no tool call to ``finish``. Tool results go back
 to ``reason``, which is the observe step. Every failure adds to ``retries``;
 past ``agent.max_retries``, or after ``agent.max_steps`` model turns, the run
 goes to ``fallback``, which writes a fixed, safe message with no model call.
+
+A move that includes a tool marked as a write goes to ``approval`` first.
+That node calls LangGraph's ``interrupt``: the run stops there, its state is
+saved by the checkpointer, and nothing else happens until someone resumes it
+with a decision for each write. ``tools`` runs a write only when the saved
+decision for that exact call is approve or edit.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import interrupt
 
 from rag_assistant.agent.models import CHECK_NOTE, AgentModel, message_text
 from rag_assistant.agent.observations import (
-    WRITE_REFUSED,
+    NO_DECISION,
+    WRITE_EDITED,
+    WRITE_NOT_APPROVED,
+    WRITE_REJECTED,
     format_document,
     format_result,
     format_search,
     source_from_document,
     sources_from_search,
 )
-from rag_assistant.agent.state import AgentState, FallbackReason, Source, ToolRecord
+from rag_assistant.agent.state import AgentState, Decision, FallbackReason, Source, ToolRecord
 from rag_assistant.agent.tools import KNOWLEDGE_BASE, AgentTool, ToolBox, ToolBoxError
 from rag_assistant.llm.base import LLMError
 from rag_assistant.rag.citations import check_citations
 from rag_assistant.rag.context import INSUFFICIENT
 
-NODES = ("reason", "retrieve", "tools", "finish", "fallback")
+NODES = ("reason", "approval", "retrieve", "tools", "finish", "fallback")
 
 FALLBACK_OPENINGS: dict[str, str] = {
     "not_covered": "I could not find an answer to that in the knowledge base, so I will not guess.",
@@ -63,8 +77,8 @@ def fallback_message(reason: str, contact: str) -> str:
     """The fixed reply for a run that could not be completed, with a way to reach a person."""
     opening = FALLBACK_OPENINGS.get(reason, FALLBACK_OPENINGS["retries_exhausted"])
     return (
-        f"{opening} For help from a person, write to {contact} and include your question; "
-        "the support team can also open a ticket for you."
+        f"{opening} For help from a person, write to {contact} and include your question, "
+        "or ask me to open a support ticket for you."
     )
 
 
@@ -96,14 +110,51 @@ def pending_calls(state: AgentState) -> list[dict[str, Any]]:
     return [dict(call) for call in turn.tool_calls if call["id"] not in answered]
 
 
+def parse_decisions(answer: Any, calls: Sequence[dict[str, Any]]) -> dict[str, Decision]:
+    """Decisions for ``calls`` from what the run was resumed with. Fails closed.
+
+    ``answer`` should be ``{"decisions": {call_id: {"action": ..., ...}}}``. A call
+    with no entry, an unknown action, or an edit without usable arguments is
+    rejected: only an explicit approve or edit lets a write run.
+    """
+    given = answer.get("decisions") if isinstance(answer, dict) else None
+    given = given if isinstance(given, dict) else {}
+    decisions: dict[str, Decision] = {}
+    for call in calls:
+        requested = dict(call.get("args") or {})
+        entry = given.get(call["id"])
+        entry = entry if isinstance(entry, dict) else {}
+        action = entry.get("action")
+        reason = str(entry.get("reason") or "").strip()[:300]
+        if action == "approve":
+            decisions[call["id"]] = Decision(action="approve", arguments=requested, reason="")
+        elif action == "edit" and isinstance(entry.get("arguments"), dict):
+            edited = dict(entry["arguments"])
+            decisions[call["id"]] = Decision(
+                action="approve" if edited == requested else "edit", arguments=edited, reason=""
+            )
+        else:
+            decisions[call["id"]] = Decision(
+                action="reject",
+                arguments=requested,
+                reason=reason if action == "reject" else NO_DECISION,
+            )
+    return decisions
+
+
 def build_agent_graph(
     model: AgentModel,
     toolbox: ToolBox,
     *,
     system_prompt: str,
     limits: AgentLimits | None = None,
+    checkpointer: BaseCheckpointSaver[Any] | None = None,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
-    """Compile the agent. ``model`` decides, ``toolbox`` acts, ``limits`` say when to stop."""
+    """Compile the agent. ``model`` decides, ``toolbox`` acts, ``limits`` say when to stop.
+
+    A run that asks for a tool that changes data pauses for approval, which needs
+    a ``checkpointer`` to save the paused state and a thread ID on each call.
+    """
     limits = limits or AgentLimits()
     tools: Sequence[AgentTool] = list(toolbox.tools())
     by_name = {tool.name: tool for tool in tools}
@@ -111,6 +162,16 @@ def build_agent_graph(
     def is_retrieval(call: dict[str, Any]) -> bool:
         tool = by_name.get(call["name"])
         return tool is not None and tool.server == KNOWLEDGE_BASE
+
+    def undecided_writes(state: AgentState) -> list[dict[str, Any]]:
+        """Write calls of the current turn that nobody has decided on yet."""
+        return [
+            call
+            for call in pending_calls(state)
+            if (tool := by_name.get(call["name"])) is not None
+            and tool.access == "write"
+            and call["id"] not in state["decisions"]
+        ]
 
     # ------------------------------------------------------------------ #
     # Nodes
@@ -144,15 +205,33 @@ def build_agent_graph(
         for call in calls:
             name, arguments = str(call["name"]), dict(call.get("args") or {})
             tool = by_name.get(name)
-            result: Literal["ok", "error", "refused"] = "ok"
+            result: Literal["ok", "error", "rejected"] = "ok"
+            approval: Literal["", "approved", "edited", "rejected"] = ""
+            note = ""
+            if tool is not None and tool.access == "write":
+                # A write runs only on an explicit approve or edit for this exact call.
+                decision = state["decisions"].get(call["id"])
+                if decision is None or (
+                    decision["action"] == "reject" and decision["reason"] == NO_DECISION
+                ):
+                    approval, content = "rejected", WRITE_NOT_APPROVED.format(name=name)
+                elif decision["action"] == "reject":
+                    reason = f": {decision['reason']}" if decision["reason"] else ""
+                    approval = "rejected"
+                    content = WRITE_REJECTED.format(name=name, reason=reason)
+                else:
+                    approval = "edited" if decision["action"] == "edit" else "approved"
+                    arguments = dict(decision["arguments"])
+                    if approval == "edited":
+                        as_run = json.dumps(arguments, ensure_ascii=False)
+                        note = WRITE_EDITED.format(arguments=as_run) + "\n"
             if tool is None:
                 content = (
                     f"There is no tool named {name}. The tools are: {', '.join(sorted(by_name))}."
                 )
                 result = "error"
-            elif tool.access == "write":
-                content = WRITE_REFUSED.format(name=name)
-                result = "refused"
+            elif approval == "rejected":
+                result = "rejected"
             else:
                 try:
                     outcome = toolbox.call(name, arguments)
@@ -176,7 +255,7 @@ def build_agent_graph(
                             source, truncated=bool(outcome.data.get("truncated"))
                         )
                     else:
-                        content = format_result(outcome.text, outcome.data)
+                        content = note + format_result(outcome.text, outcome.data)
             if result == "error":
                 failures += 1
                 error = content.splitlines()[0] if content else f"{name} failed"
@@ -196,6 +275,7 @@ def build_agent_graph(
                     access=tool.access if tool else "read",
                     arguments=arguments,
                     result=result,
+                    approval=approval,
                     detail="" if result == "ok" else content.splitlines()[0][:200],
                 )
             )
@@ -216,8 +296,32 @@ def build_agent_graph(
         return act(state, [c for c in pending_calls(state) if is_retrieval(c)], "retrieve")
 
     def run_tools(state: AgentState) -> dict[str, Any]:
-        """Run every other tool call of this turn. Tools that change data are refused."""
+        """Run every other tool call of this turn; a write only as its decision allows."""
         return act(state, pending_calls(state), "tools")
+
+    def approval(state: AgentState) -> dict[str, Any]:
+        """Pause until a person decides on each tool call that changes data.
+
+        Nothing happens in this node before the pause, so it is safe that LangGraph
+        runs it again from the top when the run is resumed.
+        """
+        calls = undecided_writes(state)
+        answer = interrupt(
+            {
+                "type": "approval_request",
+                "actions": [
+                    {
+                        "id": call["id"],
+                        "name": call["name"],
+                        "server": by_name[call["name"]].server,
+                        "overwrites": by_name[call["name"]].overwrites,
+                        "arguments": dict(call.get("args") or {}),
+                    }
+                    for call in calls
+                ],
+            }
+        )
+        return {"path": ["approval"], "decisions": parse_decisions(answer, calls)}
 
     def finish(state: AgentState) -> dict[str, Any]:
         """Check the model's final reply before anyone sees it."""
@@ -235,9 +339,10 @@ def build_agent_graph(
             problem = "it was empty. Write the reply"
         else:
             check = check_citations(text, len(state["sources"]))
+            # Both are about this question: the tool log starts empty with each one.
+            retrieved = any(record["server"] == KNOWLEDGE_BASE for record in state["tool_log"])
             used_other_tool = any(
-                record["result"] == "ok" and record["server"] != KNOWLEDGE_BASE
-                for record in state["tool_log"]
+                record["server"] not in ("", KNOWLEDGE_BASE) for record in state["tool_log"]
             )
             if check.invalid:
                 numbers = ", ".join(f"[{n}]" for n in check.invalid)
@@ -245,7 +350,7 @@ def build_agent_graph(
                     f"it cites {numbers}, and no passage with that number was retrieved. "
                     "Cite only passages you were given"
                 )
-            elif state["sources"] and not check.cited and not used_other_tool:
+            elif retrieved and state["sources"] and not check.cited and not used_other_tool:
                 problem = (
                     "it cites no passage, although passages were retrieved. End each sentence "
                     "that uses a passage with its number in square brackets"
@@ -292,15 +397,22 @@ def build_agent_graph(
 
     def after_reason(
         state: AgentState,
-    ) -> Literal["retrieve", "tools", "finish", "reason", "fallback"]:
+    ) -> Literal["approval", "retrieve", "tools", "finish", "reason", "fallback"]:
         if state["fallback_reason"]:
             return "fallback"
         if _last_ai(state) is None or state["error"]:  # the model call failed
             return "fallback" if exhausted(state) else "reason"
+        if undecided_writes(state):
+            return "approval"  # before anything else in this turn runs
         calls = pending_calls(state)
         if any(is_retrieval(call) for call in calls):
             return "retrieve"
         return "tools" if calls else "finish"
+
+    def after_approval(state: AgentState) -> Literal["retrieve", "tools"]:
+        if any(is_retrieval(call) for call in pending_calls(state)):
+            return "retrieve"
+        return "tools"
 
     def after_retrieve(state: AgentState) -> Literal["tools", "reason", "fallback"]:
         if pending_calls(state):
@@ -323,6 +435,7 @@ def build_agent_graph(
 
     builder = StateGraph(AgentState)
     builder.add_node("reason", reason)
+    builder.add_node("approval", approval)
     builder.add_node("retrieve", retrieve)
     builder.add_node("tools", run_tools)
     builder.add_node("finish", finish)
@@ -333,12 +446,16 @@ def build_agent_graph(
         "reason",
         after_reason,
         {
+            "approval": "approval",
             "retrieve": "retrieve",
             "tools": "tools",
             "finish": "finish",
             "reason": "reason",
             "fallback": "fallback",
         },
+    )
+    builder.add_conditional_edges(
+        "approval", after_approval, {"retrieve": "retrieve", "tools": "tools"}
     )
     builder.add_conditional_edges(
         "retrieve", after_retrieve, {"tools": "tools", "reason": "reason", "fallback": "fallback"}
@@ -350,9 +467,9 @@ def build_agent_graph(
         "finish", after_finish, {"end": END, "reason": "reason", "fallback": "fallback"}
     )
     builder.add_edge("fallback", END)
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)
 
 
 def recursion_limit(limits: AgentLimits) -> int:
     """LangGraph's own step ceiling, set high enough that this graph's limits act first."""
-    return 4 * (limits.max_steps + limits.max_retries) + 10
+    return 5 * (limits.max_steps + limits.max_retries) + 10

@@ -14,7 +14,7 @@ from typing import Any, Protocol
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage, ToolMessage
 
-from rag_assistant.agent.observations import WRITE_REFUSED_PREFIX, read_confident, read_sources
+from rag_assistant.agent.observations import NOT_DONE_PREFIX, read_confident, read_sources
 from rag_assistant.agent.tools import AgentTool
 from rag_assistant.config import AppConfig
 from rag_assistant.embeddings.hashing import terms
@@ -196,7 +196,7 @@ _SEARCH_NOISE = frozenset(
 )
 ABILITIES = (
     "I can answer questions from the support knowledge base, with the sources I used, "
-    "and look up support tickets."
+    "look up support tickets, and open or update a ticket once you approve it."
 )
 
 
@@ -268,7 +268,7 @@ class RuleBasedAgentModel:
             email = _EMAIL.search(question)
             if not email:
                 return say("I can open a ticket. Which email address should it be under?")
-            subject = " ".join(question.split())[:120]
+            subject = _subject(question)
             return use(
                 (
                     "create_ticket",
@@ -297,11 +297,10 @@ class RuleBasedAgentModel:
         text = str(result.content)
         if result.status == "error":
             return f"That did not work: {text.splitlines()[0] if text else 'the tool failed'}"
-        if text.startswith(WRITE_REFUSED_PREFIX):
-            return (
-                "I could not do that. Changing a ticket needs a person's approval, which this "
-                "version of the assistant cannot ask for, so nothing was changed."
-            )
+        if text.startswith(NOT_DONE_PREFIX):
+            return "Understood. That was not approved, so nothing was changed."
+        if text.startswith("The user changed the arguments"):
+            text = text.split("\n", 1)[1] if "\n" in text else ""
         if result.name in ("search_knowledge_base", "get_document"):
             if read_confident(text) is False:
                 return INSUFFICIENT
@@ -346,6 +345,14 @@ class RuleBasedAgentModel:
             changed = ", ".join(data.get("changed", [])) or "nothing"
             return f"{data['ticket']['id']} updated ({changed}). {_describe_ticket(data['ticket'])}"
         return INSUFFICIENT
+
+
+def _subject(question: str) -> str:
+    """A one-line subject: what follows "open a ticket:", up to the first full stop."""
+    body = question.split(":", 1)[1] if ":" in question[:80] else question
+    first = re.split(r"(?<=[.!?])\s+", " ".join(_EMAIL.sub("", body).split()))[0]
+    subject = first.strip(" .!?")
+    return (subject if len(subject) >= 3 else " ".join(question.split()))[:120]
 
 
 def _escape(text: str) -> str:

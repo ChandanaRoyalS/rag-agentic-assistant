@@ -23,8 +23,8 @@ from rag_assistant.cli import app
 runner = CliRunner()
 
 
-def run(*args: str) -> Any:
-    return runner.invoke(app, list(args))
+def run(*args: str, input: str | None = None) -> Any:
+    return runner.invoke(app, list(args), input=input)
 
 
 @pytest.fixture
@@ -92,13 +92,15 @@ def test_ask_falls_back_safely_and_still_exits_0(desk: Path) -> None:
     assert "Paris" not in result.output
 
 
-def test_ask_does_not_change_a_ticket(desk: Path) -> None:
-    result = run("agent", "ask", "Please close TCK-1002")
+def test_ask_with_no_one_to_answer_the_approval_prompt_changes_nothing(desk: Path) -> None:
+    result = run("agent", "ask", "Please close TCK-1002")  # no input: the prompt gets no answer
     ticket = run("mcp", "call", "ticketing", "get_ticket", "--args", '{"ticket_id": "TCK-1002"}')
 
     assert result.exit_code == 0, result.output
+    assert "Approval needed: update_ticket (changes existing data)" in result.output
+    assert "No answer: rejected." in result.output
     assert "nothing was changed" in result.output
-    assert "Tools: update_ticket (write, refused)" in result.output
+    assert "Tools: update_ticket (write, rejected)" in result.output
     assert json.loads(ticket.output)["status"] == "open"
 
 
@@ -209,6 +211,252 @@ def test_ask_with_claude_and_pinecone(
     observation = second["messages"][2]["content"][0]
     assert observation["type"] == "tool_result" and observation["tool_use_id"] == "toolu_1"
     assert '<source id="1" title="Refund policy (European Union)"' in observation["content"]
+
+
+def test_a_write_asked_for_by_claude_waits_for_approval(
+    support_desk: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    pinecone_simulator: Any,
+    claude_simulator: Any,
+) -> None:
+    """Claude asks for update_ticket. Nothing is sent back to it until the prompt is answered."""
+    monkeypatch.setenv("RAG_EMBEDDING__PROVIDER", "pinecone")
+    monkeypatch.setenv("RAG_VECTOR_STORE__PROVIDER", "pinecone")
+    monkeypatch.setenv("RAG_LLM__PROVIDER", "anthropic")
+    monkeypatch.setenv("PINECONE_API_KEY", "test-pinecone-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-claude-key")
+    monkeypatch.setenv("PINECONE_CONTROLLER_HOST", pinecone_simulator.url)  # read by the SDK
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", claude_simulator.url)  # read by the SDK
+    assert run("ingest").exit_code == 0
+    claude_simulator.turns += [
+        [
+            {
+                "type": "tool_use",
+                "id": "toolu_1",
+                "name": "update_ticket",
+                "input": {"ticket_id": "TCK-1007", "priority": "urgent"},
+            }
+        ],
+        [{"type": "text", "text": "TCK-1007 is now high priority, as you changed it."}],
+    ]
+    typed = 'e\n{"ticket_id": "TCK-1007", "priority": "high"}\n'
+
+    result = run("agent", "ask", "Make TCK-1007 urgent", "--json", input=typed)
+
+    assert result.exit_code == 0, result.output
+    # The test runner echoes typed input into standard output; the JSON starts at the brace.
+    data = json.loads(result.stdout[result.stdout.index("{\n") :])
+    assert data["text"] == "TCK-1007 is now high priority, as you changed it."
+    assert data["tool_calls"][0]["approval"] == "edited"
+    _, second = claude_simulator.calls("/v1/messages")
+    sent_back = second["messages"][2]["content"][0]
+    assert sent_back["type"] == "tool_result" and sent_back["tool_use_id"] == "toolu_1"
+    assert sent_back["content"].startswith(
+        "The user changed the arguments before approving. It was run with: "
+        '{"ticket_id": "TCK-1007", "priority": "high"}'
+    )
+    shown = run("mcp", "call", "ticketing", "get_ticket", "--args", '{"ticket_id": "TCK-1007"}')
+    assert json.loads(shown.stdout)["priority"] == "high"
+
+
+# --------------------------------------------------------------------------- #
+# The approval prompt
+# --------------------------------------------------------------------------- #
+
+
+def ticket(number: int) -> dict[str, Any]:
+    shown = run(
+        "mcp", "call", "ticketing", "get_ticket", "--args", f'{{"ticket_id": "TCK-{number}"}}'
+    )
+    assert shown.exit_code == 0, shown.output
+    return dict(json.loads(shown.stdout))
+
+
+def test_approving_at_the_prompt_runs_the_write(desk: Path) -> None:
+    result = run("agent", "ask", "Set TCK-1007 to urgent", input="a\n")
+
+    assert result.exit_code == 0, result.output
+    assert "Approval needed: update_ticket (changes existing data)" in result.stderr
+    assert "  ticket_id: TCK-1007" in result.stderr and "  priority: urgent" in result.stderr
+    assert "Approved." in result.stderr
+    assert "TCK-1007 updated (priority)" in result.stdout
+    assert "Route: tool (reason > approval > tools > reason > finish)." in result.stdout
+    assert "Tools: update_ticket (write, approved, ok)" in result.stdout
+    assert ticket(1007)["priority"] == "urgent"
+
+
+@pytest.mark.parametrize("typed", ["r\nnot urgent\n", "\n\n", "no\n\n", "yes please\n\n"])
+def test_anything_but_a_or_e_at_the_prompt_rejects(desk: Path, typed: str) -> None:
+    """Enter alone is a rejection: the default is no."""
+    result = run("agent", "ask", "Set TCK-1007 to urgent", input=typed)
+
+    assert result.exit_code == 0, result.output
+    assert "Rejected." in result.stderr
+    assert "nothing was changed" in result.stdout
+    assert "Tools: update_ticket (write, rejected)" in result.stdout
+    assert ticket(1007)["priority"] == "normal"
+
+
+def test_editing_at_the_prompt_runs_the_write_with_the_typed_arguments(desk: Path) -> None:
+    typed = 'e\n{"ticket_id": "TCK-1007", "priority": "high"}\n'
+
+    result = run("agent", "ask", "Set TCK-1007 to urgent", "--show-steps", input=typed)
+
+    assert result.exit_code == 0, result.output
+    assert '{"ticket_id": "TCK-1007", "priority": "urgent"}' in result.stderr  # what it was
+    assert "Approved with your changes." in result.stderr
+    assert "Tools: update_ticket (write, edited, ok)" in result.stdout
+    assert '  turn 1: ticketing update_ticket {"ticket_id": "TCK-1007", "priority": "high"}' in (
+        result.stdout
+    )
+    assert "      edited by you; ok" in result.stdout
+    assert ticket(1007)["priority"] == "high"
+
+
+def test_an_edit_that_is_never_valid_json_ends_as_a_rejection(desk: Path) -> None:
+    result = run("agent", "ask", "Set TCK-1007 to urgent", input="e\nhigh\n[1]\n{oops\n")
+
+    assert result.exit_code == 0, result.output
+    assert result.stderr.count("That is not valid JSON") == 2
+    assert "That is not a JSON object." in result.stderr
+    assert "No valid arguments given: rejected." in result.stderr
+    assert ticket(1007)["priority"] == "normal"
+
+
+def test_the_prompt_stays_out_of_json_output(desk: Path) -> None:
+    """Run as a real program with the answer piped in: standard output is the JSON alone."""
+    done = subprocess.run(
+        [sys.executable, "-m", "rag_assistant", "agent", "ask", "Set TCK-1007 to urgent", "--json"],
+        cwd=desk,
+        input="a\n",
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+
+    assert done.returncode == 0, done.stderr
+    data = json.loads(done.stdout)
+    assert data["tool_calls"][0]["approval"] == "approved"
+    assert data["path"] == ["reason", "approval", "tools", "reason", "finish"]
+    assert "Approval needed: update_ticket" in done.stderr
+    assert "Approval needed" not in done.stdout
+
+
+def test_a_new_ticket_is_shown_in_full_before_it_is_created(desk: Path) -> None:
+    question = "Please open a ticket: PDF export gives a blank page. I am sam@oakfield.example"
+
+    result = run("agent", "ask", question, input="a\n")
+
+    assert result.exit_code == 0, result.output
+    assert "Approval needed: create_ticket (adds new data)" in result.stderr
+    assert "  subject: PDF export gives a blank page" in result.stderr
+    assert "  requester_email: sam@oakfield.example" in result.stderr
+    assert "Ticket TCK-1021 is open: PDF export gives a blank page." in result.stdout
+    assert ticket(1021)["requester_email"] == "sam@oakfield.example"
+
+
+# --------------------------------------------------------------------------- #
+# agent chat
+# --------------------------------------------------------------------------- #
+
+
+def test_chat_holds_one_conversation_and_asks_before_a_write(desk: Path) -> None:
+    typed = (
+        "Hello!\nSet TCK-1002 to urgent\nr\nit is fine as it is\nSet TCK-1002 to urgent\na\nexit\n"
+    )
+
+    result = run("agent", "chat", input=typed)
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout.startswith("Ask a question. Type exit, or press Ctrl+D, to leave.")
+    assert "Hello. I can answer questions" in result.stdout
+    assert result.stderr.count("Approval needed: update_ticket") == 2
+    assert result.stderr.index("Rejected.") < result.stderr.index("Approved.")
+    assert result.stdout.index("nothing was changed") < result.stdout.index("TCK-1002 updated")
+    assert result.stdout.count("Route: ") == 3
+    assert ticket(1002)["priority"] == "urgent"
+
+
+def test_chat_messages_share_one_conversation(desk: Path) -> None:
+    """Passage numbers run on through a conversation: the second question's passage is [2]."""
+    typed = (
+        "How many days do customers in the EU have to ask for a refund?\n"
+        "How many days do customers in the United States have to ask for a refund?\n"
+    )
+
+    result = run("agent", "chat", input=typed)
+
+    assert result.exit_code == 0, result.output
+    assert "within 14 days of payment [1]." in result.stdout
+    assert "within 30 days of payment [2]." in result.stdout
+    assert "  [2] Refund policy (United States) > Window" in result.stdout
+
+
+def test_chat_ends_quietly_when_its_input_closes(desk: Path) -> None:
+    result = run("agent", "chat", input="What is the status of TCK-1004?\n")
+
+    assert result.exit_code == 0, result.output
+    assert "TCK-1004 is resolved" in result.stdout
+    assert "Traceback" not in result.output
+
+
+def test_chat_skips_an_empty_line(desk: Path) -> None:
+    result = run("agent", "chat", input="   \nHello!\nquit\n")
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout.count("Route: ") == 1
+
+
+# --------------------------------------------------------------------------- #
+# agent demo
+# --------------------------------------------------------------------------- #
+
+
+def test_the_demo_shows_approve_reject_and_edit_without_any_key(
+    support_desk: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Live providers are selected and no key is set: the demo does not need them."""
+    monkeypatch.setenv("RAG_LLM__PROVIDER", "anthropic")
+    monkeypatch.setenv("RAG_EMBEDDING__PROVIDER", "pinecone")
+    monkeypatch.setenv("RAG_VECTOR_STORE__PROVIDER", "pinecone")
+
+    result = run("agent", "demo")
+
+    assert result.exit_code == 0, result.output
+    lines = result.stdout.splitlines()
+    assert "Store at the start: 20 tickets; TCK-1007 has priority normal." in lines
+    assert lines.count("Approval needed: create_ticket (adds new data)") == 1
+    assert lines.count("Approval needed: update_ticket (changes existing data)") == 2
+    waiting = [line for line in lines if line.startswith("Store while waiting: ")]
+    after = [line for line in lines if line.startswith("Store now: ")]
+    assert waiting == [
+        "Store while waiting: 20 tickets; TCK-1007 has priority normal.",
+        "Store while waiting: 21 tickets; TCK-1007 has priority normal.",
+        "Store while waiting: 21 tickets; TCK-1007 has priority normal.",
+    ]
+    assert after == [
+        "Store now: 21 tickets; TCK-1007 has priority normal.",  # approved: a ticket added
+        "Store now: 21 tickets; TCK-1007 has priority normal.",  # rejected: nothing changed
+        "Store now: 21 tickets; TCK-1007 has priority high.",  # edited: high, not urgent
+    ]
+    assert "Agent> Ticket TCK-1021 is open: PDF export gives a blank page." in lines
+    assert "Agent> Understood. That was not approved, so nothing was changed." in lines
+
+
+def test_the_demo_leaves_the_projects_own_tickets_alone(support_desk: Path) -> None:
+    result = run("agent", "demo")
+
+    assert result.exit_code == 0, result.output
+    assert not (support_desk / "data" / "tickets").exists()
+    assert "Your own tickets were not touched." in result.stdout
+
+
+def test_the_demo_needs_the_seed_tickets(project: Path) -> None:
+    result = run("agent", "demo")
+
+    assert result.exit_code == 1
+    assert "seed tickets were not found" in result.output
 
 
 # --------------------------------------------------------------------------- #

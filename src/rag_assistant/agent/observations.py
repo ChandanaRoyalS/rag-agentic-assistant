@@ -16,12 +16,20 @@ from typing import Any
 
 from rag_assistant.agent.state import Source
 
-#: What the model reads in place of a result when it asks for a tool that changes data.
-WRITE_REFUSED = (
-    "Not done. {name} changes data, and that needs a person's approval, which this "
-    "version of the assistant cannot ask for. Nothing was changed. Tell the user so."
+#: What the model reads in place of a result when a person did not approve a write.
+NOT_DONE_PREFIX = "Not done."
+WRITE_REJECTED = (
+    "Not done. The user was asked to approve {name} and declined{reason}. Nothing was "
+    "changed. Do not try this again unless the user asks for it."
 )
-WRITE_REFUSED_PREFIX = "Not done."
+WRITE_NOT_APPROVED = (
+    "Not done. {name} changes data and needs a person's approval, and nobody gave one "
+    "for this call. Nothing was changed. Tell the user so."
+)
+#: The reason recorded for a write that was resumed without a decision.
+NO_DECISION = "no decision was given"
+#: Put in front of a result when the person changed the arguments before approving.
+WRITE_EDITED = "The user changed the arguments before approving. It was run with: {arguments}"
 
 #: Longest tool result, in characters, passed back to the model.
 RESULT_CHARS_MAX = 12_000
