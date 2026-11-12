@@ -8,8 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–3 complete; Step 4 works offline and its live run
-> with a real Pinecone key is still open.**
+> **Status: under construction — Step 4 of 14 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -37,8 +36,8 @@ LangSmith.
   loads them into a vector index. Run it again and only what changed is embedded; chunks that
   no longer exist are removed. Offline it uses a deterministic embedder and an index in one
   local file; with a Pinecone key it uses Pinecone for both: the hosted embedding model
-  `llama-text-embed-v2` and a Pinecone index. **The Pinecone path has so far only been run
-  against a local stand-in for the service.**
+  `llama-text-embed-v2` and a Pinecone index. Verified against the real service on
+  2026-11-11: 416 chunks embedded and indexed, and nothing re-sent on the second run.
 - **`rag-assistant search`.** Shows the chunks closest to a question, with scores and
   optional metadata filters. Retrieval only; answers arrive in Step 5.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
@@ -50,7 +49,7 @@ LangSmith.
 |------------|------|--------|
 | Synthetic corpus of 400+ support and policy documents | 2 | done |
 | Ingestion: clean, normalize, section-aware chunks with metadata | 3 | done |
-| Ingestion: embeddings and vector index, safe to re-run | 4 | works offline; live run open |
+| Ingestion: embeddings and vector index, safe to re-run | 4 | done |
 | RAG answers with inline citations and abstention | 5 | planned |
 | MCP servers for ticketing and knowledge base | 6 | planned |
 | LangGraph ReAct agent with human approval for write actions | 7–8 | planned |
@@ -164,8 +163,9 @@ One line of `data/processed/chunks.jsonl`, shortened:
  "content_hash": "37a87882dbc3ee5d...", "text": "Calderwick Desk shows error DSK-4402 ..."}
 ```
 
-Two things to know about the numbers. Token counts come from a built-in estimate, not the
-model's tokenizer, so that chunking works offline; the two have not been compared yet. And at
+Two things to know about the numbers. Token counts come from a built-in estimate, not a
+model's tokenizer, so that chunking works offline. The estimate runs low: Pinecone's embedding
+model counted about 1.16 times as many tokens on the sample corpus. And at
 the default size nearly every sample article fits in one chunk; whether smaller chunks retrieve
 better is measured in Step 11, not assumed.
 
@@ -244,7 +244,8 @@ rag-assistant search "how long do I have to ask for a refund" --filter region=eu
 
 - The dry run reads the index's stored IDs to build its plan. It sends no document text and
   creates nothing.
-- A live run prints the token count the provider reports next to the offline estimate.
+- A live run prints the token count the provider reports next to the offline estimate. On
+  the sample corpus Pinecone counted 107,694 tokens against an estimate of 92,903.
 - Pinecone's free plan allows 5,000,000 embedding tokens a month per model and 250,000 a
   minute for stored text. The sample corpus is about 93,000 estimated tokens. A run that
   hits a limit waits and retries, then stops with a message.

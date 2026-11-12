@@ -327,6 +327,8 @@ def test_live_ingest_then_rerun_then_search(live: Live) -> None:
 
     assert second.exit_code == 0, second.output
     assert "Index is up to date: nothing embedded, nothing written." in second.output
+    assert "to embed  : 0 chunks, about 0 tokens (estimated), no requests" in second.output
+    assert "offline" not in second.output
     assert live.embedding_requests() == 1  # zero embedding calls
     later = [path for _, path, _ in live.pinecone.requests[seen:]]
     assert not any(path.endswith(("/upsert", "/delete", "/indexes")) for path in later)  # no writes

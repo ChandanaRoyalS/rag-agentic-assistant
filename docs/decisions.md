@@ -112,12 +112,17 @@ starting point to measure against, not a claim that it is best.
 punctuation mark.
 
 *Why:* chunk sizes must not depend on a download. The usual tokenizer library fetches its
-vocabulary on first use, which fails offline. The estimate is meant to err high, so that a
-chunk sized with it stays under the same number of real tokens.
+vocabulary on first use, which fails offline.
 
-*Not yet verified:* the estimate has not been compared with the OpenAI tokenizer. Step 4 does
-that with the token counts the embedding API reports. The report names the method
+*Measured:* the estimate runs low. On the sample corpus Pinecone's `llama-text-embed-v2`
+counted 107,694 tokens where the estimate was 92,903, a ratio of 0.86 (2026-11-11). The first
+version of this note said the estimate was meant to err high; the measurement showed
+otherwise. Chunk sizes therefore mean "estimated tokens": a chunk of 400 is about 460 tokens
+for that model, far below its limit of 2,048 per input. The report names the method
 (`estimate-v1`) so a later change is visible.
+
+*Not changed:* recalibrating the estimate would move every chunk boundary and every chunk ID
+for a difference that no limit depends on.
 
 ## 13. Chunk IDs come from content, not position
 
@@ -160,7 +165,8 @@ returns the vector; that is simple and certain to include the metadata, and can 
 once the live behavior has been observed. Filters are limited to seven single-valued text
 fields, so that "equals" and "any of" mean exactly the same in both stores.
 
-*Not yet verified against the service.* See the open items in `CHECKLIST.md`.
+*Verified against the service* on 2026-11-11: undeclared metadata fields are stored, returned
+and filterable. See the progress log in `CHECKLIST.md`.
 
 ## 16. The local store is one file, searched exactly
 

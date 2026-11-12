@@ -80,6 +80,18 @@ class SyncResult:
     deleted: int
 
 
+def planned_requests(plan: SyncPlan, embedder: Embedder) -> int:
+    """How many embedding requests carrying out ``plan`` will make.
+
+    Counted per write batch, because that is how :func:`apply_sync` sends the texts.
+    """
+    texts = [chunk.embedding_text for chunk in plan.to_embed]
+    return sum(
+        embedder.request_count(texts[start : start + WRITE_BATCH])
+        for start in range(0, len(texts), WRITE_BATCH)
+    )
+
+
 def plan_sync(chunks: Sequence[Chunk], stored: Mapping[str, str], embedder: Embedder) -> SyncPlan:
     """Compare the chunks with what the store holds. Reads nothing and changes nothing."""
     current: dict[str, str] = {}

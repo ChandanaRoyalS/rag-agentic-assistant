@@ -39,9 +39,10 @@ def count_tokens(text: str) -> int:
     """Estimate how many model tokens ``text`` uses, without any download.
 
     Words count one token per six letters (rounded up), digit runs one per three
-    digits, and each punctuation mark one. This is deliberately on the high
-    side, so a chunk sized with it will not exceed a real tokenizer's count by
-    much. It is an estimate, not the OpenAI tokenizer.
+    digits, and each punctuation mark one. It is an estimate, not any model's
+    tokenizer, and it runs low: on the sample corpus Pinecone's
+    ``llama-text-embed-v2`` counted 107,694 tokens where this counted 92,903
+    (measured 2026-11-11), so a real count is about 1.16 times the estimate.
     """
     total = 0
     for piece in _PIECE.findall(text):

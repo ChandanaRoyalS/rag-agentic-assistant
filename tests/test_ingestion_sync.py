@@ -13,7 +13,7 @@ from pathlib import Path
 import pinecone
 import pytest
 
-from rag_assistant.embeddings import EmbeddingError, HashingEmbedder
+from rag_assistant.embeddings import EmbeddingError, HashingEmbedder, PineconeEmbedder
 from rag_assistant.ingestion import Chunk, build_chunks
 from rag_assistant.ingestion import sync as sync_module
 from rag_assistant.ingestion.sync import (
@@ -22,6 +22,7 @@ from rag_assistant.ingestion.sync import (
     chunk_metadata,
     fingerprint,
     plan_sync,
+    planned_requests,
 )
 from rag_assistant.vectorstores import LocalVectorStore, PineconeVectorStore, VectorStore
 from simulators import PineconeSimulator
@@ -380,3 +381,31 @@ def test_progress_is_reported_per_batch(
 
     assert seen == [(2, 5), (4, 5), (5, 5)]
     assert (result.embedded, result.written, result.deleted) == (5, 5, 0)
+
+
+def test_the_planned_request_count_is_what_the_run_then_makes(
+    tmp_path: Path, pinecone_simulator: PineconeSimulator
+) -> None:
+    """A write batch of 200 chunks is three requests of at most 96 texts, so 416 chunks take 7."""
+    folder = tmp_path / "many"
+    folder.mkdir()
+    for n in range(416):
+        (folder / f"note-{n:03d}.md").write_text(f"# Note {n}\n\nFact number {n}.\n", "utf-8")
+    chunks = build_chunks(folder, root=tmp_path, chunk_size=400, chunk_overlap=0).chunks
+    client = pinecone.Pinecone(
+        api_key="test-pinecone-key",
+        host=pinecone_simulator.url,
+        retry_config=pinecone.RetryConfig(max_retries=0),
+    )
+    embedder = PineconeEmbedder(client, model="llama-text-embed-v2", dimensions=384)
+    store = LocalVectorStore(tmp_path / "index.jsonl", dimension=384)
+
+    plan = plan_sync(chunks, {}, embedder)
+    planned = planned_requests(plan, embedder)
+    apply_sync(plan, store, embedder)
+
+    assert len(chunks) == 416
+    assert planned == 7
+    assert embedder.usage.requests == planned
+    assert planned_requests(plan_sync(chunks, store.fingerprints(), embedder), embedder) == 0
+    assert planned_requests(plan, HashingEmbedder(384)) == 0

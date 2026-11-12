@@ -23,7 +23,7 @@ MODEL_DIMENSIONS: dict[str, int] = {
 }
 MAX_INPUTS_PER_REQUEST = 2048
 #: Budget per request in *estimated* tokens. The service allows 300,000 real tokens;
-#: the margin covers the difference between the estimate and the real tokenizer.
+#: the margin covers the estimate running low (about 16% against one model so far).
 MAX_ESTIMATED_TOKENS_PER_REQUEST = 100_000
 
 

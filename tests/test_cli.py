@@ -128,3 +128,17 @@ def test_doctor_passes_with_the_key_present_and_never_prints_it(
     assert "OPENAI_API_KEY found" in result.output
     assert "presence only" in result.output
     assert "test-openai-key" not in result.output
+
+
+def test_service_sdk_request_logs_are_hidden_unless_debugging(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import logging
+
+    assert runner.invoke(app, ["doctor"]).exit_code == 0
+    assert logging.getLogger("pinecone").level == logging.WARNING
+    assert logging.getLogger("httpx").level == logging.WARNING
+
+    monkeypatch.setenv("RAG_APP__LOG_LEVEL", "DEBUG")
+    assert runner.invoke(app, ["doctor"]).exit_code == 0
+    assert logging.getLogger("pinecone").level == logging.NOTSET

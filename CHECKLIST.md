@@ -3,15 +3,14 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–3 complete. Step 4 is built and verified offline; its live run with a real
-Pinecone key is still open.** Next: that live run, then Step 5 (RAG answers).
+**Status: Step 4 of 14 complete.** Next: Step 5 (RAG answers with citations and abstention).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
 | 1 | Project foundation: scaffold, configuration, tooling | none | ✅ done |
 | 2 | Synthetic corpus of 400+ support and policy documents | 1 | ✅ done |
 | 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ✅ done |
-| 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | 🟡 offline done, live run open |
+| 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ✅ done |
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ⬜ next |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ⬜ |
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ |
@@ -148,7 +147,7 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
       distribution, anything skipped and why).
 - [x] Unit tests cover cleaning rules and chunk-boundary cases.
 
-### Step 4 — Ingestion II: embeddings and vector index, safe to re-run 🟡
+### Step 4 — Ingestion II: embeddings and vector index, safe to re-run ✅
 
 **Goal:** chunks become searchable vectors, and re-running never duplicates or wastes work.
 **Depends on:** 3. **Credentials:** Pinecone for the live path (free plan).
@@ -164,10 +163,8 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
       from the index. All three are tested offline.
 - [x] `rag-assistant ingest` runs the whole pipeline; `--dry-run` prints the plan, including a
       token count, before anything is sent.
-- [ ] Live path verified by a real run with keys, with index statistics recorded.
-      *(Open. It needs the maintainer's own Pinecone key; the commands are in the README
-      under "Going live". Until it is done, the Pinecone code has only been run against a
-      local stand-in for the service.)*
+- [x] Live path verified by a real run with keys, with index statistics recorded.
+      *(Run by the maintainer on 2026-11-11 against Pinecone; figures in the progress log.)*
 
 ### Step 5 — RAG answers: filtered retrieval, citations, abstention
 
@@ -325,9 +322,9 @@ re-checked in detail at the step that first uses it.
 |-------------------|---------------------|-------------|
 | GPT-4o mini | OpenAI deprecated `gpt-4o-mini-2024-07-18` on 2026-10-14; **shutdown 2027-01-14**; OpenAI recommends `gpt-6-luna` | Replaced by Claude Haiku 5.5 (see changes to the specification). The Claude API is checked in Step 5 |
 | `text-embedding-3-small` | Not listed as deprecated on OpenAI's deprecations page | Replaced as the default by Pinecone-hosted embeddings; still selectable with `embedding.provider: openai` |
-| Pinecone Inference (hosted embeddings) | `pc.inference.embed(model, inputs, parameters)`. `llama-text-embed-v2`: 1,024 values by default (384, 512, 768 or 2,048 on request), at most 2,048 tokens per input and 96 inputs per request, `input_type` of `passage` or `query` required. Starter plan: 5,000,000 embedding tokens a month per model; 250,000 passage or 50,000 query tokens a minute | Used as documented, with `truncate: NONE` so an over-long text is an error instead of being cut. Not yet run against the hosted service |
+| Pinecone Inference (hosted embeddings) | `pc.inference.embed(model, inputs, parameters)`. `llama-text-embed-v2`: 1,024 values by default (384, 512, 768 or 2,048 on request), at most 2,048 tokens per input and 96 inputs per request, `input_type` of `passage` or `query` required. Starter plan: 5,000,000 embedding tokens a month per model; 250,000 passage or 50,000 query tokens a minute | Used as documented, with `truncate: NONE` so an over-long text is an error instead of being cut. Run against the hosted service on 2026-11-11 |
 | OpenAI Python SDK | `openai` 3.49.0. Embeddings: `client.embeddings.create(model, input, dimensions, encoding_format)`; at most 2,048 inputs and 300,000 tokens per request, 8,192 tokens per input | Used as documented. The client's own retries are switched off because the embedder retries itself, where the attempts are counted and tested |
-| Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Not yet run against the hosted service (see open items) |
+| Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Run against the hosted service on 2026-11-11 |
 | LangGraph | `langgraph` 1.2.20; human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Check docs in Steps 7 and 8 |
 | LangSmith | `langsmith` 0.14.17; variables are `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT` | `.env.example` uses these names |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28); `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 chooses: `mcp` 1.30.x with the adapter, or `mcp` 2.x with a small adapter in this repo |
@@ -337,17 +334,19 @@ re-checked in detail at the step that first uses it.
 
 ## Open items
 
-- **Step 4 live run.** Nothing in this repository has called Pinecone yet. The offline tests
-  drive the real `pinecone` SDK (and the real `openai` SDK, for the optional embedder)
-  against local stand-ins, which proves the calls are well-formed and shows what goes on the
-  wire. It does not prove how the hosted service answers. Things that can only be confirmed
-  live: the hosted embedding model returning 1,024-value vectors for these requests; Pinecone
-  accepting metadata fields that were never declared in the schema and filtering on them;
-  `include_fields=["*"]` on search returning the stored fields; and how long Pinecone takes to
-  show new writes in its counts.
-- **Token counts are estimates.** Chunk sizes are measured with a built-in estimate
-  (`estimate-v1`), not a model's tokenizer. The first live `ingest` prints the token count
-  Pinecone reports next to the estimate; that ratio has not been measured yet.
+- **Deleting from Pinecone has not run live.** The live run added chunks and re-ran with no
+  changes. Replacing and deleting chunks in a real Pinecone index is covered only by the
+  simulator tests so far; it gets its first live exercise when Step 11 re-ingests at other
+  chunk sizes, or earlier with `rag-assistant ingest --chunk-size 200 --chunk-overlap 40`
+  followed by a plain `rag-assistant ingest`.
+- **Token counts are estimates, and they run low.** Chunk sizes are measured with a built-in
+  estimate (`estimate-v1`). Against Pinecone's `llama-text-embed-v2` the estimate was 0.86 of
+  the real count (92,903 estimated, 107,694 counted), so a "400-token" chunk is about 460 of
+  that model's tokens. It has not been compared with Claude's tokenizer.
+- **Superseded documents rank high.** In the live search for the EU refund window, the
+  archived 2025 policy came second, ahead of the current one. Step 5 has to decide how
+  answers treat `status: superseded` chunks (most likely: filter to `status=current` by
+  default).
 - **Default chunk size.** At the default of 400 nearly every sample article fits in one chunk
   (416 chunks for 412 documents). That is the starting point, not a tuned value: Step 11
   measures smaller sizes with RAGAS before anything is claimed about which is better.
@@ -503,3 +502,34 @@ Verified by running:
   and it is caught now.
 
 Not verified: anything against the real Pinecone service (see open items).
+
+### 2026-11-11 — Step 4 live run: complete
+
+Run by the maintainer on macOS at commit `d632766`, with `embedding.provider: pinecone` and
+`vector_store.provider: pinecone` (`pinecone` 10.3.0, model `llama-text-embed-v2`, free
+Starter plan, index `support-kb`, namespace `default`).
+
+| Command | Result |
+|---------|--------|
+| `ingest --dry-run` | Index did not exist. Plan: 416 new chunks, about 92,903 estimated tokens. Nothing sent, nothing created |
+| `ingest` | Index created with 1,024-value vectors, cosine metric. 416 chunks embedded in 7 requests; Pinecone counted 107,694 tokens. 416 written, 0 deleted. Index statistics afterwards: 416 chunks, matching the corpus |
+| `ingest` again | Stored IDs and fingerprints read back (5 list requests, 1 fetch). 416 unchanged. No embedding request, no write |
+| `search "how long do I have to ask for a refund" --filter region=eu` | 5 results, all `region=eu`, with title, section and text returned. Top result: the EU refunds FAQ, score 0.589 |
+
+What this confirmed, which the simulators could not: the hosted model returns 1,024-value
+vectors for these requests; Pinecone accepts metadata fields that were never declared in the
+schema, returns them with `include_fields=["*"]`, and filters on them; the count matched on the
+first statistics call after writing; and the first `ingest`, index creation included, took
+about 11 seconds.
+
+What it showed that needed fixing, all fixed the same day:
+
+- The dry run said 5 embedding requests and the run made 7, because chunks are embedded in
+  write batches of 200. The plan now counts requests the way the run sends them.
+- The token estimate runs low, not high as the notes claimed: 0.86 of Pinecone's count. The
+  notes now say so, with the measured figure.
+- The service SDKs logged every request to the terminal. Those logs now show only with
+  `app.log_level: DEBUG`.
+
+Suite after these fixes: 386 tests, passing on Python 3.11, 3.12 and 3.13.
+

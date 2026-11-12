@@ -15,7 +15,7 @@ from rag_assistant.config import AppConfig, ConfigError, load_config
 from rag_assistant.corpus import DEFAULT_SEED, build_corpus, diff_corpus, write_corpus
 from rag_assistant.embeddings import Embedder, EmbeddingError, build_embedder
 from rag_assistant.ingestion import IngestResult, ManifestError, build_chunks, write_outputs
-from rag_assistant.ingestion.sync import apply_sync, plan_sync
+from rag_assistant.ingestion.sync import apply_sync, plan_sync, planned_requests
 from rag_assistant.readiness import check_services
 from rag_assistant.vectorstores import (
     FilterError,
@@ -36,6 +36,9 @@ config_app = typer.Typer(help="Inspect configuration.", no_args_is_help=True)
 app.add_typer(config_app, name="config")
 corpus_app = typer.Typer(help="Synthetic sample knowledge base.", no_args_is_help=True)
 app.add_typer(corpus_app, name="corpus")
+
+
+_CHATTY_LOGGERS = ("pinecone", "openai", "httpx", "httpx2", "httpcore", "httpcore2")
 
 
 def _print_version(requested: bool) -> None:
@@ -70,6 +73,10 @@ def _load(overrides: dict[str, Any] | None = None) -> AppConfig:
         level=config.settings.app.log_level,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    # The service SDKs log every request at INFO. Show that only when debugging.
+    quiet = logging.NOTSET if config.settings.app.log_level == "DEBUG" else logging.WARNING
+    for name in _CHATTY_LOGGERS:
+        logging.getLogger(name).setLevel(quiet)
     return config
 
 
@@ -374,8 +381,8 @@ def ingest(
         _describe_providers(config, embedder)
         stored = {} if rebuild else store.fingerprints()
         plan = plan_sync(chunked.chunks, stored, embedder)
-        texts = [item.embedding_text for item in plan.to_embed]
-        requests = embedder.request_count(texts)
+        to_embed = len(plan.to_embed)
+        requests = planned_requests(plan, embedder)
 
         typer.echo("Plan")
         if rebuild:
@@ -384,9 +391,14 @@ def ingest(
         typer.echo(f"  changed   : {len(plan.changed)} chunks to embed again and replace")
         typer.echo(f"  unchanged : {plan.unchanged} chunks left as they are")
         typer.echo(f"  removed   : {len(plan.removed)} chunks to delete from the index")
-        where = f"in {requests} requests" if requests else "offline, no requests"
+        if requests:
+            where = f"in {requests} requests"
+        elif config.settings.embedding.provider == "mock":
+            where = "offline, no requests"
+        else:
+            where = "no requests"
         typer.echo(
-            f"  to embed  : {len(texts)} chunks, about {plan.tokens_estimated:,} tokens "
+            f"  to embed  : {to_embed} chunks, about {plan.tokens_estimated:,} tokens "
             f"(estimated), {where}"
         )
         if dry_run:
