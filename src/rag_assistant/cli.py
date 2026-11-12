@@ -5,20 +5,22 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 import yaml
 
 from rag_assistant import __version__
-from rag_assistant.config import AppConfig, ConfigError, load_config
+from rag_assistant.config import DEFAULT_CONFIG_FILE, AppConfig, ConfigError, load_config
 from rag_assistant.corpus import DEFAULT_SEED, build_corpus, diff_corpus, write_corpus
 from rag_assistant.embeddings import Embedder, EmbeddingError, build_embedder
 from rag_assistant.ingestion import IngestResult, ManifestError, build_chunks, write_outputs
 from rag_assistant.ingestion.sync import apply_sync, plan_sync, planned_requests
 from rag_assistant.llm import LLMError, build_chat_model
+from rag_assistant.mcp_servers import SERVERS
 from rag_assistant.rag import Answer, PromptError, RagPipeline, Retriever, load_prompt
 from rag_assistant.readiness import check_services
+from rag_assistant.tickets import TicketStore, TicketStoreError
 from rag_assistant.vectorstores import (
     FilterError,
     PineconeVectorStore,
@@ -27,6 +29,9 @@ from rag_assistant.vectorstores import (
     build_vector_store,
     local_index_path,
 )
+
+if TYPE_CHECKING:
+    from rag_assistant.mcp_servers.client import ServerInfo, ToolOutcome
 
 app = typer.Typer(
     help="RAG-powered agentic support assistant.",
@@ -38,9 +43,15 @@ config_app = typer.Typer(help="Inspect configuration.", no_args_is_help=True)
 app.add_typer(config_app, name="config")
 corpus_app = typer.Typer(help="Synthetic sample knowledge base.", no_args_is_help=True)
 app.add_typer(corpus_app, name="corpus")
+mcp_app = typer.Typer(
+    help="The assistant's tools as Model Context Protocol servers.", no_args_is_help=True
+)
+app.add_typer(mcp_app, name="mcp")
+tickets_app = typer.Typer(help="The local ticket store.", no_args_is_help=True)
+app.add_typer(tickets_app, name="tickets")
 
 
-_CHATTY_LOGGERS = ("pinecone", "openai", "httpx", "httpx2", "httpcore", "httpcore2")
+_CHATTY_LOGGERS = ("pinecone", "openai", "httpx", "httpx2", "httpcore", "httpcore2", "mcp")
 
 
 def _print_version(requested: bool) -> None:
@@ -61,13 +72,14 @@ def main(
     """RAG-powered agentic support assistant."""
 
 
-def _load(overrides: dict[str, Any] | None = None) -> AppConfig:
+def _load(overrides: dict[str, Any] | None = None, *, root: Path | None = None) -> AppConfig:
     """Load configuration for a command; a bad config is a clean exit 2, not a traceback.
 
     ``overrides`` carries command-line options, which win over files and environment.
+    ``root`` names the project folder; by default it is found from the working directory.
     """
     try:
-        config = load_config(overrides=overrides)
+        config = load_config(root=root, overrides=overrides)
     except ConfigError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from exc
@@ -645,3 +657,245 @@ def ask(
         _print_answer(answer, show_context)
     if answer.status == "unsupported":
         raise typer.Exit(code=1)
+
+
+# --------------------------------------------------------------------------- #
+# MCP servers and the ticket store
+# --------------------------------------------------------------------------- #
+
+
+def _ticket_store(config: AppConfig) -> TicketStore:
+    paths = config.settings.paths
+    return TicketStore(config.resolve(paths.tickets), seed_path=config.resolve(paths.tickets_seed))
+
+
+def _server_name(value: str) -> str:
+    if value not in SERVERS:
+        raise typer.BadParameter(f"choose from: {', '.join(SERVERS)}")
+    return value
+
+
+ServerArgument = Annotated[
+    str,
+    typer.Argument(callback=_server_name, help=f"Which server: {' or '.join(SERVERS)}."),
+]
+
+
+def _serving_config(project: Path | None) -> AppConfig:
+    """Configuration for a server, which must know for certain which project it serves.
+
+    Desktop clients start a server from a directory of their own choosing. Falling
+    back to built-in defaults there would mean an empty ticket store in the wrong
+    place, so a server refuses to start unless it finds the project's settings file.
+    """
+    if project is not None:
+        root = project.expanduser().resolve()
+        if not (root / DEFAULT_CONFIG_FILE).is_file():
+            raise _fail(
+                f"--project: {root} is not this project's folder "
+                f"(it has no {DEFAULT_CONFIG_FILE.as_posix()}).",
+                2,
+            )
+        return _load(root=root)
+    config = _load()
+    if config.config_file is None:
+        raise _fail(
+            f"No project found: there is no {DEFAULT_CONFIG_FILE.as_posix()} in "
+            f"{Path.cwd()} or above it. Start the server from the project folder, "
+            "or pass --project with the folder's path.",
+            2,
+        )
+    return config
+
+
+@mcp_app.command("serve")
+def mcp_serve(
+    server: ServerArgument,
+    project: Annotated[
+        Path | None,
+        typer.Option(
+            "--project",
+            help="The project folder to serve. Needed when the client starts the server "
+            "from another directory, as desktop clients do.",
+            show_default=False,
+        ),
+    ] = None,
+) -> None:
+    """Run one MCP server over stdio, for an MCP client to start and talk to.
+
+    Standard output carries the protocol, so this command prints nothing there;
+    logs and errors go to standard error. Stop it with Ctrl+C or by closing its input.
+    """
+    from rag_assistant.mcp_servers.knowledge_base import (
+        build_knowledge_base_server,
+        knowledge_base_from_config,
+    )
+    from rag_assistant.mcp_servers.ticketing import build_ticketing_server
+
+    config = _serving_config(project)
+    log_level = config.settings.app.log_level
+    if server == "ticketing":
+        build_ticketing_server(_ticket_store(config), log_level=log_level).run("stdio")
+        return
+    _require_keys(config, ("embeddings", "vector store"))
+    try:
+        knowledge_base = knowledge_base_from_config(config)
+    except (EmbeddingError, VectorStoreError) as exc:
+        raise _fail(str(exc), 1) from exc
+    build_knowledge_base_server(knowledge_base, log_level=log_level).run("stdio")
+
+
+def _run_client(coroutine: Any) -> Any:
+    """Run one client conversation; a server that will not start is a clean exit 1."""
+    import asyncio
+
+    try:
+        return asyncio.run(coroutine)
+    except typer.Exit:
+        raise
+    except Exception as exc:
+        # The client reports a server that exited as a broken connection, wrapped in
+        # an exception group. The useful message is the one the server itself printed.
+        raise _fail(
+            "The MCP server stopped before answering. Any message it printed is above.", 1
+        ) from exc
+
+
+def _first_line(text: str) -> str:
+    return text.split("\n", 1)[0].strip()
+
+
+@mcp_app.command("tools")
+def mcp_tools(
+    server: Annotated[
+        str | None,
+        typer.Argument(help=f"One server ({' or '.join(SERVERS)}). Default: both."),
+    ] = None,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Print everything, input schemas included, as JSON.")
+    ] = False,
+) -> None:
+    """Start each server, ask it for its tools, and show which ones change data.
+
+    This goes through a real MCP client over stdio, the same way an agent or a
+    desktop client would connect.
+    """
+    from rag_assistant.mcp_servers.client import inspect_server, stdio_parameters
+
+    names = (_server_name(server),) if server else SERVERS
+    config = _load()
+    found: dict[str, ServerInfo] = {
+        name: _run_client(inspect_server(stdio_parameters(name, config.root))) for name in names
+    }
+    if as_json:
+        report = {
+            name: {
+                "name": info.name,
+                "version": info.version,
+                "protocol_version": info.protocol_version,
+                "instructions": info.instructions,
+                "tools": [
+                    {
+                        "name": tool.name,
+                        "title": tool.title,
+                        "access": tool.access,
+                        "overwrites": tool.overwrites,
+                        "description": tool.description,
+                        "input_schema": tool.input_schema,
+                        "output_schema": tool.output_schema,
+                    }
+                    for tool in info.tools
+                ],
+            }
+            for name, info in found.items()
+        }
+        typer.echo(json.dumps(report, indent=2, ensure_ascii=False))
+        return
+    for index, (name, info) in enumerate(found.items()):
+        if index:
+            typer.echo("")
+        typer.echo(f"{name} (version {info.version}, protocol {info.protocol_version})")
+        width = max(len("TOOL"), *(len(tool.name) for tool in info.tools))
+        typer.echo(f"  {'TOOL':<{width}}  ACCESS  WHAT IT DOES")
+        for tool in info.tools:
+            typer.echo(f"  {tool.name:<{width}}  ", nl=False)
+            typer.secho(
+                f"{tool.access:<6}",
+                fg=typer.colors.YELLOW if tool.access == "write" else None,
+                nl=False,
+            )
+            typer.echo(f"  {_first_line(tool.description)}")
+
+
+@mcp_app.command("call")
+def mcp_call(
+    server: ServerArgument,
+    tool: Annotated[str, typer.Argument(help="Tool name, as listed by `mcp tools`.")],
+    args: Annotated[
+        str,
+        typer.Option("--args", help="The tool's arguments as a JSON object.", show_default=False),
+    ] = "{}",
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Run a tool that changes data without asking first.")
+    ] = False,
+) -> None:
+    """Call one tool through a real MCP client and print what it returns.
+
+    A tool that changes data asks for confirmation first. Exits 1 when the tool
+    reports an error, and 2 for an unknown tool or arguments that are not a JSON object.
+    """
+    from rag_assistant.mcp_servers.client import call_tool, inspect_server, stdio_parameters
+
+    try:
+        arguments = json.loads(args)
+    except json.JSONDecodeError as exc:
+        raise _fail(f"--args is not valid JSON: {exc.msg}.", 2) from exc
+    if not isinstance(arguments, dict):
+        raise _fail('--args must be a JSON object, for example \'{"query": "refund"}\'.', 2)
+
+    config = _load()
+    target = stdio_parameters(server, config.root)
+    info: ServerInfo = _run_client(inspect_server(target))
+    known = {item.name: item for item in info.tools}
+    if tool not in known:
+        raise _fail(f"{server} has no tool {tool!r}. It has: {', '.join(sorted(known))}.", 2)
+    if known[tool].access == "write" and not yes:
+        typer.echo(f"{tool} changes data. Arguments:", err=True)
+        typer.echo(json.dumps(arguments, indent=2, ensure_ascii=False), err=True)
+        if not typer.confirm("Run it?", default=False, err=True):
+            raise _fail("Not run.", 1)
+
+    outcome: ToolOutcome = _run_client(call_tool(target, tool, arguments))
+    if outcome.is_error:
+        raise _fail(outcome.text or "The tool reported an error.", 1)
+    if outcome.data is not None:
+        typer.echo(json.dumps(outcome.data, indent=2, ensure_ascii=False))
+    else:
+        typer.echo(outcome.text)
+
+
+@tickets_app.command("reset")
+def tickets_reset(
+    yes: Annotated[bool, typer.Option("--yes", help="Do not ask for confirmation.")] = False,
+) -> None:
+    """Replace the working ticket store with the seed tickets.
+
+    Everything created or changed since the last reset is lost.
+    """
+    config = _load()
+    store = _ticket_store(config)
+    where = _display(store.path, config.root)
+    seed = config.resolve(config.settings.paths.tickets_seed)
+    if not seed.is_file():
+        raise _fail(
+            f"The seed tickets were not found at {_display(seed, config.root)}. "
+            "Run this from the project folder.",
+            1,
+        )
+    if store.path.exists() and not yes:
+        typer.confirm(f"Replace {where} with the seed tickets?", default=False, abort=True)
+    try:
+        count = store.reset()
+    except TicketStoreError as exc:
+        raise _fail(str(exc), 1) from exc
+    typer.echo(f"{where} now holds the {count} seed tickets.")

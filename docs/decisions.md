@@ -297,3 +297,69 @@ be tested with no key. *It is a stand-in:* it cannot combine facts, compare regi
 notice that a sentence does not answer the question, and nothing it produces is reported as
 answer quality.
 
+
+## 27. The current MCP SDK, not the line the LangChain adapter needs
+
+The servers use `mcp` 2.3: `MCPServer` for the servers and `Client` for talking to them.
+
+*Why:* 2.x is the SDK's current major version and implements the current protocol
+(2026-07-28) while still serving clients that open with the previous one (2025-11-25). The
+1.x line only receives critical fixes. *Cost:* `langchain-mcp-adapters` 0.3.2 requires
+`mcp<2`, so it cannot be installed alongside. The agent in Step 7 needs to turn MCP tools
+into tools a LangGraph agent can call; that is a list of names, descriptions and JSON
+schemas, and a function that calls the tool, which is small enough to write here.
+*Passed over:* pinning `mcp` 1.30 for the adapter's sake, which would build new servers on
+the version being retired.
+
+## 28. Write tools are marked with the protocol's own annotations
+
+Each tool carries `readOnlyHint`; write tools also say whether they only add
+(`destructiveHint: false`, `create_ticket`) or change what exists (`update_ticket`).
+
+*Why:* any MCP client can read these fields; a private marker would be visible to this
+project's agent only. *How they are read:* a tool counts as a read only when its server says
+`readOnlyHint: true`. No annotations, or a missing hint, means write, so a tool nobody
+classified is held for approval and not waved through. *Limit:* annotations are a server
+describing itself. They are trustworthy here because both servers are this project's own;
+a client connecting to someone else's server should not rely on them alone.
+
+## 29. A tool call with an argument the tool does not have is refused
+
+The SDK validates the arguments a tool declares and drops any others without a word. A small
+middleware refuses such a call and names the arguments the tool accepts.
+
+*Why:* with the default, `update_ticket` called with `{"priorty": "urgent"}` would succeed
+and change nothing, and a model would report the ticket as escalated.
+
+## 30. Tickets live in one local JSON file, seeded from a fixture
+
+`data/fixtures/tickets.seed.json` (20 synthetic tickets, committed) is copied to
+`data/tickets/tickets.json` (git-ignored) on first use. Every change rewrites the working
+file in one step; `rag-assistant tickets reset` goes back to the seed.
+
+*Why:* the write path needs something real to change, tests need to compare the file before
+and after, and nobody should need an account with a help-desk product to run the demo.
+*Rules the store enforces, because a tool that accepts anything proves nothing:* status moves
+follow a table and a closed ticket is final; an update that changes nothing is an error;
+every changed field is logged with its old value; a request ID makes `create_ticket` safe to
+retry. *Limits:* no coordination between two processes writing at once, and no
+authentication.
+
+## 31. The knowledge-base server returns passages, not answers
+
+`search_knowledge_base` returns ranked passages with scores, IDs and a `confident` flag set
+from the same threshold `ask` abstains at. It does not call a model.
+
+*Why:* the agent in Step 7 is the one that reasons. A tool that answered would put a model
+call inside a model's tool call, hide the sources from the citation check, and make the
+server need a Claude key. `get_document` looks its ID up in the corpus manifest and never
+builds a file path from it.
+
+## 32. A server must be told, or find, which project it serves
+
+`mcp serve` exits with an error when there is no `config/settings.yaml` at or above the
+working directory, and accepts `--project <folder>`.
+
+*Why:* desktop clients start a server from a directory of their own. Falling back to
+built-in defaults there would serve an empty ticket store created wherever the server
+happened to start, with nothing to say why the tickets are missing.

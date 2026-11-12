@@ -8,7 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–5 complete.**
+> **Status: under construction — Steps 1–6 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -44,8 +44,13 @@ LangSmith.
   chunks only, marks each sentence with the source it came from, and verifies every citation
   against what was retrieved before showing anything. When retrieval is weak or the documents
   do not contain the answer, it says so instead of guessing. Offline it uses a simple
-  sentence-picking model; with a key it uses Claude Haiku 5.5. **The Claude path has so far
-  only been run against a local stand-in for the service.**
+  sentence-picking model; with a key it uses Claude Haiku 5.5. Verified against the Claude API
+  on 2026-11-11 with three questions: two answered with citations, one declined. That shows
+  the path works; answer quality is measured in later steps.
+- **Tools over the Model Context Protocol.** Two MCP servers: a read-only knowledge base
+  (search, fetch a document) and ticketing (look up and search tickets; create and update
+  them) on a local store of synthetic tickets. Every tool has a typed schema, and the two
+  that change data are marked so a client can tell before calling them.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -57,7 +62,7 @@ LangSmith.
 | Ingestion: clean, normalize, section-aware chunks with metadata | 3 | done |
 | Ingestion: embeddings and vector index, safe to re-run | 4 | done |
 | RAG answers with inline citations and abstention | 5 | done |
-| MCP servers for ticketing and knowledge base | 6 | planned |
+| MCP servers for ticketing and knowledge base | 6 | done |
 | LangGraph ReAct agent with human approval for write actions | 7–8 | planned |
 | LangSmith tracing | 9 | planned |
 | Promptfoo prompt evaluation (80 queries) | 10 | planned |
@@ -358,6 +363,114 @@ rag-assistant ask "What is the capital of France?"
 - This model does not accept `temperature`, so answers are not pinned to be identical from
   run to run.
 
+## Tools over MCP
+
+The assistant's tools are two [Model Context Protocol](https://modelcontextprotocol.io)
+servers, built on the official Python SDK. Each runs as its own program and talks over
+standard input and output, so any MCP client can start it.
+
+| Server | Tool | Access | What it does |
+|--------|------|--------|--------------|
+| `knowledge-base` | `search_knowledge_base` | read | Ranked passages for a question, with scores and chunk IDs. Optional filters: product, document type, region |
+| `knowledge-base` | `get_document` | read | One document by ID: metadata and text by section |
+| `ticketing` | `get_ticket` | read | One ticket with comments and change history |
+| `ticketing` | `search_tickets` | read | Ticket summaries by words, status, priority, product or requester |
+| `ticketing` | `create_ticket` | **write** | Opens a ticket |
+| `ticketing` | `update_ticket` | **write** | Changes status, priority, assignee or tags, or adds a comment |
+
+```bash
+rag-assistant ingest       # once: the knowledge-base server reads the index this builds
+rag-assistant mcp tools    # start both servers, list their tools, show which change data
+```
+
+```text
+knowledge-base (version 0.1.0, protocol 2026-07-28)
+  TOOL                   ACCESS  WHAT IT DOES
+  search_knowledge_base  read    Find the passages of the support knowledge base closest to a question.
+  get_document           read    Fetch one knowledge-base document in full: its metadata and its text by section.
+
+ticketing (version 0.1.0, protocol 2026-07-28)
+  TOOL            ACCESS  WHAT IT DOES
+  get_ticket      read    Look up one ticket by ID: its fields, comments and change history.
+  search_tickets  read    Find tickets by words and filters. Returns summaries; use get_ticket for one in full.
+  create_ticket   write   Open a new support ticket. This changes data.
+  update_ticket   write   Change an existing ticket: status, priority, assignee, tags, or add a comment.
+```
+
+Call a tool. Arguments are a JSON object; the result is printed as JSON:
+
+```bash
+rag-assistant mcp call knowledge-base search_knowledge_base \
+    --args '{"query": "How long do I have to ask for a refund?", "region": "eu", "top_k": 2}'
+rag-assistant mcp call ticketing search_tickets --args '{"query": "routing rule"}'
+rag-assistant mcp call ticketing get_ticket --args '{"ticket_id": "TCK-1001"}'
+rag-assistant mcp call ticketing update_ticket \
+    --args '{"ticket_id": "TCK-1007", "priority": "high", "comment": "Customer called again."}'
+rag-assistant tickets reset    # back to the 20 seed tickets
+```
+
+`mcp call` asks before it runs a tool that changes data (`--yes` skips the question).
+`mcp tools --json` prints every tool's full input and output schema.
+
+How it behaves:
+
+- **Reads and writes are told apart by the protocol's own tool annotations.** `readOnlyHint`
+  is true on the four read tools and false on the two write tools; `destructiveHint`
+  separates `create_ticket`, which only adds, from `update_ticket`, which changes what
+  exists. This project's client treats a tool with no annotation as a write.
+- **Marking is not blocking.** The server carries out a write for any client that calls it.
+  Pausing for a person's approval is the agent's job and arrives with the LangGraph
+  interrupt in a later step.
+- **Arguments are checked.** Types, lengths, allowed values and patterns are in each tool's
+  schema. A call with an argument the tool does not have is refused, not quietly ignored.
+- **Errors are written for a model to read.** "There is no ticket TCK-9999." comes back as a
+  tool error, not a stack trace. A damaged store file is reported without its path or
+  contents.
+- **The ticket store is local and synthetic.** 20 seed tickets in
+  [`data/fixtures/tickets.seed.json`](data/fixtures/tickets.seed.json) are copied to
+  `data/tickets/` (git-ignored) on first use. Status moves follow a table, a closed ticket
+  cannot change, and every changed field is kept in the ticket's history.
+- **Search results are passages, not answers.** `search_knowledge_base` does not call a
+  model. It returns the passages, their scores, and `confident: false` when the best score
+  is below the abstention threshold.
+- **What a tool returns is data.** Document text and ticket text can contain anything,
+  including sentences addressed to the assistant; one seed ticket does on purpose. Each
+  server's instructions say so, and the guardrail step tests it.
+
+### Try the servers with another MCP client
+
+The servers were checked with the official Python SDK's client, under both protocol
+versions the SDK serves (2026-07-28 and 2025-11-25), and with hand-written JSON-RPC. They
+have not been tried with the clients below; these are the commands to do so.
+
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector), which needs Node.js,
+opens a page in the browser where you can list and call the tools:
+
+```bash
+npx @modelcontextprotocol/inspector .venv/bin/rag-assistant mcp serve ticketing
+```
+
+A desktop client that takes a command and its arguments starts the server from a directory
+of its own, so give it absolute paths and the project folder:
+
+```json
+{
+  "mcpServers": {
+    "support-knowledge-base": {
+      "command": "/absolute/path/to/rag-agentic-assistant/.venv/bin/rag-assistant",
+      "args": ["mcp", "serve", "knowledge-base", "--project", "/absolute/path/to/rag-agentic-assistant"]
+    },
+    "support-ticketing": {
+      "command": "/absolute/path/to/rag-agentic-assistant/.venv/bin/rag-assistant",
+      "args": ["mcp", "serve", "ticketing", "--project", "/absolute/path/to/rag-agentic-assistant"]
+    }
+  }
+}
+```
+
+Connecting the ticketing server lets that client create and change tickets in the local
+store. The servers speak stdio only: there is no network port and no authentication.
+
 ## Configuration
 
 | What | Where | Committed? |
@@ -403,11 +516,14 @@ no key. Tracing comes into use in a later step.
 │   ├── vectorstores/        vector-store interface: local file, Pinecone
 │   ├── llm/                 answer-model interface: offline sentence picker, Claude
 │   ├── rag/                 retrieval, prompt loading, citation checking, answer pipeline
+│   ├── tickets/             ticket models and the local ticket store
+│   ├── mcp_servers/         knowledge-base and ticketing MCP servers, and the client helpers
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── prompts/
 │   └── answer.v1.yaml       the answer prompt, versioned
 ├── data/
-│   └── corpus/              412 synthetic documents, manifest, facts (see data/README.md)
+│   ├── corpus/              412 synthetic documents, manifest, facts (see data/README.md)
+│   └── fixtures/            20 synthetic seed tickets
 ├── evals/
 │   ├── datasets/            evaluation inputs, versioned with the code
 │   └── results/             outputs of real evaluation runs

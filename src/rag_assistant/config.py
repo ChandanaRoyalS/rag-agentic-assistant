@@ -77,6 +77,8 @@ class PathSettings(_Section):
     index: Path = Path("data/index")
     prompts: Path = Path("prompts")
     eval_results: Path = Path("evals/results")
+    tickets: Path = Path("data/tickets/tickets.json")
+    tickets_seed: Path = Path("data/fixtures/tickets.seed.json")
 
 
 class IngestionSettings(_Section):

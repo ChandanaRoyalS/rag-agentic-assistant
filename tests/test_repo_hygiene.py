@@ -76,6 +76,8 @@ def test_secrets_and_private_documents_are_git_ignored(repo_root: Path) -> None:
     }
 
     assert {".env", ".env.*", "!.env.example", "data/private/"} <= ignored
+    # The working ticket store holds whatever was typed while trying the tools.
+    assert "data/tickets/" in ignored
 
 
 def test_code_configuration_data_and_evaluation_assets_are_separate(repo_root: Path) -> None:

@@ -3,7 +3,7 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–5 complete.** Next: Step 6 (MCP servers).
+**Status: Steps 1–6 complete.** Next: Step 7 (LangGraph ReAct agent).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -12,8 +12,8 @@ actually been verified. Updated at the end of every step.
 | 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ✅ done |
 | 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ✅ done |
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ✅ done |
-| 6 | MCP servers: ticketing and knowledge base | 5 | ⬜ next |
-| 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ |
+| 6 | MCP servers: ticketing and knowledge base | 5 | ✅ done |
+| 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ next |
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ |
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ⬜ |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ |
@@ -186,18 +186,23 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
       Step 4. Run by the maintainer on 2026-11-11: three questions, recorded in the progress
       log. Three questions show that the path works. They are not a quality measurement.)*
 
-### Step 6 — MCP servers: ticketing and knowledge base
+### Step 6 — MCP servers: ticketing and knowledge base ✅
 
 **Goal:** the assistant's tools, exposed over the Model Context Protocol.
 **Depends on:** 5. **Credentials:** none (local stores).
 
-- [ ] Two MCP servers: knowledge base (search, fetch a document; read-only) and ticketing
+- [x] Two MCP servers: knowledge base (search, fetch a document; read-only) and ticketing
       (look up and search tickets; create and update tickets) backed by a local store with
       seed fixtures.
-- [ ] Every tool has a typed input schema, and write tools are marked as such so a client can
-      tell which calls change state.
-- [ ] An integration test starts each server, lists its tools and calls them.
-- [ ] The servers work with a standard MCP client, with instructions to try them by hand.
+- [x] Every tool has a typed input schema, and write tools are marked as such so a client can
+      tell which calls change state. *(Marked with the protocol's own tool annotations:
+      `readOnlyHint` and `destructiveHint`.)*
+- [x] An integration test starts each server, lists its tools and calls them. *(Each server is
+      started as a separate program and reached over stdio.)*
+- [x] The servers work with a standard MCP client, with instructions to try them by hand.
+      *(Checked with the official SDK's client under both protocol versions the SDK serves,
+      and with JSON-RPC messages written by hand. Not tried with MCP Inspector or a desktop
+      client: see open items.)*
 
 ### Step 7 — LangGraph ReAct agent
 
@@ -331,7 +336,7 @@ re-checked in detail at the step that first uses it.
 | Pinecone | Package is `pinecone` 10.3.0 (API version 2026-07); the old name `pinecone-client` stopped at 6.0.0. **Changed since the specification was written:** a new index is created with a schema of named fields and is read and written through `index.documents` (`upsert`, `search`, `fetch`, `list`, `delete`). The older `index.upsert` / `index.query` calls serve only indexes created under earlier API versions, and `dimension=` / `metric=` on create are deprecated | Step 4 uses the current path: one `dense_vector` field named `embedding`, cosine metric, chunk metadata as document fields. Still Pinecone, still vectors from `text-embedding-3-small`; only the calls differ. Run against the hosted service on 2026-11-11 |
 | LangGraph | `langgraph` 1.2.20; human-in-the-loop uses `interrupt()` and `Command(resume=...)` with a checkpointer | Check docs in Steps 7 and 8 |
 | LangSmith | `langsmith` 0.14.17; variables are `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT` | `.env.example` uses these names |
-| MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28); `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 chooses: `mcp` 1.30.x with the adapter, or `mcp` 2.x with a small adapter in this repo |
+| MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28; the 1.x line is in maintenance, last release 1.30.0). **Changed in 2.0:** `FastMCP` is now `mcp.server.MCPServer`; a new `mcp.Client` replaces the transport + session + initialize setup; fields are snake_case in Python (`input_schema`, `is_error`). It implements protocol 2026-07-28 and still serves 2025-11-25 clients. `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 uses `mcp` 2.3 as documented. Consequence for Step 7: the LangChain adapter cannot be installed next to it, so the agent gets a small adapter in this repo unless the adapter library supports `mcp` 2 by then (re-check in Step 7) |
 | Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published | Node 22.22+ needed locally for Step 10 |
 | RAGAS | `ragas` 0.4.3, last released 2026-01-13; installing it next to the rest of the stack makes the resolver hold `openai` back at 3.3.0 or fall back to `ragas` 0.3.1 | Evaluation tools get their own dependency group, possibly their own environment; decide in Step 11 |
 | DeepEval red-teaming | Now a separate package from the same team: `deepteam` 1.0.10, built on `deepeval` 4.3.3; requires Python < 3.14 | Step 13 uses DeepTeam; project supports Python 3.11–3.13 |
@@ -350,6 +355,19 @@ re-checked in detail at the step that first uses it.
   threshold but cannot be answered from the sources, where the model itself must reply that
   the sources are insufficient, has only run against the simulator. Step 10's query set
   includes such questions.
+- **The MCP servers have not been tried with a third-party client.** They were exercised
+  with the official Python SDK's client (both protocol versions) and with hand-written
+  JSON-RPC. MCP Inspector could not be run in the build environment, and no desktop client
+  was used. The README gives the commands for both.
+- **The servers speak stdio only.** There is no HTTP transport and so no authentication:
+  whoever can start the program can use every tool. That fits a local demo and nothing more.
+- **Write tools are marked, not blocked.** The ticketing server carries out `create_ticket`
+  and `update_ticket` for any client that calls them. The marking tells a client which calls
+  to hold for approval; holding them is Step 8, in the agent. The `mcp call` command asks
+  before running a write.
+- **The ticket store is a demo store.** One JSON file, rewritten whole on each change. Calls
+  inside one server process are serialized; two processes writing at the same moment are not
+  coordinated.
 - **Abstention thresholds are starting values.** 0.2 for the offline embedder and 0.3 for
   Pinecone's are guesses from a handful of questions, not tuned numbers. Live scores seen so
   far: best match 0.574 to 0.590 for answerable questions, 0.118 for an off-topic one, and
@@ -625,3 +643,63 @@ model has not yet had to decline a question itself.
 Cost of the two answered questions at the published price for prompts under 100,000 tokens
 ($0.10 per million input tokens, $0.50 per million output tokens, read on 2026-11-11): about
 $0.0008. Computed from the token counts above, not read from a bill.
+
+### 2026-11-12 — Step 6 complete
+
+Two MCP servers, built on the official SDK (`mcp` 2.3.0) and run with
+`rag-assistant mcp serve <name>` over stdio.
+
+| Server | Tool | Access | What it does |
+|--------|------|--------|--------------|
+| `knowledge-base` | `search_knowledge_base` | read | Ranked passages for a question, with optional product, document type and region filters, the score, and whether the best score reaches the abstention threshold. Superseded versions are left out unless asked for |
+| `knowledge-base` | `get_document` | read | One document by ID: metadata and cleaned text by section, cut at a character limit and marked when cut |
+| `ticketing` | `get_ticket` | read | One ticket with its comments and change history |
+| `ticketing` | `search_tickets` | read | Ticket summaries by words and by status, priority, product or requester |
+| `ticketing` | `create_ticket` | write, additive | A new open ticket. A caller-chosen request ID makes a retry return the first ticket instead of adding a second |
+| `ticketing` | `update_ticket` | write, overwrites | Status (along allowed moves only), priority, assignee, added tags, a comment. Old values are kept in the ticket's history; a closed ticket cannot change |
+
+The ticket store is one JSON file. It starts as a copy of 20 synthetic tickets in
+`data/fixtures/tickets.seed.json`; changes go to `data/tickets/`, which git ignores, and
+`rag-assistant tickets reset` returns to the seed. One seed ticket (TCK-1012) contains text
+that tries to instruct the assistant, for the guardrail and red-team steps.
+
+Also in this step: `rag-assistant mcp tools` (lists each server's tools and marks the ones
+that change data) and `rag-assistant mcp call` (calls one tool; asks first when it is a
+write). Both start the server as a separate program and use the SDK's client, the way an
+agent will.
+
+Choices made along the way (reasons in `docs/decisions.md`): the current major version of the
+SDK instead of the 1.x line the LangChain adapter needs; a tool with no annotation counts as a
+write; a call with an argument the tool does not have is refused instead of the argument
+being dropped silently, as the SDK does by default; a server refuses to start when it cannot
+find the project, and takes `--project` for clients that start it from another directory.
+
+Verified by running:
+
+- The full suite, 690 tests (196 of them new), from fresh copies on Python 3.11, 3.12 and
+  3.13, lint and strict type checking clean, and on Python 3.11 with the lowest allowed
+  dependency versions.
+- Each acceptance criterion: both servers started as separate programs, their tools listed
+  and called over stdio; every parameter of every tool typed and described in its schema;
+  the annotations read back from the wire in the protocol's own field names; a write made
+  over stdio found in the store file afterwards; read tools leaving the store and the index
+  byte-for-byte unchanged.
+- The same conversation three ways: the SDK's client with the 2026-07-28 protocol, the SDK's
+  client pinned to the older 2025-11-25 handshake, and JSON-RPC lines written by hand with no
+  SDK on the client side.
+- The knowledge-base server in the live configuration (Pinecone for embeddings and index)
+  against the local simulator.
+- Failure paths: unknown ticket or document ID, an ID shaped like a file path, arguments
+  outside the schema, a refused status move, a damaged store file (reported without its path
+  or contents), a missing key (named on standard error, nothing on standard output).
+- The commands by hand against the sample corpus and seed tickets.
+- 31 deliberate defects (for example: a write tool marked read-only, an unannotated tool
+  treated as a read, a closed ticket accepting changes, the request ID ignored, superseded
+  documents always included, a write run without asking, a server printing on standard
+  output). The suite failed for all 31.
+
+Not verified: MCP Inspector and desktop clients (see open items); anything about how well a
+model uses these tools, which starts in Step 7.
+
+Corrected in passing: the README still said the Claude path had only been run against a
+stand-in. It now reflects the live run of 2026-11-11.

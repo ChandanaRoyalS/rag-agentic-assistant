@@ -19,6 +19,8 @@ paths:                         # relative to the repository root
   index: data/index            # local vector index (generated)
   prompts: prompts             # versioned prompt files
   eval_results: evals/results  # outputs of evaluation runs
+  tickets: data/tickets/tickets.json             # working ticket store (generated, git-ignored)
+  tickets_seed: data/fixtures/tickets.seed.json  # synthetic tickets the store starts from
 
 ingestion:                     # tuned with RAGAS in Step 11
   chunk_size: 400              # most tokens in one chunk (estimated)

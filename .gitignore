@@ -10,6 +10,9 @@ data/private/
 data/processed/
 data/index/
 
+# --- Working ticket store: starts as a copy of data/fixtures/tickets.seed.json ---
+data/tickets/
+
 # --- Python ---
 __pycache__/
 *.py[cod]

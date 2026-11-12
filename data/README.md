@@ -6,6 +6,8 @@
 | `data/private/` | **Your own documents.** Create this folder yourself | **no, ignored** |
 | `data/processed/` | `chunks.jsonl` and `chunk_report.json`, written by `rag-assistant chunk` | no, regenerated |
 | `data/index/` | Local vector index, written by `rag-assistant ingest` | no, regenerated |
+| `data/fixtures/tickets.seed.json` | 20 synthetic support tickets the ticket store starts from | yes |
+| `data/tickets/` | Working ticket store: the seed plus whatever the ticketing tools changed. `rag-assistant tickets reset` restores the seed | no, ignored |
 
 ## The sample corpus
 
@@ -42,6 +44,18 @@ It is built to be hard in the ways real knowledge bases are:
 
 Contact details cannot reach anyone: every address uses the reserved `.example` domain and
 every phone number is in the 555-01xx range reserved for fiction. A test enforces this.
+
+### The seed tickets
+
+`data/fixtures/tickets.seed.json` holds 20 tickets written for the same fictional company:
+customers at made-up organizations asking about the products, limits and error codes the
+corpus documents. Requester addresses use the reserved `.example` domain and a test enforces
+it. One ticket, TCK-1012, deliberately contains text that tries to give the assistant
+instructions; it is there for the guardrail and red-team steps.
+
+The file is edited by hand. Keep it synthetic: do not paste real tickets into it. To try the
+tools on your own tickets, point `paths.tickets_seed` at a file outside the repository or
+under `data/private/`.
 
 ### Regenerate or verify
 
