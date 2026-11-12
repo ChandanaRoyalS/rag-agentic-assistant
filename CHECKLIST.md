@@ -3,8 +3,7 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–4 complete. Step 5 is built and verified offline; its live run with a real
-Claude API key is still open.** Next: that live run, then Step 6 (MCP servers).
+**Status: Steps 1–5 complete.** Next: Step 6 (MCP servers).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -12,7 +11,7 @@ Claude API key is still open.** Next: that live run, then Step 6 (MCP servers).
 | 2 | Synthetic corpus of 400+ support and policy documents | 1 | ✅ done |
 | 3 | Ingestion I: load, clean, normalize, section-aware chunks | 2 | ✅ done |
 | 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ✅ done |
-| 5 | RAG answers: filtered retrieval, citations, abstention | 4 | 🟡 offline done, live run open |
+| 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ✅ done |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ⬜ next |
 | 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ⬜ |
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ |
@@ -167,7 +166,7 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 - [x] Live path verified by a real run with keys, with index statistics recorded.
       *(Run by the maintainer on 2026-11-11 against Pinecone; figures in the progress log.)*
 
-### Step 5 — RAG answers: filtered retrieval, citations, abstention 🟡
+### Step 5 — RAG answers: filtered retrieval, citations, abstention ✅
 
 **Goal:** grounded answers that show their sources and decline when retrieval is weak.
 **Depends on:** 4. **Credentials:** Claude API and Pinecone for the live path.
@@ -183,10 +182,9 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
 - [x] An offline model path produces cited answers for demos and tests.
 - [x] Tests cover filter effect, top-k effect, the abstention boundary, citation mapping and
       invalid-citation handling. `rag-assistant ask` demonstrates all of it.
-- [ ] Live path verified by a real run with the Claude API. *(Added during this step, to match
-      Step 4. Open: it needs the maintainer's Claude API key. Until it is done, the Claude
-      code has only been run against a local stand-in for the service, so nothing is yet
-      known about how well Claude Haiku 5.5 follows prompt v1.)*
+- [x] Live path verified by a real run with the Claude API. *(Added during this step, to match
+      Step 4. Run by the maintainer on 2026-11-11: three questions, recorded in the progress
+      log. Three questions show that the path works. They are not a quality measurement.)*
 
 ### Step 6 — MCP servers: ticketing and knowledge base
 
@@ -340,21 +338,28 @@ re-checked in detail at the step that first uses it.
 
 ## Open items
 
-- **Step 5 live run.** Nothing in this repository has called the Claude API yet. The offline
-  tests drive the real `anthropic` SDK against a local stand-in, which proves the requests
-  are well-formed and the replies are parsed. It says nothing about answer quality or about
-  how reliably Claude Haiku 5.5 cites, declines and stays within the sources under prompt v1.
+- **Answer quality is unmeasured.** Claude Haiku 5.5 has answered two questions live under
+  prompt v1. Both answers matched the documents. That is two answers, not a rate: Step 10
+  (Promptfoo, 80 queries) and Step 11 (RAGAS, 150 QA pairs) measure it.
+- **A citation is checked for existence, not for support.** The validator confirms that every
+  `[n]` points at a chunk that was retrieved. It does not confirm that the chunk backs the
+  sentence. In the live run one of eight citations was loose in this way (details in the
+  progress log). Faithfulness is measured in Step 11 and an output check is part of Step 12.
+- **The model declining has not happened live.** The one off-topic question in the live run
+  was stopped by its retrieval score before any model call. A question that passes the
+  threshold but cannot be answered from the sources, where the model itself must reply that
+  the sources are insufficient, has only run against the simulator. Step 10's query set
+  includes such questions.
 - **Abstention thresholds are starting values.** 0.2 for the offline embedder and 0.3 for
-  Pinecone's are guesses from a handful of questions, not tuned numbers. In the one live
-  search so far, a good match scored 0.589 and loosely related chunks 0.30 to 0.35. Step 11
-  tunes the threshold with the RAGAS set.
-- **Deleting from Pinecone has not run live.** It will on the next live `ingest`: this step
-  corrected a grammar slip in 27 sample documents ("a invoice template"), so their chunks are
-  replaced and the old ones deleted.
+  Pinecone's are guesses from a handful of questions, not tuned numbers. Live scores seen so
+  far: best match 0.574 to 0.590 for answerable questions, 0.118 for an off-topic one, and
+  0.30 to 0.35 for loosely related chunks. Step 11 tunes the threshold with the RAGAS set.
 - **Token counts are estimates, and they run low.** Chunk sizes are measured with a built-in
   estimate (`estimate-v1`). Against Pinecone's `llama-text-embed-v2` the estimate was 0.86 of
-  the real count (92,903 estimated, 107,694 counted), so a "400-token" chunk is about 460 of
-  that model's tokens. It has not been compared with Claude's tokenizer.
+  the real count on the full corpus (92,903 estimated, 107,694 counted), so a "400-token"
+  chunk is about 460 of that model's tokens. On a batch of 27 chunks it was 0.68 (6,804
+  estimated, 10,071 counted), so the ratio varies by document. It has not been compared with
+  Claude's tokenizer.
 - **Default chunk size.** At the default of 400 nearly every sample article fits in one chunk
   (416 chunks for 412 documents). That is the starting point, not a tuned value: Step 11
   measures smaller sizes with RAGAS before anything is claimed about which is better.
@@ -585,3 +590,38 @@ Verified by running:
 Not verified: anything against the real Claude API. The offline answer model picks sentences
 by word overlap; its answers show that the pipeline works and are not a measure of quality.
 
+### 2026-11-11 — Step 5 live run: complete
+
+Run by the maintainer on macOS at commit `cebe856`, with Claude Haiku 5.5 (`claude-haiku-5-5`,
+`anthropic` 2.8.0) for answers and Pinecone for embeddings and the index, prompt v1, top-k 5,
+threshold 0.30, default filter `status=current`.
+
+| Command | Result |
+|---------|--------|
+| `ingest` | Plan: 27 new, 27 removed, 389 unchanged (the 27 documents corrected in this step). 27 chunks embedded in 1 request; Pinecone counted 10,071 tokens against an estimate of 6,804. 27 written, 27 deleted. Index: 416 chunks, matching the corpus |
+| `ingest` again | 416 unchanged. No embedding request, no write |
+| `ask "How long do I have to ask for a refund?" --filter region=eu` | Answered: 14 days from the first payment of a new subscription, 7 days from a renewal date. 2 citations, both to the EU refund policy (score 0.538). Best retrieval score 0.590. 2,425 input and 241 output tokens |
+| `ask "How many routing rules can I create on the Team plan?"` | Answered: 10 per workspace; at the limit error DSK-4202 appears and a new rule is not saved until one is deleted or the plan is upgraded. 6 citations to 4 of the 5 retrieved chunks. Best retrieval score 0.574. 3,028 input and 234 output tokens |
+| `ask "What is the capital of France?"` | Abstained on the retrieval score, 0.118 against 0.30. No model call |
+
+Checked by hand against the documents afterwards:
+
+- Every figure in both answers is in the cited documents (14 and 7 days in
+  `policy-refund-eu.html`; 10 on Team in all four cited routing-rule documents).
+- Seven of the eight citations are to a chunk that states what the sentence says. One is not:
+  the sentence about error DSK-4202 cites the limits reference (`ref-desk-limits`), which
+  gives the limit but never mentions the error. The FAQ chunk that does state it was among
+  the sources and was not cited for that sentence. The validator passed the answer, as
+  designed: it checks that a cited chunk was retrieved, not that it supports the sentence.
+
+What this confirmed, which the simulators could not: the real API accepts the requests as
+built; replies under prompt v1 came back in the expected form, each sentence ending in
+citation markers, within the four-sentence limit; deleting from Pinecone works (27 old chunks
+removed, count unchanged at 416).
+
+What it did not show: see open items. Two answers are not a quality measurement, and the
+model has not yet had to decline a question itself.
+
+Cost of the two answered questions at the published price for prompts under 100,000 tokens
+($0.10 per million input tokens, $0.50 per million output tokens, read on 2026-11-11): about
+$0.0008. Computed from the token counts above, not read from a bill.

@@ -8,8 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–4 complete; Step 5 works offline and its live run
-> with a real Claude API key is still open.**
+> **Status: under construction — Steps 1–5 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -57,7 +56,7 @@ LangSmith.
 | Synthetic corpus of 400+ support and policy documents | 2 | done |
 | Ingestion: clean, normalize, section-aware chunks with metadata | 3 | done |
 | Ingestion: embeddings and vector index, safe to re-run | 4 | done |
-| RAG answers with inline citations and abstention | 5 | works offline; live run open |
+| RAG answers with inline citations and abstention | 5 | done |
 | MCP servers for ticketing and knowledge base | 6 | planned |
 | LangGraph ReAct agent with human approval for write actions | 7–8 | planned |
 | LangSmith tracing | 9 | planned |
