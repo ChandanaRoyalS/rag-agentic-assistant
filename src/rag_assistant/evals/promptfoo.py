@@ -133,7 +133,9 @@ def git_state(root: Path) -> tuple[str, bool]:
         return done.stdout.strip() if done.returncode == 0 else None
 
     commit = git("rev-parse", "--short", "HEAD")
-    status = git("status", "--porcelain")
+    # Result files of earlier runs, waiting to be committed, are not changes to what is
+    # being measured.
+    status = git("status", "--porcelain", "--", ".", f":(exclude){RESULTS_DIR.as_posix()}")
     return commit or "unknown", bool(status)
 
 

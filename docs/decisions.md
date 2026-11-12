@@ -696,3 +696,16 @@ does not record the commit, the models or the settings. The project's file keeps
 row per query (the answer, what was cited and retrieved by ID, each check with its reason)
 and the metadata the results policy asks for. Ignoring mock results makes it hard to commit
 a harness check as if it were a measurement.
+
+## 60. Version 1 of the answer prompt stays the default after the comparison
+
+`llm.prompt_version` remains `v1`. `answer.v2.yaml` stays in the repository as the second
+arm of the comparison.
+
+*Why:* over two live runs version 2 passed 152 of 160 queries and version 1 passed 150, a gap
+smaller than version 1's own movement between runs, with identical correctness and citation
+support. That is no evidence of an improvement, and version 2 sends about 17% more input
+tokens with every question. Changing the default on that basis would be changing it on
+noise.
+*What would change this:* a difference that repeats across several runs, or a different set
+of queries on which the versions separate.

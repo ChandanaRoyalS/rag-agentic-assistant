@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import stat
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -441,6 +442,42 @@ def test_a_live_report_has_no_warning_and_lists_where_versions_disagree(
     assert "| `una-06` Does Calderwick Desk integrate with Slack? | fail: " in report
     disagreement = next(line for line in report.splitlines() if line.startswith("| `una-06`"))
     assert disagreement.endswith("| pass |") and "correctness" in disagreement
+
+
+def test_uncommitted_changes_means_changes_to_what_is_measured(tmp_path: Path) -> None:
+    """Result files from an earlier run, not yet committed, do not make the tree dirty."""
+
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    (tmp_path / "prompts").mkdir()
+    (tmp_path / "prompts" / "answer.v1.yaml").write_text("one\n")
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "first")
+
+    commit, dirty = promptfoo.git_state(tmp_path)
+    assert len(commit) >= 7 and dirty is False
+
+    results = tmp_path / promptfoo.RESULTS_DIR
+    results.mkdir(parents=True)
+    (results / "2026-11-12T115813Z-live.json").write_text("{}")
+    assert promptfoo.git_state(tmp_path) == (commit, False)
+
+    (tmp_path / "prompts" / "answer.v1.yaml").write_text("two\n")
+    assert promptfoo.git_state(tmp_path) == (commit, True)
+    git("checkout", "-q", "--", "prompts/answer.v1.yaml")
+    (tmp_path / "prompts" / "answer.v3.yaml").write_text("new\n")  # an untracked prompt counts
+    assert promptfoo.git_state(tmp_path) == (commit, True)
+
+
+def test_outside_a_git_checkout_the_commit_is_unknown(tmp_path: Path) -> None:
+    assert promptfoo.git_state(tmp_path)[0] == "unknown"
 
 
 @pytest.mark.parametrize(

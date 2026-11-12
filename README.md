@@ -8,8 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–9 complete; Step 10 (prompt evaluation) built and
-> verified offline, its live run still to do.**
+> **Status: under construction — Steps 1–10 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -76,8 +75,10 @@ LangSmith.
   [Promptfoo](https://www.promptfoo.dev) run 80 queries (answerable, unanswerable,
   multi-source and filter-specific) through this project's own answer pipeline, once per
   version of the answer prompt, and checks every reply for format, citations and
-  correctness. Two few-shot versions are in `prompts/`. The harness is verified offline; a
-  live run, which is what produces numbers worth quoting, is still to do.
+  correctness. Two few-shot versions are in `prompts/`. Measured with Claude on 2026-11-12,
+  in two runs: version 1 passed 74 and 76 of 80, version 2 passed 76 and 76. That is no
+  demonstrated difference between the versions, and three of the failures were retrieval's,
+  not the prompt's.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -93,7 +94,7 @@ LangSmith.
 | LangGraph ReAct agent: routing, retry limits, fallback | 7 | done |
 | Human approval for write actions | 8 | done |
 | Tracing: local trace and LangSmith | 9 | done |
-| Promptfoo prompt evaluation (80 queries) | 10 | built; live run open |
+| Promptfoo prompt evaluation (80 queries) | 10 | done |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | planned |
 | Guardrails and red-team evaluation | 12–13 | planned |
 
@@ -723,8 +724,32 @@ a result file, with the run's commit, models and settings, to `evals/results/pro
 
 With the default settings the run is offline and only shows that the harness works; the
 report says so at the top and the files are git-ignored. With the Claude and Pinecone keys
-in `.env` it is a live run. No results are quoted here yet because no live run has been
-recorded.
+in `.env` it is a live run.
+
+**Measured on 2026-11-12** with Claude Haiku 5.5 and Pinecone, queries passing all four
+checks:
+
+| Prompt | Run 1 | Run 2 | Both runs |
+|--------|-------|-------|-----------|
+| `answer.v1.yaml` (2 worked examples) | 74 of 80 (92.5%) | 76 of 80 (95.0%) | 150 of 160 (93.8%) |
+| `answer.v2.yaml` (4 worked examples) | 76 of 80 (95.0%) | 76 of 80 (95.0%) | 152 of 160 (95.0%) |
+
+- **The two versions are not distinguishable on this evidence.** The gap is 2 queries in
+  160, and version 1 alone moved by 2 between its runs. Correctness (77 of 80) and citation
+  support (78 of 80) were identical under both versions in both runs. Version 1 remains the
+  default; version 2 sends about 17% more input tokens.
+- **All 14 unanswerable queries were refused** in every run.
+- **Three queries failed every time, for reasons upstream of the prompt:** one answerable
+  question fell just under the retrieval threshold (0.287 against 0.3), and for two
+  questions that combine unrelated topics the document for one half was not retrieved.
+- **The rest were format slips that changed from run to run**, including four answers in
+  which the model left its own second thoughts in the reply.
+
+The project was specified with a target of 72% rising to 89%. That was not reproduced: the
+first prompt already passes 92.5% to 95% of this set. The checks are string tests on a
+uniformly worded set, so this is a floor for obvious errors, not a measure of faithfulness;
+that is Step 11. Reports: [run 1](evals/results/promptfoo/2026-11-12T115813Z-live.md),
+[run 2](evals/results/promptfoo/2026-11-12T120045Z-live.md).
 
 [evals/README.md](evals/README.md) describes the two prompt versions, how the queries were
 built, and exactly what each check does and does not establish.

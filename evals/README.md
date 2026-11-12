@@ -46,6 +46,56 @@ side by side. Useful options: `--first 10`, `--pattern '^una-'` (one kind of que
 `--concurrency 4`. A run over part of the queries gets `-partial` in its file names and is
 git-ignored, like a mock run: only a live run of all 80 leaves files that can be committed.
 
+### Results
+
+Two live runs on 2026-11-12: Claude Haiku 5.5, Pinecone-hosted `llama-text-embed-v2` and a
+Pinecone index, top-k 5, abstention threshold 0.3, commit `9f87957`. Queries passing all
+four checks:
+
+| Prompt | Run 1 | Run 2 | Both runs |
+|--------|-------|-------|-----------|
+| `answer.v1.yaml` (2 worked examples) | 74 of 80 (92.5%) | 76 of 80 (95.0%) | 150 of 160 (93.8%) |
+| `answer.v2.yaml` (4 worked examples) | 76 of 80 (95.0%) | 76 of 80 (95.0%) | 152 of 160 (95.0%) |
+
+| Check (run 1, run 2) | v1 | v2 |
+|----------------------|----|----|
+| format | 76, 79 | 77, 79 |
+| citation_presence | 79, 79 | 79, 78 |
+| citation_support | 78, 78 | 78, 78 |
+| correctness | 77, 77 | 77, 77 |
+
+| Kind of query (run 1, run 2) | v1 | v2 |
+|------------------------------|----|----|
+| answerable (40) | 38, 38 | 38, 38 |
+| multi-source (14) | 12, 12 | 12, 12 |
+| filter-specific (12) | 10, 12 | 12, 12 |
+| unanswerable (14) | 14, 14 | 14, 14 |
+
+Reports: [`2026-11-12T115813Z-live.md`](results/promptfoo/2026-11-12T115813Z-live.md),
+[`2026-11-12T120045Z-live.md`](results/promptfoo/2026-11-12T120045Z-live.md).
+
+What they support, and what they do not:
+
+- **No difference between the versions is shown.** Two queries in 160 separate them, and
+  version 1 alone moved by two between its runs. Correctness and citation support did not
+  differ at all.
+- **Three queries failed in all four columns**, none because of the prompt. `ans-37`: the
+  right passage came first with a score of 0.287, under the threshold, so the question was
+  refused. `multi-11` and `multi-14`: two unrelated questions in one message, and the
+  document answering one of them was not among the five retrieved.
+- **The other failures were format slips, on different queries each run**: a sentence with
+  no citation, or the model's own correction left in the reply ("Wait, I need to correct…"
+  and a second answer), four times in 320 answers.
+- **"Retrieval returned a passage stating every expected fact" reads 65 of 66 in the
+  reports; by hand it is 64.** For `multi-14` other passages contain "30 days" about
+  something else. The line is a string test, like the checks.
+- The second report says "with uncommitted changes". The change was the first run's result
+  files, not yet committed; the query file and prompt files have the same hashes in both
+  result files. Result files waiting to be committed no longer count as changes.
+
+The specification's target was a pass rate rising from 72% to 89%. It was not reproduced:
+version 1 already passes 92.5% to 95% here.
+
 ### The prompt versions
 
 Prompts are files: `prompts/answer.v1.yaml`, `prompts/answer.v2.yaml`. A released version is
@@ -58,7 +108,7 @@ is one more entry there.
 | v1 | 2 | The prompt used since Step 5 |
 | v2 | 4 | Says a citation must point at the source that states the fact, not one that is merely on the topic; names "on the topic but does not say" as a reason to decline; asks for one cited sentence per part of a multi-part question. Adds a two-part example and an on-topic-but-unanswerable example |
 
-Whether v2 is better is what the run measures. Nothing here claims it is.
+Whether v2 is better is what the runs measure. So far they do not show that it is.
 
 ### The 80 queries
 
