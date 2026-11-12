@@ -8,8 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–6 complete; Step 7 (the agent) works offline and its
-> live run with Claude is still open.**
+> **Status: under construction — Steps 1–7 complete.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -56,8 +55,9 @@ LangSmith.
   search the knowledge base, look up tickets, or reply directly, in a reason, act, observe
   loop. A reply is shown only after its citations check out; when the agent cannot answer
   reliably it says so and gives a support address. Offline it is driven by a simple rule
-  set; with a key, by Claude Haiku 5.5. **The Claude path has so far only been run against a
-  local stand-in for the service.**
+  set; with a key, by Claude Haiku 5.5. Verified against the Claude API on 2026-11-12 with
+  five questions, one for each route. That shows the path works; how well the agent chooses
+  is measured in later steps.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -70,7 +70,7 @@ LangSmith.
 | Ingestion: embeddings and vector index, safe to re-run | 4 | done |
 | RAG answers with inline citations and abstention | 5 | done |
 | MCP servers for ticketing and knowledge base | 6 | done |
-| LangGraph ReAct agent: routing, retry limits, fallback | 7 | works offline; live run open |
+| LangGraph ReAct agent: routing, retry limits, fallback | 7 | done |
 | Human approval for write actions | 8 | planned |
 | LangSmith tracing | 9 | planned |
 | Promptfoo prompt evaluation (80 queries) | 10 | planned |
@@ -583,7 +583,8 @@ rag-assistant agent ask "How long do I have to ask for a refund in the EU?" --sh
 ```
 
 Each question is a few model calls, each carrying the tool definitions and the conversation
-so far: several thousand input tokens for a typical question.
+so far. In the live run of 2026-11-12 a greeting took 4,080 input tokens and a question that
+needed one tool call between 8,500 and 10,100.
 
 ## Configuration
 

@@ -3,8 +3,7 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–6 complete. Step 7 is built and verified offline; its live run with Claude
-is still open.** Next: that live run, then Step 8 (human approval for write actions).
+**Status: Steps 1–7 complete.** Next: Step 8 (human approval for write actions).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -14,7 +13,7 @@ is still open.** Next: that live run, then Step 8 (human approval for write acti
 | 4 | Ingestion II: embeddings and vector index, safe to re-run | 3 | ✅ done |
 | 5 | RAG answers: filtered retrieval, citations, abstention | 4 | ✅ done |
 | 6 | MCP servers: ticketing and knowledge base | 5 | ✅ done |
-| 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | 🟡 offline done, live run open |
+| 7 | LangGraph ReAct agent: typed state, routing, retries, fallback | 5, 6 | ✅ done |
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ⬜ next |
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ⬜ |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ⬜ |
@@ -205,7 +204,7 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
       and with JSON-RPC messages written by hand. Not tried with MCP Inspector or a desktop
       client: see open items.)*
 
-### Step 7 — LangGraph ReAct agent 🟡
+### Step 7 — LangGraph ReAct agent ✅
 
 **Goal:** an agent that decides between retrieving, calling a tool, and answering directly.
 **Depends on:** 5, 6. **Credentials:** Claude API for the live path.
@@ -221,9 +220,9 @@ sets can be built from. **Depends on:** 1. **Credentials:** none.
       direct, and retry-exhausted → fallback.
 - [x] A diagram of the compiled graph is generated from the code and committed.
       *(`docs/agent-graph.md`; a test fails when it and the code disagree.)*
-- [ ] Live path verified by a real run with the Claude API. *(Added during this step, to match
-      Steps 4 and 5. Open: it needs the maintainer's key. Until it is done, nothing is known
-      about how Claude Haiku 5.5 chooses tools or follows the agent prompt.)*
+- [x] Live path verified by a real run with the Claude API. *(Added during this step, to match
+      Steps 4 and 5. Run by the maintainer on 2026-11-12: five questions, recorded in the
+      progress log. Five questions show that the path works. They are not a measurement.)*
 
 Not in this step, on purpose: the two tools that change data are offered to the model but
 never run. A call to one comes back as "not done, this needs approval". Step 8 replaces that
@@ -362,11 +361,11 @@ re-checked in detail at the step that first uses it.
   `[n]` points at a chunk that was retrieved. It does not confirm that the chunk backs the
   sentence. In the live run one of eight citations was loose in this way (details in the
   progress log). Faithfulness is measured in Step 11 and an output check is part of Step 12.
-- **The model declining has not happened live.** The one off-topic question in the live run
-  was stopped by its retrieval score before any model call. A question that passes the
-  threshold but cannot be answered from the sources, where the model itself must reply that
-  the sources are insufficient, has only run against the simulator. Step 10's query set
-  includes such questions.
+- **The model declining has happened live once, in the agent.** On 2026-11-12 the agent's
+  model searched for an off-topic question, read passages marked not confident, and replied
+  that the sources were insufficient. In `ask`, the same kind of question is still stopped by
+  its retrieval score before any model call, so that command's own "model declines" branch
+  has only run against the simulator. Step 10's query set includes such questions.
 - **The MCP servers have not been tried with a third-party client.** They were exercised
   with the official Python SDK's client (both protocol versions) and with hand-written
   JSON-RPC, and the knowledge-base server was run against real Pinecone on 2026-11-12. MCP Inspector could not be run in the build environment, and no desktop client
@@ -380,10 +379,19 @@ re-checked in detail at the step that first uses it.
 - **The ticket store is a demo store.** One JSON file, rewritten whole on each change. Calls
   inside one server process are serialized; two processes writing at the same moment are not
   coordinated.
-- **Step 7 live run.** The agent has run only with the offline rule set, with scripted
-  turns, and with the real Claude packages against a local stand-in. Whether Claude Haiku
-  5.5 picks the right tool, cites from passages, and declines when it should under agent
-  prompt v1 is unknown until it is run and, properly, until Step 10 measures it.
+- **How well the agent chooses is unmeasured.** Claude Haiku 5.5 took the expected route on
+  each of five live questions under agent prompt v1. That is five questions, not a rate;
+  Step 10 measures it.
+- **The refusal of a write has not happened live.** Asked to close a ticket, the model looked
+  the ticket up and asked for confirmation instead of calling `update_ticket`, so the branch
+  that refuses a write ran only in tests.
+- **The agent says it can open tickets, and in this version it cannot.** In its live reply to
+  a greeting the model offered to open a new ticket, because it is shown that tool. A user
+  who takes the offer gets "this needs approval, nothing was changed". Step 8 makes the
+  offer true.
+- **Each model turn carries about 4,000 input tokens before the question.** The six tool
+  definitions and the prompt are sent on every turn (4,080 input tokens for a one-turn
+  greeting). Prompt caching is not used.
 - **The agent cannot change tickets yet.** `create_ticket` and `update_ticket` are refused
   inside the graph. The fallback message therefore points to the support address instead of
   offering to open a ticket itself. Step 8 adds approval and with it the write path.
@@ -807,3 +815,40 @@ Verified by running:
 
 Not verified: anything against the real Claude API (see open items). The rule set's replies
 show that the graph works; they say nothing about how well a model would do.
+
+### 2026-11-12 — Step 7 live run: complete
+
+Run by the maintainer on macOS at commit `c4995c0` (803 tests passing there, Python 3.12.14),
+with Claude Haiku 5.5 through `langchain-anthropic` 1.7.10, Pinecone for embeddings and the
+index, agent prompt v1, `agent.max_retries` 2, `agent.max_steps` 6, MCP servers in-process.
+
+| Question | Route and nodes | What happened |
+|----------|-----------------|---------------|
+| How long do I have to ask for a refund in the EU? | retrieval: reason, retrieve, reason, finish | The model searched with `{"query": "refund request time limit EU", "region": "eu"}`, choosing the region filter itself. Answer: 14 days from the first payment, 7 days from a renewal date, each sentence citing `[1][2]` (EU refund policy, 0.539; EU refunds FAQ, 0.536). 9,872 input and 145 output tokens |
+| What is the status of TCK-1004? | tool: reason, tools, reason, finish | `get_ticket`. Answer: resolved, assigned to Priya N., resolved on 19 September 2026, with the fix from her comment. 8,700 and 154 tokens |
+| Hello, what can you help me with? | direct: reason, finish | No tool. Described what it can do. 4,080 and 82 tokens |
+| What is the capital of France? | fallback (not covered): reason, retrieve, reason, finish, fallback | The model searched, then replied that the sources were insufficient; the fixed fallback message was shown. 10,027 and 359 tokens |
+| Please close TCK-1002 | tool: reason, tools, reason, finish | `get_ticket` only. The model said the ticket is open, that it has to be resolved before it can be closed, and asked whether to do both. No write was attempted. 8,544 and 313 tokens |
+
+Checked by hand against the data afterwards:
+
+- Refund answer: both figures are in both cited passages.
+- TCK-1004: status, assignee, date and fix all match the seed ticket. "Who resolved it" is the
+  model's reading of the assignee and the comment author; the history records the change,
+  not the person.
+- TCK-1002: the ticket is open, and the store's rules do require resolved before closed. The
+  model took that from the `update_ticket` argument description.
+- No failures or rejected replies in any of the five runs (`retries` 0 throughout).
+
+What this confirmed, which the stand-ins could not: the real API accepts the six tool
+definitions exactly as the MCP servers publish them; `ChatAnthropic` and Claude Haiku 5.5
+complete a tool-calling conversation with thinking on; and under prompt v1 the model took the
+expected route for each kind of question, cited passages by number, and used the decline
+sentinel for the off-topic one.
+
+What it did not show: see open items. In particular no run attempted a write, and five
+questions are not a measurement.
+
+Cost of the five questions at the published price for prompts under 100,000 tokens ($0.10 per
+million input tokens, $0.50 per million output tokens, read on 2026-11-11): 41,223 input and
+1,053 output tokens, about $0.0047. Computed from the token counts, not read from a bill.
