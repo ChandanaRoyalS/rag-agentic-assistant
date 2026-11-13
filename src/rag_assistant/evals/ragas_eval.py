@@ -71,7 +71,8 @@ JUDGE_FIXED_TOKENS = {
     "useful": 1025,
     "recall": 970,
 }
-JUDGE_OUTPUT_TOKENS_PER_CALL = 350  # a guess until a live run has been recorded
+# Measured in the Step 11 live runs: 138 to 146 output tokens per judge call (effort low).
+JUDGE_OUTPUT_TOKENS_PER_CALL = 150
 _MARKER = re.compile(r"\s*\[\d+\]")
 
 
@@ -385,7 +386,8 @@ def estimate_cost(
     """What a live run is expected to use, from sizes known before it starts.
 
     Assumes every question is answered and every retrieved chunk is as long as the
-    cell's chunk size, so it leans high on input tokens. Output tokens are a guess.
+    cell's chunk size, so it leans high on input tokens: by 9% to 21% in the Step 11
+    live runs. Output tokens per call are the figures those runs and Step 10 measured.
     """
     answer_calls = judge_calls = input_tokens = output_tokens = 0
     question = fmean(count_tokens(pair["question"]) for pair in pairs) if pairs else 0.0
@@ -818,7 +820,7 @@ def render_report(result: Mapping[str, Any]) -> str:
         for sample in unfaithful[:10]:
             lines.append(
                 f"- `{sample['id']}` {_score(sample['scores']['faithfulness'])}: "
-                f"{sample['user_input']} — {sample['response'][:240]}"
+                f"{sample['user_input']} — {' '.join(sample['response'].split())[:240]}"
             )
         lines.append("")
 

@@ -690,6 +690,40 @@ def test_the_estimate_grows_with_questions_top_k_and_chunk_size(project: Path) -
     assert both.input_tokens == 2 * one.input_tokens and both.judge_calls == 2 * one.judge_calls
 
 
+LIVE_RESULTS = sorted(
+    path
+    for path in (REPO / "evals" / "results" / "ragas").glob("*-live*.json")
+    if not path.stem.endswith("-partial")  # trial runs are git-ignored
+)
+
+
+@pytest.mark.parametrize("path", LIVE_RESULTS, ids=lambda path: path.stem)
+def test_the_estimate_covers_what_a_recorded_live_run_used(path: Path) -> None:
+    """Against the committed live results: never under, and at most a quarter over."""
+    from rag_assistant.evals.qa_set import load_qa_set
+    from rag_assistant.ingestion.chunking import count_tokens
+
+    result = json.loads(path.read_text("utf-8"))
+    cost = result["cost"]
+    asked = {sample["id"] for sample in result["cells"][0]["samples"]}
+    pairs = [pair for pair in load_qa_set(REPO / ragas_eval.QA_FILE) if pair["id"] in asked]
+    cells = [Cell(**cell["cell"]) for cell in result["cells"]]
+    version = result["run"]["prompt_version"]
+    prompt = (REPO / "prompts" / f"answer.{version}.yaml").read_text("utf-8")
+    config = load_config(root=REPO, env={"RAG_LLM__PROVIDER": "anthropic"})
+
+    estimate = ragas_eval.estimate_cost(config, cells, pairs, count_tokens(prompt))
+
+    used_input = cost["answer_input_tokens"] + cost["judge"]["input_tokens"]
+    used_output = cost["answer_output_tokens"] + cost["judge"]["output_tokens"]
+    assert len(pairs) == result["run"]["questions_run"]
+    assert used_input <= estimate.input_tokens <= 1.25 * used_input
+    assert used_output <= estimate.output_tokens <= 1.25 * used_output
+    assert estimate.dollars is not None
+    assert cost["dollars"] <= estimate.dollars <= 1.25 * cost["dollars"]
+    assert abs(estimate.judge_calls - cost["judge"]["calls"]) <= 0.02 * estimate.judge_calls
+
+
 def test_a_model_with_no_known_price_gets_tokens_but_no_dollars(project: Path) -> None:
     config = load_config(
         env={"RAG_LLM__PROVIDER": "anthropic", "RAG_EVALUATION__JUDGE_MODEL": "some-other-model"}
@@ -865,6 +899,20 @@ def test_a_live_report_carries_the_cost_and_the_estimate(desk: Path) -> None:
     )
     assert "1 answers scored under 1. The lowest, at most ten:" in report
     assert "- `qa-001` 0.500: How many days do customers in the European Union" in report
+
+
+def test_an_answer_with_line_breaks_stays_one_list_item_in_the_report(desk: Path) -> None:
+    """A Step 11 live answer contained blank lines and split the list in the report."""
+    result, _, _ = write(desk, [baseline()], kind="run", pairs=PAIRS, total=4)
+    sample = result["cells"][0]["samples"][0]
+    sample["scores"]["faithfulness"] = 0.5
+    sample["response"] = "The first line.\n\nWait, I need to correct that.\n\nThe last line."
+
+    lines = ragas_eval.render_report(result).splitlines()
+
+    item = next(line for line in lines if line.startswith("- `qa-001` 0.500: "))
+    assert item.endswith("— The first line. Wait, I need to correct that. The last line.")
+    assert "Wait, I need to correct that." not in lines
 
 
 # --------------------------------------------------------------------------- #

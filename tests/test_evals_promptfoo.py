@@ -468,6 +468,15 @@ def test_uncommitted_changes_means_changes_to_what_is_measured(tmp_path: Path) -
     results.mkdir(parents=True)
     (results / "2026-11-12T115813Z-live.json").write_text("{}")
     assert promptfoo.git_state(tmp_path) == (commit, False)
+    # The same for another evaluation's results: in Step 11 a RAGAS run was labelled
+    # "with uncommitted changes" only because the run before it had not been committed.
+    other = results.parent / "ragas"
+    other.mkdir()
+    (other / "2026-11-12T145126Z-live.json").write_text("{}")
+    assert promptfoo.git_state(tmp_path) == (commit, False)
+    (results.parent.parent / "README.md").write_text("changed\n")  # evals/ itself still counts
+    assert promptfoo.git_state(tmp_path) == (commit, True)
+    (results.parent.parent / "README.md").unlink()
 
     (tmp_path / "prompts" / "answer.v1.yaml").write_text("two\n")
     assert promptfoo.git_state(tmp_path) == (commit, True)

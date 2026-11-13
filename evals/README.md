@@ -186,6 +186,49 @@ Pinecone keys in `.env` and the providers switched on, answers come from Claude,
 Claude, and the run is a measurement. A run that calls paid services prints what it expects
 to use and asks before starting (`--yes` skips the question).
 
+### Results
+
+Live runs of 2026-11-12: Claude Haiku 5.5 for answers and as the judge (effort low),
+Pinecone embeddings and index, answer prompt v1, RAGAS 0.4.3. On all 150 questions:
+
+| Chunk size, top-k, threshold | Answered | Faithfulness | Answer relevancy | Context precision | Context recall | Right document retrieved | Report |
+|---|---|---|---|---|---|---|---|
+| 400, 5, 0.30 (starting settings) | 149 | 0.991 | 0.830 | 0.926 | 1.000 | 150 | [baseline](results/ragas/2026-11-12T140903Z-live.md) |
+| 400, 5, 0.25 (settings now) | 150 | 0.993 | 0.828 | 0.916 | 1.000 | 150 | [tuned](results/ragas/2026-11-12T145126Z-live.md) |
+| 200, 5, 0.25 | 150 | 0.989 | 0.824 | 0.910 | 1.000 | 149 | [chunk 200](results/ragas/2026-11-12T150148Z-live.md) |
+
+The [sweep](results/ragas/2026-11-12T141748Z-live-sweep-50q.md) ran nine configurations on
+50 questions each:
+
+| Chunk size | Top-k 3 | Top-k 5 | Top-k 8 |
+|---|---|---|---|
+| 100 | 0.904 (45) | 0.860 (47) | 0.872 (47) |
+| 200 | 1.000 (48) | 1.000 (50) | 0.952 (50) |
+| 400 | 0.969 (49) | 0.973 (50) | 0.973 (50) |
+
+Faithfulness, and in brackets for how many of the 50 questions the document that states the
+answer was retrieved.
+
+What was decided, and on what:
+
+- **Chunk size 400 and top-k 5 stay.** Chunk size 100 is worse by about 0.1 on faithfulness
+  and loses documents. Top-k 3 loses documents; top-k 8 retrieves nothing more than top-k 5
+  and sends 36% to 39% more input tokens. Chunk size 200 against 400 looked different on 50
+  questions (1.000 against 0.973) and did not on 150 (0.989 against 0.993). The rule,
+  written before those two runs: change only for a faithfulness gain above 0.02 or more
+  questions answered.
+- **The abstention threshold for Pinecone's embeddings went from 0.30 to 0.25.** Each
+  single-configuration report has a table of what other thresholds would refuse. At 0.30
+  one answerable question was refused (best score 0.296); from 0.20 to 0.25 none is, and
+  all five off-topic questions (0.19 at most) still are.
+- **The specification's target, faithfulness from 0.71 to 0.87, was not reproduced.** The
+  starting settings already score 0.991.
+
+How far a rerun moves a score, measured: chunk size 400 with top-k 5 was run twice on 150
+questions and scored 0.991 and 0.993 on faithfulness, 0.830 and 0.828 on answer relevancy,
+0.926 and 0.916 on context precision. On 50 questions the same configuration scored 0.993
+and 0.973 on faithfulness.
+
 ### Why two environments
 
 RAGAS 0.4.3 depends on a library that needs an older `openai` package than this project
@@ -257,13 +300,18 @@ it).
 - **The judge is a model, and the same family as the model that wrote the answers.** Its
   verdicts vary a little from run to run and may be lenient toward its own style. The judge
   runs with `evaluation.judge_effort: low` to keep the cost down.
-- **The scores of one run are one sample.** With 150 questions, a difference of a couple of
-  hundredths between two configurations is within what a rerun changes. With `--sample 50`
-  the uncertainty is larger still.
+- **The scores of one run are one sample.** In the recorded runs a rerun moved a score by
+  about 0.01 on 150 questions and 0.02 on 50, so smaller differences between two
+  configurations mean nothing.
+- **This set is easy for this assistant.** Every 150-question run scored 0.99 on
+  faithfulness and 1.00 on context recall. The set can show that a configuration is bad; it
+  cannot rank good ones.
 - **Context recall is judged against one sentence.** The reference is a single sentence, so
   recall is close to "was that fact retrieved", which the "right document" count also shows
   without a judge.
 - **The questions are in the corpus generator's wording**, as in the prompt evaluation.
 - **The cost printed before a run is an estimate.** It assumes every question is answered
-  and every chunk is as long as the chunk size, so its input tokens lean high; its output
-  tokens are a guess. The report gives the real counts next to it.
+  and every chunk is as long as the chunk size, so its input tokens lean high. Its output
+  tokens are those the recorded runs used. For those runs it comes out 9% to 17% above the
+  real cost; the report gives the real counts next to it. A 150-question run cost about
+  $0.42, the nine-configuration sweep on 50 questions about $1.19.

@@ -3,8 +3,7 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–10 complete; Step 11 built and verified offline, its live runs open.** Next:
-the Step 11 live runs, then Step 12 (guardrails).
+**Status: Steps 1–11 complete.** Next: Step 12 (guardrails).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -18,7 +17,7 @@ the Step 11 live runs, then Step 12 (guardrails).
 | 8 | Human approval for write actions (LangGraph interrupt) | 7 | ✅ done |
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ✅ done |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ✅ done |
-| 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | 🟡 built; live runs open |
+| 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ✅ done |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ⬜ |
 | 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ⬜ |
 | 14 | README, architecture diagram, demo walkthrough, final audit | all | ⬜ |
@@ -287,7 +286,7 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       committed under `evals/results/promptfoo/`. Version 1 passed 74 and 76 of 80; version 2
       passed 76 and 76. The 72% → 89% target was not reproduced: see the progress log.)*
 
-### Step 11 — RAGAS evaluation and tuning 🟡
+### Step 11 — RAGAS evaluation and tuning ✅
 
 **Goal:** measure retrieval and answer quality, then tune chunk size and top-k on evidence.
 **Depends on:** 4, 5. **Credentials:** Claude API for the judge model.
@@ -300,13 +299,19 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
 - [x] A runner reports faithfulness, answer relevancy, context precision and context recall,
       per sample and in aggregate. *(`rag-assistant eval ragas`. Per sample in the JSON
       file, in aggregate and per kind of document in the report.)*
-- [ ] A sweep over chunk size × top-k re-ingests into separate namespaces and produces a
+- [x] A sweep over chunk size × top-k re-ingests into separate namespaces and produces a
       comparison table; the chosen settings and the reasoning are written down.
-      *(Built: `rag-assistant eval sweep`, run offline over nine configurations. Open: the
-      choice, which needs live numbers.)*
-- [ ] Baseline and tuned results from actual live runs are recorded, with an expected cost
-      stated before the run. *(The cost estimate is built and is printed before any paid
-      run. Open: the runs.)*
+      *(`rag-assistant eval sweep`. Live on 2026-11-12: nine configurations on 50 questions
+      each, then the two closest on all 150. Chosen: chunk size 400 and top-k 5 stay; the
+      abstention threshold for Pinecone's embeddings goes from 0.30 to 0.25. Reasoning in the
+      progress log and in decision 68.)*
+- [x] Baseline and tuned results from actual live runs are recorded, with an expected cost
+      stated before the run. *(Five live runs by the maintainer, committed under
+      `evals/results/ragas/`. Baseline: faithfulness 0.991, answer relevancy 0.830, context
+      precision 0.926, context recall 1.000, 149 of 150 answered. With the threshold at
+      0.25: 0.993, 0.828, 0.916, 1.000, 150 of 150 answered. The 0.71 → 0.87 faithfulness
+      target was not reproduced: see the progress log. Every run printed its estimate first;
+      together they used about $2.43 against $3.77 estimated.)*
 - [x] Offline path: the harness runs end to end on a stub judge, clearly labeled as a
       plumbing check with no quality meaning. *(The real RAGAS library with a stand-in judge
       that decides by word overlap: 150 questions, 1,645 judge calls, 598 scores.)*
@@ -384,24 +389,38 @@ re-checked in detail at the step that first uses it.
 
 ## Open items
 
-- **Answer quality has been measured once, by string tests.** On the 80 queries of Step 10,
-  with Claude Haiku 5.5 and Pinecone, 74 to 76 of 80 passed all four checks (two runs, two
-  prompt versions). Those checks cannot see a wrong statement next to a right one. Step 11
-  (RAGAS, 150 QA pairs) measures faithfulness with a model as judge.
+- **Answer quality has been measured on two sets, both in the corpus generator's wording.**
+  On the 80 queries of Step 10, 74 to 76 of 80 passed four string checks (two runs, two
+  prompt versions). On the 150 questions of Step 11, a model judged faithfulness at 0.989 to
+  0.993 (three runs). Both sets are close to their ceiling for this assistant, so neither
+  can show much of an improvement, and neither has misspellings, vague phrasing or follow-up
+  questions.
+- **The RAGAS set cannot separate good configurations.** Every 150-question run scored
+  faithfulness within 0.004 of the others and context recall at 1.000. The set told a bad
+  configuration from a good one (chunk size 100), not chunk size 200 from 400. Each question
+  has one document that answers it and asks for one fact; harder questions would be needed
+  to tune further.
 - **The pipeline checks that a citation exists, not that it supports the sentence.** The
   validator confirms every `[n]` points at a retrieved chunk. Step 10 adds a stricter test
   in evaluation only: each expected fact must be stated in at least one cited passage. That
   held for 78 of 80 queries under both versions in both live runs; the two misses were a
   refused question and one whose document was not retrieved. It does not catch an extra, loose citation next to a good one, and the answers
-  did sometimes cite three or four passages for one sentence. Faithfulness is measured in
-  Step 11 and an output check is part of Step 12.
+  did sometimes cite three or four passages for one sentence. Step 11 measured faithfulness
+  with a judge (0.99 on its 150 questions); an output check is part of Step 12.
 - **Answers sometimes show the model correcting itself.** In 4 of the 320 live answers of
   Step 10 (two under each prompt version) the reply contained its own second thoughts: a
   first answer, then "Wait, I need to correct…", then a "final answer". The pipeline accepted
   these, because each had valid citations, and `rag-assistant ask` would show them as they
   are. The evaluation's format check failed all four. Not fixed in this step: an output check
   belongs to Step 12, and a prompt version that tells the model to write only the final
-  answer could be tried with the Step 10 harness.
+  answer could be tried with the Step 10 harness. Step 11 saw it again in 3 of its 888 live
+  answers; the judge scored those 0.25, 0.29 and 0.67 on faithfulness.
+- **When an answer is not fully faithful, it is usually one added sentence.** Of the 449
+  answers in the three 150-question runs of Step 11, 10 scored under 1. All 10 state the
+  short answer correctly. Six then add a sentence about scope or about the sources that the
+  passages do not state, such as "This applies to the Business plan and higher."; three add
+  steps or detail the judge did not find supported; one is a self-correction. Nothing in
+  the pipeline checks a sentence against the passage it cites.
 - **The pipeline lets an uncited sentence through.** An answer needs at least one valid
   citation; a sentence without one is counted, not refused. In the live runs that let
   through two answers whose first sentence carried the fact with no citation, and several
@@ -411,13 +430,17 @@ re-checked in detail at the step that first uses it.
   unrelated documents, the document answering the second part was not retrieved, in both
   live runs. Under version 1 one of those answers covered the first part and did not mention
   the second.
-- **The abstention threshold of 0.3 refused one answerable question and cannot catch
-  on-topic unanswerable ones.** `ans-37` scored 0.287 and was refused although the top
-  passage states the answer. The five off-topic questions scored 0.09 to 0.19; the nine
-  about the product scored 0.34 to 0.56, inside the range of answerable questions (0.29 to
-  0.71), and were declined by the model, not the threshold, in all 36 answers. Step 11
-  tunes the threshold; on these 80 queries any value between 0.20 and 0.28 would have
-  refused the off-topic five and let `ans-37` through.
+- **The abstention threshold stops off-topic questions only, and was set on few of them.**
+  It is 0.25 for Pinecone's embeddings since Step 11 (0.30 before). At 0.30 it refused two
+  answerable questions whose top passage states the answer: `ans-37` in Step 10 (0.287) and
+  `qa-050` in Step 11 (0.296). The evidence for the lower bound is five off-topic questions,
+  which scored 0.09 to 0.19. The nine unanswerable questions about the product scored 0.34
+  to 0.56, inside the range of answerable ones (0.29 to 0.71), so no threshold separates
+  them; the model declined them in all 36 answers of Step 10. Step 13 adds more off-topic
+  and hostile questions.
+- **The Step 10 pass rates were measured at the old threshold.** They were not re-run at
+  0.25. One of the three queries that failed every time there was the threshold's refusal
+  of `ans-37`, which 0.25 would let through; whether it then passes is not measured.
 - **"Retrieval returned a passage stating every expected fact" overcounts.** It is a string
   test on the value. For `multi-14` it said yes because other passages contain "30 days"
   about something else; the passage that answers the question was not retrieved. The live
@@ -488,8 +511,8 @@ re-checked in detail at the step that first uses it.
 - **The Step 10 checks are string tests.** "States the fact" means the value appears as a
   whole value. A paraphrase fails ("two weeks" for "14 days"), and an answer with the right
   value next to a wrong one passes. For a bare number such as `5` or `20` the test is weak:
-  the number can appear in the answer for another reason. Faithfulness judged by a model is
-  Step 11.
+  the number can appear in the answer for another reason. Faithfulness judged by a model
+  was measured in Step 11.
 - **Version 2 of the answer prompt is not shown to be better, and is not the default.** Over
   two live runs it passed 152 of 160 against version 1's 150, a gap smaller than version 1's
   own change between runs (74, then 76). Correctness and citation support were identical
@@ -502,15 +525,20 @@ re-checked in detail at the step that first uses it.
   vague phrasing.
 - **Promptfoo's own dependencies are not pinned.** `npx promptfoo@0.125.1` fixes Promptfoo's
   version, not the packages it installs with it.
-- **RAGAS has not been run with Claude as the judge.** The offline run uses the real RAGAS
-  library with a stand-in judge that decides by word overlap; its scores mean nothing. The
-  Claude judge and the Pinecone embeddings for answer relevancy were run against local
-  stand-ins for those services, which accept what the real ones may not.
 - **The judge is the model that writes the answers**, at low effort. It may be lenient
   toward its own family's answers, and a small model is a weaker judge than a large one.
-  `evaluation.judge_model` changes it.
-- **The cost printed before a run is an estimate that has never been compared with a real
-  run.** Its output tokens in particular are a guess (350 per judge call).
+  `evaluation.judge_model` changes it. No run with another judge has been made, and no
+  verdict was checked by a person beyond reading the answers scored under 1.
+- **The sweep used 50 questions per configuration.** At that size the same configuration
+  scored 0.993 and 0.973 on faithfulness in two runs, so only the gap to chunk size 100
+  (about 0.1) is a finding. The two closest configurations were then run on all 150.
+- **Two Step 11 result files say "with uncommitted changes"** (the sweep and the chunk-200
+  run). In both cases the only change was the previous run's result files, not yet
+  committed; the question-file and prompt hashes in the files match the clean runs.
+  Fixed afterwards, for later runs.
+- **The cost printed before a run is an estimate.** After Step 11 it uses the output tokens
+  those runs measured, and comes out 9% to 17% above what the four recorded runs used. It
+  knows nothing about a different judge model, effort or prompt.
 - **Context recall is judged against a one-sentence reference**, so it is close to "was the
   fact retrieved". Answer relevancy depends on the embedding model as well as on the judge.
 - **The tests that run the real RAGAS are skipped where `.venv-ragas` does not exist**, which
@@ -519,13 +547,13 @@ re-checked in detail at the step that first uses it.
   `openai` package and a held-back `langchain-community`, and its environment's 108 pins
   were resolved on one day. If a pinned package is withdrawn the environment cannot be
   rebuilt as is.
-- **Sweep namespaces are not cleaned up.** `eval-c100-o15` and `eval-c200-o30` stay in the
-  index after a sweep, costing nothing on the local store and counting toward storage on
-  Pinecone.
-- **Abstention thresholds are starting values.** 0.2 for the offline embedder and 0.3 for
-  Pinecone's are guesses from a handful of questions, not tuned numbers. Live scores seen so
-  far: best match 0.574 to 0.590 for answerable questions, 0.118 for an off-topic one, and
-  0.30 to 0.35 for loosely related chunks. Step 11 tunes the threshold with the RAGAS set.
+- **Sweep namespaces are not cleaned up.** `eval-c100-o15` (1,363 chunks) and
+  `eval-c200-o30` (722 chunks) are in the maintainer's Pinecone index since the Step 11
+  sweep, next to the 416 chunks the assistant answers from. They count toward storage and
+  are never searched by the assistant. No command removes them.
+- **Two of the three abstention thresholds are starting values.** 0.2 for the offline
+  embedder and 0.3 for OpenAI's embeddings are guesses; OpenAI's embeddings have never been
+  run here. Pinecone's 0.25 comes from the Step 11 runs (see the threshold item above).
 - **Token counts are estimates, and they run low.** Chunk sizes are measured with a built-in
   estimate (`estimate-v1`). Against Pinecone's `llama-text-embed-v2` the estimate was 0.86 of
   the real count on the full corpus (92,903 estimated, 107,694 counted), so a "400-token"
@@ -533,8 +561,10 @@ re-checked in detail at the step that first uses it.
   estimated, 10,071 counted), so the ratio varies by document. It has not been compared with
   Claude's tokenizer.
 - **Default chunk size.** At the default of 400 nearly every sample article fits in one chunk
-  (416 chunks for 412 documents). That is the starting point, not a tuned value: Step 11
-  measures smaller sizes with RAGAS before anything is claimed about which is better.
+  (416 chunks for 412 documents). Step 11 compared it with 100 and 200: 100 was worse, 200
+  was not distinguishable from 400 on 150 questions and sends about 23% fewer input tokens
+  per answer. 400 stays. With longer documents than these the comparison could come out
+  differently, and it would have to be run again.
 - **Project description.** Any description of this project elsewhere (resume, profile) that
   names GPT-4o mini or `text-embedding-3-small` should be updated to match the change above.
 
@@ -1545,3 +1575,136 @@ Not verified:
 - How long a live run takes and what it costs.
 - `make setup-ragas` on macOS. The environment was resolved for all platforms and built on
   Linux.
+
+### 2026-11-12 — Step 11 live runs: complete
+
+Run by the maintainer on macOS (1,146 tests passing at `ca95435`; `make setup-ragas` built
+the RAGAS environment there, which until then had only been built on Linux). Claude Haiku
+5.5 wrote the answers and judged them (judge effort low), Pinecone supplied embeddings
+(`llama-text-embed-v2`) and the index, answer prompt v1, RAGAS 0.4.3. Five runs:
+
+| Run | At commit | Questions | Result files in `evals/results/ragas/` | Duration | Cost (estimated before) |
+|-----|-----------|-----------|------------------------------------------|----------|-------------------------|
+| Trial | `ca95435` | 6 | `2026-11-12T140617Z-live-partial` (git-ignored) | not noted | $0.02 ($0.03) |
+| Baseline: chunk 400, top-k 5, threshold 0.30 | `ca95435` | 150 | `2026-11-12T140903Z-live` | 505 s | $0.42 ($0.66) |
+| Sweep: chunk 100, 200, 400 by top-k 3, 5, 8 | `ca95435` | 50 each | `2026-11-12T141748Z-live-sweep-50q` | 1,597 s | $1.19 ($1.84) |
+| Chunk 400, top-k 5, threshold 0.25 | `971f06a` | 150 | `2026-11-12T145126Z-live` | 515 s | $0.42 ($0.66) |
+| Chunk 200, top-k 5, threshold 0.25 | `971f06a` | 150 | `2026-11-12T150148Z-live` | 491 s | $0.38 ($0.58) |
+
+Every score RAGAS was asked for was computed (598 of 598, 600 of 600, 600 of 600 in the
+150-question runs) and no judge call had to be retried in any run.
+
+**The three runs on all 150 questions:**
+
+| | Baseline (400, 5, 0.30) | 400, 5, 0.25 | 200, 5, 0.25 |
+|---|---|---|---|
+| Answered | 149 | 150 | 150 |
+| Faithfulness | 0.991 | 0.993 | 0.989 |
+| Answer relevancy | 0.830 | 0.828 | 0.824 |
+| Context precision | 0.926 | 0.916 | 0.910 |
+| Context recall | 1.000 | 1.000 | 1.000 |
+| The document that states the answer was retrieved | 150 | 150 | 149 |
+| ...and ranked first | 96 | 96 | 98 |
+| Answers with faithfulness under 1 | 4 | 2 | 4 |
+| The answer contains the short answer (string test) | 147 | 150 | 149 |
+| Answer input tokens | 405,837 | 408,109 | 313,657 |
+
+**The sweep, 50 questions per configuration, threshold 0.30:**
+
+| Chunk size | Top-k | Answered | Faithfulness | Answer relevancy | Context precision | Context recall | Right document retrieved | Answer input tokens |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 3 | 47 | 0.904 | 0.837 | 0.903 | 0.960 | 45 | 65,514 |
+| 100 | 5 | 47 | 0.860 | 0.845 | 0.884 | 0.940 | 47 | 81,538 |
+| 100 | 8 | 48 | 0.872 | 0.846 | 0.855 | 0.940 | 47 | 106,139 |
+| 200 | 3 | 48 | 1.000 | 0.847 | 0.918 | 0.960 | 48 | 79,388 |
+| 200 | 5 | 50 | 1.000 | 0.852 | 0.899 | 1.000 | 50 | 105,803 |
+| 200 | 8 | 50 | 0.952 | 0.822 | 0.883 | 1.000 | 50 | 143,572 |
+| 400 | 3 | 49 | 0.969 | 0.860 | 0.935 | 0.980 | 49 | 97,665 |
+| 400 | 5 | 50 | 0.973 | 0.835 | 0.932 | 1.000 | 50 | 136,729 |
+| 400 | 8 | 50 | 0.973 | 0.840 | 0.889 | 1.000 | 50 | 189,642 |
+
+Chunk size 100 was indexed as 1,363 chunks in `eval-c100-o15` and chunk size 200 as 722
+chunks in `eval-c200-o30`; the 416 chunks in `default` were not touched. Every question
+not answered in the sweep was declined by the model, none by the threshold.
+
+**Thresholds, from the retrieval scores of the chunk-400 runs:**
+
+| Threshold | Answerable questions refused, of 150 | Off-topic refused, of 5 | Unanswerable but about the product refused, of 9 |
+|---|---|---|---|
+| 0.10 | 0 | 1 | 0 |
+| 0.15 | 0 | 3 | 0 |
+| 0.20 | 0 | 5 | 0 |
+| 0.25 | 0 | 5 | 0 |
+| 0.30 | 1 | 5 | 0 |
+| 0.35 | 3 | 5 | 1 |
+| 0.40 | 8 | 5 | 3 |
+
+What the numbers say:
+
+- **The 0.71 → 0.87 faithfulness target was not reproduced.** The settings the project
+  started with score 0.991. There was no gap of that kind to close on this corpus and these
+  questions.
+- **How far a rerun moves a score.** Chunk size 400 with top-k 5 was run twice on all 150
+  questions (the two runs differ in threshold, which changed the outcome of one question):
+  faithfulness 0.991 and 0.993, answer relevancy 0.830 and 0.828, context precision 0.926
+  and 0.916. On 50 questions the same configuration scored 0.993 on faithfulness inside the
+  baseline run and 0.973 in the sweep. So about 0.01 at 150 questions and 0.02 at 50 is
+  noise. Retrieval itself is repeatable: the right-document counts and ranks were identical
+  in both chunk-400 runs.
+- **Chunk size 100 is worse, by more than the noise.** Faithfulness 0.86 to 0.90, the right
+  document missed for 3 to 5 of 50 questions, 2 or 3 questions declined.
+- **Top-k 3 loses documents and top-k 8 buys nothing.** With top-k 3 the right document was
+  missing for 1 of 50 questions at chunk size 400, 2 at 200 and 5 at 100, and at least one
+  question was declined at every chunk size. Top-k 5 already retrieved it for
+  all 50 at chunk sizes 200 and 400; top-k 8 sent 36% to 39% more input tokens per answer
+  and scored lower on context precision.
+- **Chunk size 200 against 400 was the one open comparison**, 1.000 against 0.973 on 50
+  questions. The rule was written down before the two 150-question runs: change to 200 only
+  if it beats 400 on faithfulness by more than 0.02 or answers more questions. It did
+  neither: 0.989 against 0.993, 150 answered under both. The sweep's gap did not repeat.
+  Chunk size 200 sent 23% fewer input tokens per answer (313,657 against 408,109) and missed
+  the source document for one question, which it still answered correctly from another.
+- **The threshold was the one setting the evidence moved.** At 0.30 the baseline refused
+  `qa-050` (best score 0.296) although the retrieved passages contained the answer; at 0.25
+  it was answered, correctly, with faithfulness 1. Step 10 had lost `ans-37` the same way
+  (0.287). The five off-topic questions score 0.19 at most, so 0.25 still refuses them all.
+
+**Chosen: chunk size 400 and top-k 5 stay; the abstention threshold for Pinecone's embeddings
+is now 0.25** (`DEFAULT_ABSTAIN_THRESHOLDS` in `config.py`; decision 68). The tuned result is
+the run `2026-11-12T145126Z-live`. The settings fingerprint of the live configuration changes
+with the default, so traces before and after this commit are told apart.
+
+Cost at $0.10 per million input tokens and $0.50 per million output tokens (read on
+2026-11-11), computed from the token counts, not read from a bill: about $2.43 for the five
+runs, against $3.77 estimated. A 150-question run used about 2.9 million input and 260,000
+output tokens. The judge used 138 to 146 output tokens per call where the estimate had
+assumed 350.
+
+What this confirmed, which the offline run could not: RAGAS 0.4.3 works with Claude as the
+judge through this project's judge class (10,057 judge calls, none retried, no score
+missing); Pinecone's embeddings serve answer relevancy; the sweep's namespaces work on a
+real index; four answers at a time and four judge calls at a time stayed inside the
+account's rate limits.
+
+Found in the live results and fixed afterwards:
+
+- **Two runs were recorded as made "with uncommitted changes"** when the only change was the
+  previous run's result files. Step 10's fix covered Promptfoo's result directory only; it
+  now covers all of `evals/results/`.
+- **The estimate's output tokens were a guess, and too high.** It now uses 150 per judge
+  call. Recomputed for the four recorded runs it is 9% to 17% above what they cost; a test
+  holds it between the measured cost and 1.25 times that, for every committed live result.
+- **One report's list was broken by an answer with blank lines in it.** The excerpt is now
+  put on one line.
+
+Limits of this result: one corpus of short synthetic articles; 150 questions in uniform
+wording, each answered by one document; a judge from the same model family as the answers,
+whose verdicts no person checked beyond the 10 answers scored under 1; 50 questions per
+sweep configuration; a threshold set on five off-topic questions. See open items.
+
+Suite after the changes: 1,152 tests (6 new), passing on Python 3.12, and from fresh copies
+on Python 3.13 and on 3.11 with the lowest allowed dependency versions; lint and type
+checking clean. Not yet run on macOS, and no question has been asked live under the new
+default threshold. Eight deliberate defects in the changed lines (for example: the old
+threshold, the old 350-token guess, only Promptfoo's results excluded, all of `evals/`
+excluded) each fail a test.

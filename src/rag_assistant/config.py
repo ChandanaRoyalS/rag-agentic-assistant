@@ -242,9 +242,10 @@ class TracingSettings(_Section):
     )
 
 
-#: Starting abstention thresholds, by embedding provider. Similarity scores are not
-#: comparable between embedders, so one number cannot serve them all. Not tuned yet.
-DEFAULT_ABSTAIN_THRESHOLDS: dict[str, float] = {"mock": 0.2, "pinecone": 0.3, "openai": 0.3}
+#: Abstention thresholds, by embedding provider. Similarity scores are not comparable
+#: between embedders, so one number cannot serve them all. Pinecone's was set from the
+#: Step 11 live runs (0.3 before that); the other two are starting values, never tuned.
+DEFAULT_ABSTAIN_THRESHOLDS: dict[str, float] = {"mock": 0.2, "pinecone": 0.25, "openai": 0.3}
 
 
 class EvaluationSettings(_Section):

@@ -38,6 +38,20 @@ def test_defaults_need_no_files_and_keep_every_provider_offline(tmp_path: Path) 
     assert config.env_file is None
 
 
+def test_each_embedder_has_its_own_default_abstention_threshold(tmp_path: Path) -> None:
+    """Pinecone's is the value the Step 11 live runs chose; a configured one always wins."""
+
+    def threshold(**env: str) -> float:
+        return load_config(root=tmp_path, env=env).settings.abstain_threshold
+
+    assert threshold() == 0.2
+    assert threshold(RAG_EMBEDDING__PROVIDER="pinecone") == 0.25
+    assert threshold(RAG_EMBEDDING__PROVIDER="openai") == 0.3
+    assert (
+        threshold(RAG_EMBEDDING__PROVIDER="pinecone", RAG_RETRIEVAL__ABSTAIN_THRESHOLD="0.4") == 0.4
+    )
+
+
 def test_yaml_overrides_defaults_and_leaves_other_values_alone(tmp_path: Path) -> None:
     settings_file = write_settings(tmp_path, "retrieval:\n  top_k: 9\n")
 

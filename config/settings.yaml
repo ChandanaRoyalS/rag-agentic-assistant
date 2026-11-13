@@ -48,9 +48,10 @@ vector_store:
 retrieval:
   top_k: 5                     # chunks retrieved and passed to the model
   abstain_threshold: null      # abstain when the best retrieval score is below this.
-                               # null = the starting value for the embedding provider
-                               # (mock: 0.2, pinecone and openai: 0.3), because scores are
-                               # not comparable between embedders. Not tuned; Step 11 does that.
+                               # null = the default for the embedding provider (mock: 0.2,
+                               # pinecone: 0.25, openai: 0.3), because scores are not
+                               # comparable between embedders. Pinecone's was set from the
+                               # Step 11 live runs; the other two are untuned starting values.
   filters:                     # metadata filters applied to every search
     status: current            # leave superseded document versions out
 

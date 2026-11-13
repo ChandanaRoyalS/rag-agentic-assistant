@@ -870,7 +870,7 @@ def test_the_knowledge_base_server_works_over_the_live_providers(
     assert not found.is_error, found.text
     assert found.data is not None and with_old.data is not None
     assert [hit["doc_id"] for hit in found.data["results"]] == ["refund-eu"]
-    assert found.data["threshold"] == 0.3  # the starting value for Pinecone's embeddings
+    assert found.data["threshold"] == 0.25  # the default for Pinecone's embeddings
     assert {hit["doc_id"] for hit in with_old.data["results"]} == {"refund-eu", "refund-eu-2025"}
 
 

@@ -258,7 +258,8 @@ when the sources do not contain the answer, and that reply becomes the same fixe
 "related but does not answer the question" from "answers it", which the model can.
 
 The threshold default depends on the embedding provider, because similarity scores from
-different models are not on one scale. Both defaults are starting values, to be tuned.
+different models are not on one scale. The defaults were starting values; Pinecone's has
+since been set from measurements (decision 68).
 
 ## 23. Current documents only, unless asked
 
@@ -793,4 +794,29 @@ for a yes, unless `--yes` is given. The report records the estimate next to what
 
 *Why:* a sweep is thousands of model calls. Offline runs ask nothing.
 *Limit:* the estimate assumes every question is answered and every chunk is full length, so
-it leans high on input tokens; its output tokens are a guess until a run has been recorded.
+it leans high on input tokens. Its output tokens were a guess (350 per judge call) until the
+Step 11 runs measured 138 to 146; it now uses 150, and a test holds the estimate between
+the measured cost of each committed live run and 1.25 times that.
+
+## 68. After the sweep: chunk size 400 and top-k 5 stay, the Pinecone threshold becomes 0.25
+
+`ingestion.chunk_size` and `retrieval.top_k` keep their values. The default abstention
+threshold for Pinecone's embeddings changes from 0.3 to 0.25.
+
+*Why the threshold:* at 0.30 a question was refused although its answer had been retrieved
+(`qa-050`, best score 0.296), as one had been in the prompt evaluation (`ans-37`, 0.287). At
+0.25 neither is refused, and the five off-topic questions, which score 0.19 at most, still
+are. Run on all 150 questions at 0.25, the assistant answered all of them with faithfulness
+0.993.
+*Why not chunk size 200:* the rule was fixed before the comparison: change only if 200 beats
+400 on faithfulness by more than 0.02 or answers more questions. On 150 questions it scored
+0.989 against 0.993 and answered the same 150. It does send about 23% fewer input tokens per
+answer; at these prices that is under a hundredth of a cent per question, not a reason to
+re-index and to part with the configuration every earlier measurement was made under.
+*Why not another top-k:* 3 lost the source document for some questions at every chunk size;
+8 found nothing 5 had not and sent 36% to 39% more input tokens.
+*Limit:* the threshold's lower bound rests on five off-topic questions. It does nothing
+about questions that are on topic but unanswerable; those are the model's to decline.
+*What would change this:* longer or differently structured documents, or a question set on
+which chunk sizes separate.
+

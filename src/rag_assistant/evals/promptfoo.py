@@ -134,8 +134,8 @@ def git_state(root: Path) -> tuple[str, bool]:
 
     commit = git("rev-parse", "--short", "HEAD")
     # Result files of earlier runs, waiting to be committed, are not changes to what is
-    # being measured.
-    status = git("status", "--porcelain", "--", ".", f":(exclude){RESULTS_DIR.as_posix()}")
+    # being measured. That holds for every evaluation's results, not only this one's.
+    status = git("status", "--porcelain", "--", ".", f":(exclude){RESULTS_DIR.parent.as_posix()}")
     return commit or "unknown", bool(status)
 
 

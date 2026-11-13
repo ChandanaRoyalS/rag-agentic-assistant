@@ -1,0 +1,4722 @@
+{
+ "format": 1,
+ "kind": "run",
+ "run": {
+  "date": "2026-11-12T14:51:26Z",
+  "duration_seconds": 515.0,
+  "mode": "live",
+  "git_commit": "971f06a",
+  "uncommitted_changes": false,
+  "providers": {
+   "embedding": "pinecone",
+   "vector_store": "pinecone",
+   "llm": "anthropic"
+  },
+  "models": {
+   "answer": "claude-haiku-5-5",
+   "embedding": "llama-text-embed-v2",
+   "judge": "claude-haiku-5-5"
+  },
+  "judge_effort": "low",
+  "prompt_version": "v1",
+  "prompt_sha256": "77c8058dd0bc6bdbd71ed0d8353378ee1fb6bbfc43294fcc32c17c21cc0914ac",
+  "default_filters": {
+   "status": "current"
+  },
+  "qa_file": "evals/datasets/ragas_qa.jsonl",
+  "qa_sha256": "f3b00c379d17e63ad432ef261bf2827619793f835b69a26ceb6a209776a2c95d",
+  "questions_run": 150,
+  "questions_in_file": 150
+ },
+ "cost": {
+  "answer_input_tokens": 408109,
+  "answer_output_tokens": 20101,
+  "judge": {
+   "calls": 1651,
+   "input_tokens": 2531357,
+   "output_tokens": 240177,
+   "retries": 0,
+   "embedding_requests": 300,
+   "embedding_tokens": 13630
+  },
+  "dollars": 0.42408560000000006,
+  "prices_read_on": "2026-11-11",
+  "estimate_before_run": {
+   "answer_calls": 150,
+   "judge_calls": 1650,
+   "input_tokens": 3563395,
+   "output_tokens": 603000,
+   "dollars": 0.6578395
+  }
+ },
+ "ragas": "0.4.3",
+ "cells": [
+  {
+   "cell": {
+    "chunk_size": 400,
+    "chunk_overlap": 60,
+    "top_k": 5,
+    "threshold": 0.25
+   },
+   "namespace": "default",
+   "chunks_in_index": 416,
+   "settings_fingerprint": "6d9eb9d84102",
+   "summary": {
+    "questions": 150,
+    "answered": 150,
+    "not_answered": {},
+    "metrics": {
+     "faithfulness": {
+      "mean": 0.9933,
+      "n": 150
+     },
+     "answer_relevancy": {
+      "mean": 0.8275,
+      "n": 150
+     },
+     "context_precision": {
+      "mean": 0.9162,
+      "n": 150
+     },
+     "context_recall": {
+      "mean": 1.0,
+      "n": 150
+     }
+    },
+    "scores_wanted": 600,
+    "scores_computed": 600,
+    "by_doc_type": {
+     "faq": {
+      "questions": 30,
+      "answered": 30,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8663,
+      "context_precision": 0.9452,
+      "context_recall": 1.0,
+      "reference_doc_retrieved": 30
+     },
+     "how-to": {
+      "questions": 32,
+      "answered": 32,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8161,
+      "context_precision": 0.9406,
+      "context_recall": 1.0,
+      "reference_doc_retrieved": 32
+     },
+     "policy": {
+      "questions": 20,
+      "answered": 20,
+      "faithfulness": 0.975,
+      "answer_relevancy": 0.8611,
+      "context_precision": 0.9475,
+      "context_recall": 1.0,
+      "reference_doc_retrieved": 20
+     },
+     "reference": {
+      "questions": 12,
+      "answered": 12,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8663,
+      "context_precision": 0.975,
+      "context_recall": 1.0,
+      "reference_doc_retrieved": 12
+     },
+     "release-note": {
+      "questions": 26,
+      "answered": 26,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8155,
+      "context_precision": 0.9256,
+      "context_recall": 1.0,
+      "reference_doc_retrieved": 26
+     },
+     "troubleshooting": {
+      "questions": 30,
+      "answered": 30,
+      "faithfulness": 0.9833,
+      "answer_relevancy": 0.7733,
+      "context_precision": 0.8083,
+      "context_recall": 1.0,
+      "reference_doc_retrieved": 30
+     }
+    },
+    "retrieval": {
+     "reference_doc_retrieved": 150,
+     "reference_doc_first": 96,
+     "mean_reciprocal_rank": 0.7983,
+     "value_in_context": 150
+    },
+    "value_in_answer": 150,
+    "answer_input_tokens": 408109,
+    "answer_output_tokens": 20101,
+    "mean_latency_ms": 1573.2
+   },
+   "scorer": {
+    "format": 1,
+    "ragas": "0.4.3",
+    "judge": "claude",
+    "judge_model": "claude-haiku-5-5",
+    "judge_effort": "low",
+    "embeddings": "pinecone",
+    "embedding_model": "llama-text-embed-v2",
+    "scores_wanted": 600,
+    "scores_computed": 600,
+    "usage": {
+     "calls": 1651,
+     "input_tokens": 2531357,
+     "output_tokens": 240177,
+     "retries": 0,
+     "embedding_requests": 300,
+     "embedding_tokens": 13630
+    }
+   },
+   "thresholds": [
+    {
+     "threshold": 0.1,
+     "answerable_refused": 0,
+     "off_topic_refused": 1,
+     "on_topic_unanswerable_refused": 0
+    },
+    {
+     "threshold": 0.15,
+     "answerable_refused": 0,
+     "off_topic_refused": 3,
+     "on_topic_unanswerable_refused": 0
+    },
+    {
+     "threshold": 0.2,
+     "answerable_refused": 0,
+     "off_topic_refused": 5,
+     "on_topic_unanswerable_refused": 0
+    },
+    {
+     "threshold": 0.25,
+     "answerable_refused": 0,
+     "off_topic_refused": 5,
+     "on_topic_unanswerable_refused": 0
+    },
+    {
+     "threshold": 0.3,
+     "answerable_refused": 1,
+     "off_topic_refused": 5,
+     "on_topic_unanswerable_refused": 0
+    },
+    {
+     "threshold": 0.35,
+     "answerable_refused": 3,
+     "off_topic_refused": 5,
+     "on_topic_unanswerable_refused": 1
+    },
+    {
+     "threshold": 0.4,
+     "answerable_refused": 8,
+     "off_topic_refused": 5,
+     "on_topic_unanswerable_refused": 3
+    }
+   ],
+   "samples": [
+    {
+     "id": "qa-001",
+     "doc_type": "how-to",
+     "user_input": "For how long are audit log events kept on the Enterprise plan?",
+     "response": "Audit log events are kept for 365 days on the Enterprise plan. The same retention period applies in the Asia-Pacific, European Union, United States and United Kingdom data retention policies.",
+     "reference": "Events are kept for 90 days on Business and 365 days on Enterprise.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.46289703,
+     "retrieved_ids": [
+      "howto-account-audit-log:1adeb0b803e5",
+      "policy-data-retention-apac:d4e6642fffba",
+      "policy-data-retention-eu:aa84721e7f76",
+      "policy-data-retention-us:8e520e8c1e74",
+      "policy-data-retention-uk:2f76baadb7d6"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2370,
+     "output_tokens": 73,
+     "latency_ms": 2229.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.811,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-002",
+     "doc_type": "how-to",
+     "user_input": "How long is the grace period after a workspace is deleted?",
+     "response": "Deleting a workspace starts a 30-day grace period, during which an Owner can restore it. After that, the data is removed and cannot be recovered.",
+     "reference": "Deletion starts a 30-day grace period during which an Owner can restore the workspace.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.48190665,
+     "retrieved_ids": [
+      "howto-account-delete-workspace:f6a9498d0649",
+      "policy-data-retention-us:8e520e8c1e74",
+      "policy-data-retention-apac:d4e6642fffba",
+      "policy-data-retention-eu:aa84721e7f76",
+      "ts-general-cannot-delete-workspace:debee7d57838"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2275,
+     "output_tokens": 161,
+     "latency_ms": 2475.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.643,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-003",
+     "doc_type": "how-to",
+     "user_input": "After how long does a workspace export download link expire?",
+     "response": "The download link for a workspace export expires after 48 hours.",
+     "reference": "The download link expires after 48 hours.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4309612,
+     "retrieved_ids": [
+      "howto-account-export-data:2c6b483fe9d6",
+      "ts-general-export-stuck:11b99324a746",
+      "ts-general-reset-link-expired:d091ff485196",
+      "ts-ins-4206:4e455893fe2b",
+      "policy-data-retention-apac:d4e6642fffba"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2240,
+     "output_tokens": 87,
+     "latency_ms": 2211.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9025,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-004",
+     "doc_type": "how-to",
+     "user_input": "How many IP ranges can an allowlist contain?",
+     "response": "An IP allowlist can contain up to 50 IP ranges. IP allowlists are available on the Enterprise plan.",
+     "reference": "You can add up to 50 IP ranges.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.38469714,
+     "retrieved_ids": [
+      "howto-account-ip-allowlist:a10011254575",
+      "ref-flow-limits:f50e0f5f0b7a",
+      "faq-vault-upload-rules:e4f64e20ed19",
+      "ref-vault-limits:dfffba5cc364",
+      "ref-desk-limits:708bc7fe32e0"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2883,
+     "output_tokens": 211,
+     "latency_ms": 2551.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7891,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-005",
+     "doc_type": "how-to",
+     "user_input": "At what time is the daily digest email sent?",
+     "response": "The daily digest email is sent at 08:00 in your profile time zone.",
+     "reference": "The daily digest email is sent at 08:00 in your profile time zone.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.40396374,
+     "retrieved_ids": [
+      "howto-account-notifications:85b3e549202c",
+      "ts-general-timezone-wrong:df70d009a47c",
+      "rn-insights-2026-04:6d1c6f57e506",
+      "rn-insights-2026-09:df97cf4e8ca4",
+      "rn-desk-2026-07:76004eaa289e"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2037,
+     "output_tokens": 27,
+     "latency_ms": 1218.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9366,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-006",
+     "doc_type": "how-to",
+     "user_input": "For how long does the old workspace URL redirect after a change?",
+     "response": "The old workspace address redirects to the new one for 90 days.",
+     "reference": "The old address redirects to the new one for 90 days.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4886273,
+     "retrieved_ids": [
+      "howto-account-workspace-url:1b887518141f",
+      "ts-general-reset-link-expired:d091ff485196",
+      "ts-general-mfa-code-rejected:d41789f20336",
+      "ts-general-mobile-sync:b13e44527127",
+      "policy-data-retention-us:8e520e8c1e74"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2059,
+     "output_tokens": 23,
+     "latency_ms": 1629.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8572,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-007",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create canned replies in Calderwick Desk?",
+     "response": "You need the Agent role or higher to create canned replies in Calderwick Desk. Owners can change roles under Settings > Members > Roles.",
+     "reference": "You need the Agent role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.66454345,
+     "retrieved_ids": [
+      "faq-desk-canned-replies:fc9785e9cfa0",
+      "howto-desk-canned-replies-create:17fe89b60996",
+      "ref-desk-plans:c64a5a9c0115",
+      "ts-dsk-4301:e7dc3ab6cdc3",
+      "howto-desk-canned-replies-manage:619de0560c19"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3104,
+     "output_tokens": 177,
+     "latency_ms": 1680.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8662,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-008",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create forwarding addresses in Calderwick Desk?",
+     "response": "You need the Admin role or higher to create or change forwarding addresses in Calderwick Desk.",
+     "reference": "You need the Admin role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6159398,
+     "retrieved_ids": [
+      "faq-desk-forwarding-addresses:044c04fcbbac",
+      "howto-desk-forwarding-addresses-create:ddb9c0da4a28",
+      "howto-desk-forwarding-addresses-manage:49a20412c251",
+      "ts-dsk-4208:a89d3729bb8d",
+      "ts-dsk-4908:6da6895fd333"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3059,
+     "output_tokens": 133,
+     "latency_ms": 1730.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9363,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-009",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted forwarding address be restored in Calderwick Desk?",
+     "response": "A deleted forwarding address can be restored from Settings > Desk > Email > Deleted for 14 days. After that, it is removed permanently.",
+     "reference": "It can be restored from Settings > Desk > Email > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.59407425,
+     "retrieved_ids": [
+      "howto-desk-forwarding-addresses-manage:49a20412c251",
+      "faq-desk-forwarding-addresses:044c04fcbbac",
+      "howto-desk-forwarding-addresses-create:ddb9c0da4a28",
+      "ts-dsk-4908:6da6895fd333",
+      "ts-dsk-4208:a89d3729bb8d"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3060,
+     "output_tokens": 141,
+     "latency_ms": 1887.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6709,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-010",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted approval step be restored in Calderwick Flow?",
+     "response": "A deleted approval step can be restored from Flow > Approvals > Deleted for 30 days, after which it is removed permanently.",
+     "reference": "It can be restored from Flow > Approvals > Deleted for 30 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5846969,
+     "retrieved_ids": [
+      "howto-flow-approvals-manage:94f2e79d8e77",
+      "faq-flow-approvals:628ee25f8277",
+      "howto-flow-approvals-create:c8c85fa51d77",
+      "ts-flw-4205:69bd253444f9",
+      "ref-flow-limits:f50e0f5f0b7a"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2972,
+     "output_tokens": 171,
+     "latency_ms": 1979.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.743,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-011",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted environment variable be restored in Calderwick Flow?",
+     "response": "A deleted environment variable can be restored from Flow > Variables > Deleted for 14 days, after which it is removed permanently.",
+     "reference": "It can be restored from Flow > Variables > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5875784,
+     "retrieved_ids": [
+      "howto-flow-variables-manage:bdd5ae68b33d",
+      "faq-flow-variables:b979b050cb86",
+      "howto-flow-variables-create:73d9b157b594",
+      "ts-flw-4406:1a32c8cac336",
+      "ts-flw-4206:a02794e66985"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2865,
+     "output_tokens": 45,
+     "latency_ms": 978.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6348,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-012",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted dashboard be restored in Calderwick Insights?",
+     "response": "A deleted dashboard can be restored from Insights > Dashboards > Deleted for 30 days, after which it is removed permanently.",
+     "reference": "It can be restored from Insights > Dashboards > Deleted for 30 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5436654,
+     "retrieved_ids": [
+      "howto-insights-dashboards-manage:dada7507e4aa",
+      "ref-insights-limits:60d23d6eb599",
+      "faq-insights-dashboards:0ec51f57e76f",
+      "howto-insights-dashboards-create:449d459a02cd",
+      "ts-ins-4201:812a7f44b4c0"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2990,
+     "output_tokens": 168,
+     "latency_ms": 2154.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.714,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-013",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create data sources in Calderwick Insights?",
+     "response": "You need the Admin role or higher to create a data source in Calderwick Insights.",
+     "reference": "You need the Admin role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6533336,
+     "retrieved_ids": [
+      "howto-insights-data-sources-create:1d3c4b05f6e8",
+      "faq-insights-data-sources:b42c21e5aaae",
+      "ts-ins-4203:e080ec85f143",
+      "ref-insights-plans:635de36d91e5",
+      "howto-insights-exports-create:8a6dc321c042"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2982,
+     "output_tokens": 223,
+     "latency_ms": 1739.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.948,
+      "context_precision": 0.9167,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-014",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted data source be restored in Calderwick Insights?",
+     "response": "A deleted data source can be restored from Insights > Sources > Deleted for 7 days, after which it is removed permanently.",
+     "reference": "It can be restored from Insights > Sources > Deleted for 7 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.60683703,
+     "retrieved_ids": [
+      "faq-insights-data-sources:b42c21e5aaae",
+      "howto-insights-data-sources-manage:f49afc3fcb17",
+      "ts-ins-4503:7d8b68cbf5be",
+      "howto-insights-data-sources-create:1d3c4b05f6e8",
+      "ts-ins-4203:e080ec85f143"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2799,
+     "output_tokens": 43,
+     "latency_ms": 1010.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7432,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-015",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted export job be restored in Calderwick Insights?",
+     "response": "A deleted export job can be restored from Insights > Exports > Deleted for 14 days, after which it is removed permanently.",
+     "reference": "It can be restored from Insights > Exports > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.60167617,
+     "retrieved_ids": [
+      "howto-insights-exports-manage:14257d4ea164",
+      "faq-insights-exports:5fc898c40702",
+      "ts-ins-4406:2a09942c5db5",
+      "ts-ins-4206:4e455893fe2b",
+      "howto-insights-exports-create:8a6dc321c042"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2795,
+     "output_tokens": 43,
+     "latency_ms": 1010.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7601,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-016",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create custom metrics in Calderwick Insights?",
+     "response": "You need the Admin role or higher to create a custom metric in Calderwick Insights.",
+     "reference": "You need the Admin role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.67463887,
+     "retrieved_ids": [
+      "faq-insights-metrics:d9906ee98087",
+      "howto-insights-metrics-create:0ce611cfacf9",
+      "howto-insights-metrics-manage:0d6559f2e3dc",
+      "ts-ins-4204:06f14af1b829",
+      "ts-ins-4904:dad4fc2215dd"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2928,
+     "output_tokens": 223,
+     "latency_ms": 1713.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9513,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-017",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted custom metric be restored in Calderwick Insights?",
+     "response": "A deleted custom metric can be restored from Insights > Metrics > Deleted for 30 days, after which it is removed permanently.",
+     "reference": "It can be restored from Insights > Metrics > Deleted for 30 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.636418,
+     "retrieved_ids": [
+      "howto-insights-metrics-manage:0d6559f2e3dc",
+      "faq-insights-metrics:d9906ee98087",
+      "howto-insights-metrics-create:0ce611cfacf9",
+      "ts-ins-4904:dad4fc2215dd",
+      "ts-ins-4204:06f14af1b829"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2930,
+     "output_tokens": 46,
+     "latency_ms": 923.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.768,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-018",
+     "doc_type": "how-to",
+     "user_input": "How many segments can a workspace on the Enterprise plan have in Calderwick Insights?",
+     "response": "A workspace on the Enterprise plan can have up to 1,000 segments in Calderwick Insights.",
+     "reference": "Plan: Enterprise | Maximum segments: 1,000",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5904219,
+     "retrieved_ids": [
+      "ref-insights-limits:60d23d6eb599",
+      "ts-ins-4208:c6aec5bd4903",
+      "faq-insights-segments:db53c0db811f",
+      "howto-insights-segments-create:39a4a0d89c9c",
+      "rn-insights-2026-07:1b7bf3a5cb4c"
+     ],
+     "reference_doc_rank": 4,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2771,
+     "output_tokens": 196,
+     "latency_ms": 2109.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9667,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-019",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted dunning rule be restored in Calderwick Pay?",
+     "response": "A deleted dunning rule can be restored from Pay > Dunning > Deleted for 14 days, after which it is removed permanently.",
+     "reference": "It can be restored from Pay > Dunning > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.59893,
+     "retrieved_ids": [
+      "howto-pay-dunning-rules-manage:f9bd24961c6a",
+      "faq-pay-dunning-rules:e44d89a4e588",
+      "howto-pay-dunning-rules-create:f5db764ce7a0",
+      "ts-pay-4507:2ffc360893e9",
+      "ts-pay-4207:0a61624ddfe8"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2953,
+     "output_tokens": 191,
+     "latency_ms": 1541.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7496,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-020",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create invoice templates in Calderwick Pay?",
+     "response": "To create invoice templates in Calderwick Pay, you need the Billing admin role or higher. The feature table also lists Billing admin as the role needed for invoice templates.",
+     "reference": "You need the Billing admin role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6717846,
+     "retrieved_ids": [
+      "howto-pay-invoice-templates-create:dc22a27cc9fa",
+      "faq-pay-invoice-templates:5316ee5c637c",
+      "ts-pay-4206:d6bf1d3ed3b0",
+      "howto-pay-invoice-templates-manage:2ed175536a60",
+      "ref-pay-plans:702ede01ad7e"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3090,
+     "output_tokens": 175,
+     "latency_ms": 1452.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9653,
+      "context_precision": 0.8667,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-021",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create currency ledgers in Calderwick Pay?",
+     "response": "Creating a currency ledger requires the Billing admin role or higher. The same role is needed for changing or deleting currency ledgers.",
+     "reference": "You need the Billing admin role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6176238,
+     "retrieved_ids": [
+      "faq-pay-ledgers:c599d5b4b00e",
+      "howto-pay-ledgers-create:e3f2464edceb",
+      "ts-pay-4904:b6811f074a97",
+      "howto-pay-ledgers-manage:9e1977d6a518",
+      "ref-pay-plans:702ede01ad7e"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3070,
+     "output_tokens": 51,
+     "latency_ms": 1059.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6008,
+      "context_precision": 0.8667,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-022",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted currency ledger be restored in Calderwick Pay?",
+     "response": "A deleted currency ledger can be restored from Pay > Currencies > Deleted for 14 days. After that, it is removed permanently.",
+     "reference": "It can be restored from Pay > Currencies > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5716497,
+     "retrieved_ids": [
+      "faq-pay-ledgers:c599d5b4b00e",
+      "howto-pay-ledgers-manage:9e1977d6a518",
+      "ts-pay-4904:b6811f074a97",
+      "howto-pay-ledgers-create:e3f2464edceb",
+      "ts-pay-4204:61f592e7d806"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3007,
+     "output_tokens": 146,
+     "latency_ms": 1821.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7515,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-023",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create payment links in Calderwick Pay?",
+     "response": "You need the Billing admin role or higher to create payment links in Calderwick Pay. The features table lists Billing admin as the role needed for payment links.",
+     "reference": "You need the Billing admin role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6433027,
+     "retrieved_ids": [
+      "howto-pay-payment-links-create:97b00862d97e",
+      "faq-pay-payment-links:6f2fbe041664",
+      "ref-pay-plans:702ede01ad7e",
+      "howto-pay-payment-links-manage:e99d1a4d23ec",
+      "ts-pay-4208:a7f110089c92"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3017,
+     "output_tokens": 239,
+     "latency_ms": 2012.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9637,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-024",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted payment link be restored in Calderwick Pay?",
+     "response": "A deleted payment link can be restored from Pay > Links > Deleted for 7 days, after which it is removed permanently.",
+     "reference": "It can be restored from Pay > Links > Deleted for 7 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.59432256,
+     "retrieved_ids": [
+      "howto-pay-payment-links-manage:e99d1a4d23ec",
+      "faq-pay-payment-links:6f2fbe041664",
+      "howto-pay-payment-links-create:97b00862d97e",
+      "ts-pay-4908:022b1768f73a",
+      "ref-pay-api:17613420cec4"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2800,
+     "output_tokens": 43,
+     "latency_ms": 1029.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7556,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-025",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create tax profiles in Calderwick Pay?",
+     "response": "You need the Billing admin role or higher to create or change tax profiles in Calderwick Pay.",
+     "reference": "You need the Billing admin role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.63986707,
+     "retrieved_ids": [
+      "faq-pay-tax-profiles:cd77ce4cdf6f",
+      "howto-pay-tax-profiles-create:e0171cc8bc7b",
+      "howto-pay-tax-profiles-manage:e867b04b710a",
+      "ts-pay-4203:15ba76312339",
+      "ts-pay-4503:1b2974b79a9e"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2924,
+     "output_tokens": 143,
+     "latency_ms": 1254.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9294,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-026",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted retention label be restored in Calderwick Vault?",
+     "response": "A deleted retention label can be restored from Vault > Compliance > Retention > Deleted for 14 days, after which it is removed permanently.",
+     "reference": "It can be restored from Vault > Compliance > Retention > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6007313,
+     "retrieved_ids": [
+      "howto-vault-retention-labels-manage:bc759ece1771",
+      "faq-vault-retention-labels:08c1a7b265ff",
+      "howto-vault-retention-labels-create:ac1041be51a8",
+      "ts-vlt-4503:13da615a2da0",
+      "ts-vlt-4203:7af31bceb86e"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2886,
+     "output_tokens": 49,
+     "latency_ms": 1033.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.713,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-027",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted share link be restored in Calderwick Vault?",
+     "response": "A deleted share link can be restored from Vault > Links > Deleted for 14 days, after which it is removed permanently.",
+     "reference": "It can be restored from Vault > Links > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.58929825,
+     "retrieved_ids": [
+      "howto-vault-share-links-manage:9a802179b2f4",
+      "faq-vault-share-links:74052f2c4700",
+      "ref-vault-limits:dfffba5cc364",
+      "ts-vlt-4402:46c4a817728c",
+      "ref-vault-error-codes:80c91ed54a22"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2979,
+     "output_tokens": 42,
+     "latency_ms": 1114.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7018,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-028",
+     "doc_type": "how-to",
+     "user_input": "How many signature requests can a workspace on the Business plan have in Calderwick Vault?",
+     "response": "A workspace on the Business plan can have up to 80 signature requests in Calderwick Vault.",
+     "reference": "Plan: Business | Maximum signature requests: 80",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6374531,
+     "retrieved_ids": [
+      "faq-vault-signatures:1baf3b35ab12",
+      "ref-vault-limits:dfffba5cc364",
+      "howto-vault-signatures-create:7043b7668d48",
+      "ts-vlt-4205:63bc77f4b11d",
+      "ref-vault-api:e2e5f5da012b"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2943,
+     "output_tokens": 157,
+     "latency_ms": 1644.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9795,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-029",
+     "doc_type": "how-to",
+     "user_input": "Which role is needed to create signature requests in Calderwick Vault?",
+     "response": "You need the Member role or higher to create a signature request in Calderwick Vault. Workspace Owners can change roles under Settings > Members > Roles.",
+     "reference": "You need the Member role or higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6595485,
+     "retrieved_ids": [
+      "faq-vault-signatures:1baf3b35ab12",
+      "howto-vault-signatures-create:7043b7668d48",
+      "ts-vlt-4305:000f3c4ae44d",
+      "howto-vault-signatures-manage:f0b937fc04c0",
+      "ts-vlt-4205:63bc77f4b11d"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2878,
+     "output_tokens": 251,
+     "latency_ms": 1737.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8647,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-030",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted space be restored in Calderwick Vault?",
+     "response": "A deleted space can be restored from Vault > Spaces > Deleted for 7 days, after which it is removed permanently.",
+     "reference": "It can be restored from Vault > Spaces > Deleted for 7 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5532948,
+     "retrieved_ids": [
+      "howto-vault-spaces-manage:67371b6c73ce",
+      "faq-vault-spaces:afe65c4a54e9",
+      "ref-vault-limits:dfffba5cc364",
+      "ts-vlt-4908:b01d1ad198f4",
+      "howto-vault-spaces-create:5001374b0682"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2836,
+     "output_tokens": 43,
+     "latency_ms": 1586.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7605,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-031",
+     "doc_type": "how-to",
+     "user_input": "How many file templates can a workspace on the Team plan have in Calderwick Vault?",
+     "response": "A workspace on the Team plan can have up to 25 file templates in Calderwick Vault.",
+     "reference": "Plan: Team | Maximum file templates: 25",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6722893,
+     "retrieved_ids": [
+      "ref-vault-limits:dfffba5cc364",
+      "faq-vault-templates:2fdc88dd7f5d",
+      "howto-vault-templates-create:c71f888ff4ca",
+      "howto-vault-spaces-create:5001374b0682",
+      "ts-vlt-4206:70c6cfb78694"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2939,
+     "output_tokens": 209,
+     "latency_ms": 1603.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9897,
+      "context_precision": 0.95,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-032",
+     "doc_type": "how-to",
+     "user_input": "For how long can a deleted upload rule be restored in Calderwick Vault?",
+     "response": "A deleted upload rule can be restored from Vault > Rules > Deleted for 14 days, after which it is removed permanently.",
+     "reference": "It can be restored from Vault > Rules > Deleted for 14 days, after which it is removed permanently.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.60055697,
+     "retrieved_ids": [
+      "faq-vault-upload-rules:e4f64e20ed19",
+      "howto-vault-upload-rules-manage:9d83441daedc",
+      "ts-vlt-4507:1a116857464e",
+      "howto-vault-upload-rules-create:7261bf2752ef",
+      "ts-vlt-4207:8b0395a6f85f"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2885,
+     "output_tokens": 45,
+     "latency_ms": 1655.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7473,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-033",
+     "doc_type": "troubleshooting",
+     "user_input": "How many canned replies can a workspace on the Business plan have in Calderwick Desk?",
+     "response": "A workspace on the Business plan can have up to 400 canned replies in Calderwick Desk. This limit applies to the whole workspace, not to each member.",
+     "reference": "Plan: Business | Maximum canned replies: 400",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6676657,
+     "retrieved_ids": [
+      "ref-desk-limits:708bc7fe32e0",
+      "faq-desk-canned-replies:fc9785e9cfa0",
+      "howto-desk-canned-replies-create:17fe89b60996",
+      "ts-dsk-4201:8ec8eb6fa300",
+      "ref-desk-plans:c64a5a9c0115"
+     ],
+     "reference_doc_rank": 4,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3207,
+     "output_tokens": 274,
+     "latency_ms": 2407.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.936,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-034",
+     "doc_type": "troubleshooting",
+     "user_input": "How many ticket tags can a workspace on the Business plan have in Calderwick Desk?",
+     "response": "A workspace on the Business plan can have up to 1,000 ticket tags in Calderwick Desk.",
+     "reference": "Plan: Business | Maximum ticket tags: 1,000",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.60768473,
+     "retrieved_ids": [
+      "ref-desk-limits:708bc7fe32e0",
+      "faq-desk-ticket-tags:4ee655318fdf",
+      "ts-dsk-4206:cfe5ec54de1d",
+      "howto-desk-ticket-tags-create:7354255f78d4",
+      "ref-desk-plans:c64a5a9c0115"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3249,
+     "output_tokens": 143,
+     "latency_ms": 1790.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9633,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-035",
+     "doc_type": "troubleshooting",
+     "user_input": "How long can a role change take to apply before you can manage canned replies in Calderwick Desk?",
+     "response": "Role changes can take up to 10 minutes to apply, so the error may appear shortly after a change. After assigning the Agent role, wait up to 10 minutes, then sign out and sign in again before trying the change again.",
+     "reference": "The error can also appear shortly after a role change, because role changes take up to 10 minutes to apply.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5463028,
+     "retrieved_ids": [
+      "faq-desk-canned-replies:fc9785e9cfa0",
+      "howto-desk-canned-replies-manage:619de0560c19",
+      "ts-dsk-4301:e7dc3ab6cdc3",
+      "howto-desk-canned-replies-create:17fe89b60996",
+      "ref-desk-plans:c64a5a9c0115"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3111,
+     "output_tokens": 75,
+     "latency_ms": 1427.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5818,
+      "context_precision": 0.3333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-036",
+     "doc_type": "troubleshooting",
+     "user_input": "How long can a role change take to apply before you can manage satisfaction surveys in Calderwick Desk?",
+     "response": "Role changes can take up to 15 minutes to apply. If you still see the error after a role change, wait up to 15 minutes, then sign out and sign in again before retrying.",
+     "reference": "The error can also appear shortly after a role change, because role changes take up to 15 minutes to apply.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5541432,
+     "retrieved_ids": [
+      "faq-desk-surveys:34189a760957",
+      "howto-desk-surveys-manage:5e501de0031a",
+      "ts-dsk-4305:7513793f3318",
+      "howto-desk-surveys-create:a31c4cab843e",
+      "ref-desk-plans:c64a5a9c0115"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3240,
+     "output_tokens": 193,
+     "latency_ms": 1605.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.4935,
+      "context_precision": 0.3333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-037",
+     "doc_type": "troubleshooting",
+     "user_input": "After how many seconds does a SLA timer operation time out in Calderwick Desk?",
+     "response": "A SLA timer operation times out if it does not finish within 45 seconds. This error applies to the Business plan and higher.",
+     "reference": "The operation did not finish within 45 seconds.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.57414615,
+     "retrieved_ids": [
+      "ts-dsk-4503:0b1f01480a5c",
+      "faq-desk-sla-timers:76dc2ee7312a",
+      "howto-desk-sla-timers-create:52a82bc2c984",
+      "howto-desk-sla-timers-manage:6ddf4a294503",
+      "ts-dsk-4203:fdfeed87afbe"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2967,
+     "output_tokens": 239,
+     "latency_ms": 1693.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.4884,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-038",
+     "doc_type": "troubleshooting",
+     "user_input": "How many times does Calderwick Desk retry a macro operation that timed out?",
+     "response": "Calderwick Desk retries a macro operation that timed out automatically 5 times, 1 minute apart, before it reports error DSK-4507. This applies to the Team plan and higher.",
+     "reference": "Calderwick Desk retries automatically 5 times, 1 minute apart, before it reports this error.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.60091084,
+     "retrieved_ids": [
+      "ts-dsk-4507:ca2c93c290d2",
+      "ts-dsk-4207:94401105d704",
+      "ref-desk-error-codes:1a19b8f64852",
+      "faq-desk-macros:a959eb7eab3f",
+      "howto-desk-macros-create:2685aa59c661"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3023,
+     "output_tokens": 150,
+     "latency_ms": 1378.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8745,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-039",
+     "doc_type": "troubleshooting",
+     "user_input": "How many webhooks can a workspace on the Business plan have in Calderwick Flow?",
+     "response": "A workspace on the Business plan can have up to 40 webhooks in Calderwick Flow. The limit applies to the whole workspace, and paused webhooks count toward it.",
+     "reference": "Plan: Business | Maximum webhooks: 40",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6918093,
+     "retrieved_ids": [
+      "faq-flow-webhooks:669b16c91a62",
+      "ts-flw-4203:98c0b9ff5149",
+      "ref-flow-limits:f50e0f5f0b7a",
+      "howto-flow-webhooks-create:1a627133756e",
+      "ref-flow-api:9ce2ee5ae62a"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2957,
+     "output_tokens": 174,
+     "latency_ms": 1524.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.93,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-040",
+     "doc_type": "troubleshooting",
+     "user_input": "How long can a role change take to apply before you can manage approval steps in Calderwick Flow?",
+     "response": "Role changes can take up to 15 minutes to apply. After an Owner assigns you the Admin role, wait up to 15 minutes, then sign out and sign in again before retrying.",
+     "reference": "The error can also appear shortly after a role change, because role changes take up to 15 minutes to apply.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.57595783,
+     "retrieved_ids": [
+      "faq-flow-approvals:628ee25f8277",
+      "howto-flow-approvals-manage:94f2e79d8e77",
+      "howto-flow-approvals-create:c8c85fa51d77",
+      "ts-flw-4305:66f0ddcd6c25",
+      "rn-flow-2026-01:350f5a42885c"
+     ],
+     "reference_doc_rank": 4,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2706,
+     "output_tokens": 210,
+     "latency_ms": 2056.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.4979,
+      "context_precision": 0.25,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-041",
+     "doc_type": "troubleshooting",
+     "user_input": "What is the maximum length of the Name of an environment variable in Calderwick Flow?",
+     "response": "The Name of an environment variable in Calderwick Flow must be 120 characters or fewer.",
+     "reference": "The Name is empty or longer than 120 characters, or Value contains a value that is not allowed.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5827948,
+     "retrieved_ids": [
+      "faq-flow-variables:b979b050cb86",
+      "howto-flow-variables-create:73d9b157b594",
+      "ts-flw-4406:1a32c8cac336",
+      "howto-flow-variables-manage:bdd5ae68b33d",
+      "ts-flw-4206:a02794e66985"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2867,
+     "output_tokens": 200,
+     "latency_ms": 1637.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9681,
+      "context_precision": 0.3333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-042",
+     "doc_type": "troubleshooting",
+     "user_input": "For how long is a custom connector locked after a save in Calderwick Flow?",
+     "response": "A custom connector is locked for 5 minutes after each save. This applies to the Business plan and higher.",
+     "reference": "To prevent lost work, a custom connector is locked for 5 minutes after each save.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.55829823,
+     "retrieved_ids": [
+      "ts-flw-4904:3159dbe74173",
+      "faq-flow-connectors:8d82a1d4a408",
+      "howto-flow-connectors-manage:82bbdf401f27",
+      "ts-flw-4204:a00bf8929145",
+      "howto-flow-connectors-create:bc634f27b1ac"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2939,
+     "output_tokens": 155,
+     "latency_ms": 1396.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7716,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-043",
+     "doc_type": "troubleshooting",
+     "user_input": "For how long is a recipe folder locked after a save in Calderwick Flow?",
+     "response": "A recipe folder is locked for 10 minutes after each save.",
+     "reference": "To prevent lost work, a recipe folder is locked for 10 minutes after each save.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.59085506,
+     "retrieved_ids": [
+      "faq-flow-folders:78cdc568f352",
+      "ts-flw-4908:8f44b0a90385",
+      "howto-flow-folders-create:5ddec342ce01",
+      "howto-flow-folders-manage:7aaa0eb0a86f",
+      "faq-flow-recipes:8a4473dd2c40"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2904,
+     "output_tokens": 79,
+     "latency_ms": 1710.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7927,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-044",
+     "doc_type": "troubleshooting",
+     "user_input": "Over how many days is a failed card payment retried?",
+     "response": "A failed card payment is retried 3 times over 10 days.",
+     "reference": "A failed payment is retried 3 times over 10 days.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.40635103,
+     "retrieved_ids": [
+      "ts-general-card-declined:f17a9a9fb4ec",
+      "howto-pay-dunning-rules-create:f5db764ce7a0",
+      "howto-account-payment-method:70dec787639f",
+      "faq-pay-reminders:96a7d6c4cdd7",
+      "faq-refunds-eu:ca452822568e"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2366,
+     "output_tokens": 25,
+     "latency_ms": 1265.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9219,
+      "context_precision": 0.8333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-045",
+     "doc_type": "troubleshooting",
+     "user_input": "What is the maximum number of rows in a CSV import?",
+     "response": "CSV imports accept at most 10,000 rows per file. If your file has more, split it into smaller files before uploading.",
+     "reference": "Imports accept files up to 25 MB with at most 10,000 rows.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5341921,
+     "retrieved_ids": [
+      "ts-general-csv-import:46d0cfa3e4e1",
+      "faq-vault-upload-rules:e4f64e20ed19",
+      "faq-insights-exports:5fc898c40702",
+      "ref-flow-limits:f50e0f5f0b7a",
+      "ts-vlt-4207:8b0395a6f85f"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2784,
+     "output_tokens": 132,
+     "latency_ms": 1473.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8903,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-046",
+     "doc_type": "troubleshooting",
+     "user_input": "After how many hours is a running export cancelled?",
+     "response": "A job is cancelled automatically after 6 hours.",
+     "reference": "A job is cancelled automatically after 6 hours.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.38556153,
+     "retrieved_ids": [
+      "ts-general-export-stuck:11b99324a746",
+      "faq-insights-exports:5fc898c40702",
+      "ts-ins-4206:4e455893fe2b",
+      "howto-insights-exports-manage:14257d4ea164",
+      "ts-ins-4406:2a09942c5db5"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2570,
+     "output_tokens": 21,
+     "latency_ms": 1356.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5607,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-047",
+     "doc_type": "troubleshooting",
+     "user_input": "For how long is an account locked after too many failed sign-in attempts?",
+     "response": "An account is locked for 15 minutes after 5 failed sign-in attempts. The sources give this same lock period for the United Kingdom, United States, European Union, and Asia-Pacific region.",
+     "reference": "After 5 failed sign-in attempts an account is locked for 15 minutes.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6328894,
+     "retrieved_ids": [
+      "ts-general-login-locked:bf7503749ce4",
+      "policy-security-uk:fd26ff90ac9d",
+      "policy-security-us:8b60aec6c2d3",
+      "policy-security-eu:4213af199d39",
+      "policy-security-apac:9877da3bd52a"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2909,
+     "output_tokens": 289,
+     "latency_ms": 2273.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7086,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-048",
+     "doc_type": "troubleshooting",
+     "user_input": "For how long is a multi-factor authentication code valid?",
+     "response": "Codes from your authenticator app are valid for 30 seconds.",
+     "reference": "Codes are valid for 30 seconds.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.38654795,
+     "retrieved_ids": [
+      "ts-general-mfa-code-rejected:d41789f20336",
+      "howto-account-enable-mfa:46207a457e79",
+      "policy-security-apac:9877da3bd52a",
+      "policy-security-eu:4213af199d39",
+      "policy-security-us:8b60aec6c2d3"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2673,
+     "output_tokens": 25,
+     "latency_ms": 1112.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7259,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-049",
+     "doc_type": "troubleshooting",
+     "user_input": "How often does the mobile app sync on Wi-Fi?",
+     "response": "The mobile app syncs every 5 minutes on Wi-Fi.",
+     "reference": "The mobile app syncs every 5 minutes on Wi-Fi and every 15 minutes on mobile data.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4588537,
+     "retrieved_ids": [
+      "ts-general-mobile-sync:b13e44527127",
+      "ts-general-mfa-code-rejected:d41789f20336",
+      "howto-account-notifications:85b3e549202c",
+      "policy-incidents-apac:faf285aebc40",
+      "rn-flow-2026-04:ae69fee8e593"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2104,
+     "output_tokens": 28,
+     "latency_ms": 1007.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9844,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-050",
+     "doc_type": "troubleshooting",
+     "user_input": "How quickly does the seat count update after a change?",
+     "response": "Seat counts update within 1 hour of a change. Deactivated members keep their seat until the end of the billing period.",
+     "reference": "Seat counts update within 1 hour of a change.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.29563478,
+     "retrieved_ids": [
+      "ts-general-seat-count:76d010f9a5fd",
+      "ts-general-mobile-sync:b13e44527127",
+      "policy-incidents-apac:faf285aebc40",
+      "policy-incidents-eu:68f0ea65a2fd",
+      "policy-incidents-us:f0b3eac018a8"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2272,
+     "output_tokens": 43,
+     "latency_ms": 997.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7971,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-051",
+     "doc_type": "troubleshooting",
+     "user_input": "How many embedded views can a workspace on the Business plan have in Calderwick Insights?",
+     "response": "A workspace on the Business plan can have up to 20 embedded views in Calderwick Insights. The limit applies to the whole workspace, not to each member, and paused items count toward it.",
+     "reference": "Plan: Business | Maximum embedded views: 20",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.65878826,
+     "retrieved_ids": [
+      "faq-insights-embeds:a2a3cb111852",
+      "ts-ins-4207:6f34069f1e0a",
+      "ref-insights-limits:60d23d6eb599",
+      "howto-insights-embeds-create:d680e94d3dcc",
+      "ref-insights-plans:635de36d91e5"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3085,
+     "output_tokens": 327,
+     "latency_ms": 2568.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.92,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-052",
+     "doc_type": "troubleshooting",
+     "user_input": "What is the maximum length of the Report name of a scheduled report in Calderwick Insights?",
+     "response": "The Report name of a scheduled report can be at most 120 characters. A longer name causes error INS-4402, and the change is not saved.",
+     "reference": "The Report name is empty or longer than 120 characters, or Recipients contains a value that is not allowed.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6038382,
+     "retrieved_ids": [
+      "ts-ins-4402:2408cb6671c6",
+      "faq-insights-reports:eff62060a462",
+      "howto-insights-reports-manage:f26e19cbfbb0",
+      "ts-ins-4202:de3e6be05918",
+      "howto-insights-reports-create:5b6cda2db3a4"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2941,
+     "output_tokens": 202,
+     "latency_ms": 1789.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7326,
+      "context_precision": 0.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-053",
+     "doc_type": "troubleshooting",
+     "user_input": "After how many seconds does an embedded view operation time out in Calderwick Insights?",
+     "response": "An embedded view operation times out after 60 seconds, and Calderwick Insights then shows error INS-4507.",
+     "reference": "The operation did not finish within 60 seconds.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.66046286,
+     "retrieved_ids": [
+      "ts-ins-4507:9c032764f16e",
+      "faq-insights-embeds:a2a3cb111852",
+      "howto-insights-embeds-manage:82e1c32fca07",
+      "ts-ins-4207:6f34069f1e0a",
+      "howto-insights-embeds-create:d680e94d3dcc"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2880,
+     "output_tokens": 152,
+     "latency_ms": 1457.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.873,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-054",
+     "doc_type": "troubleshooting",
+     "user_input": "For how long is a custom metric locked after a save in Calderwick Insights?",
+     "response": "A custom metric is locked for 10 minutes after each save so that others cannot overwrite your work. This applies to the Team plan and higher.",
+     "reference": "To prevent lost work, a custom metric is locked for 10 minutes after each save.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5760099,
+     "retrieved_ids": [
+      "ts-ins-4904:dad4fc2215dd",
+      "faq-insights-metrics:d9906ee98087",
+      "howto-insights-metrics-create:0ce611cfacf9",
+      "howto-insights-metrics-manage:0d6559f2e3dc",
+      "ts-ins-4204:06f14af1b829"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2929,
+     "output_tokens": 208,
+     "latency_ms": 1493.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7064,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-055",
+     "doc_type": "troubleshooting",
+     "user_input": "For how long is a segment locked after a save in Calderwick Insights?",
+     "response": "A segment is locked for 5 minutes after each save in Calderwick Insights.",
+     "reference": "To prevent lost work, a segment is locked for 5 minutes after each save.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.48272666,
+     "retrieved_ids": [
+      "ts-ins-4908:e3f3ab033a82",
+      "howto-insights-segments-create:39a4a0d89c9c",
+      "faq-insights-segments:db53c0db811f",
+      "howto-insights-segments-manage:83ea9b1eb2a4",
+      "rn-insights-2026-07:1b7bf3a5cb4c"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2613,
+     "output_tokens": 30,
+     "latency_ms": 1507.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9635,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-056",
+     "doc_type": "troubleshooting",
+     "user_input": "How many invoice templates can a workspace on the Enterprise plan have in Calderwick Pay?",
+     "response": "A workspace on the Enterprise plan can have up to 200 invoice templates in Calderwick Pay. The limit applies to the whole workspace, not to each member.",
+     "reference": "Plan: Enterprise | Maximum invoice templates: 200",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6803247,
+     "retrieved_ids": [
+      "ts-pay-4206:d6bf1d3ed3b0",
+      "howto-pay-invoice-templates-create:dc22a27cc9fa",
+      "faq-pay-invoice-templates:5316ee5c637c",
+      "ref-pay-limits:cefbf3630be1",
+      "ts-pay-4201:6406d20c27b2"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3114,
+     "output_tokens": 169,
+     "latency_ms": 1739.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9335,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-057",
+     "doc_type": "troubleshooting",
+     "user_input": "What is the maximum length of the Reminder name of a payment reminder in Calderwick Pay?",
+     "response": "The Reminder name must be 255 characters or fewer. This applies to Calderwick Pay on the Starter plan and higher.",
+     "reference": "The Reminder name is empty or longer than 255 characters, or Days after due date contains a value that is not allowed.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.59317094,
+     "retrieved_ids": [
+      "ts-pay-4402:38de3d4bb8ed",
+      "howto-pay-reminders-manage:ec1194252509",
+      "faq-pay-reminders:96a7d6c4cdd7",
+      "howto-pay-reminders-create:7591144662fb",
+      "rn-pay-2026-04:f560a8bb9784"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2761,
+     "output_tokens": 200,
+     "latency_ms": 1694.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7835,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-058",
+     "doc_type": "troubleshooting",
+     "user_input": "After how many seconds does a tax profile operation time out in Calderwick Pay?",
+     "response": "A tax profile operation times out if it does not finish within 30 seconds.",
+     "reference": "The operation did not finish within 30 seconds.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.58891964,
+     "retrieved_ids": [
+      "ts-pay-4503:1b2974b79a9e",
+      "howto-pay-tax-profiles-manage:e867b04b710a",
+      "faq-pay-tax-profiles:cd77ce4cdf6f",
+      "ts-pay-4203:15ba76312339",
+      "ref-pay-error-codes:3625f19a17c4"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3094,
+     "output_tokens": 69,
+     "latency_ms": 1188.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.652,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-059",
+     "doc_type": "troubleshooting",
+     "user_input": "After how many seconds does a dunning rule operation time out in Calderwick Pay?",
+     "response": "A dunning rule operation times out if it does not finish within 60 seconds. This applies to the Business plan and higher.",
+     "reference": "The operation did not finish within 60 seconds.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5991858,
+     "retrieved_ids": [
+      "ts-pay-4507:2ffc360893e9",
+      "howto-pay-dunning-rules-create:f5db764ce7a0",
+      "faq-pay-dunning-rules:e44d89a4e588",
+      "ts-pay-4207:0a61624ddfe8",
+      "howto-pay-dunning-rules-manage:f9bd24961c6a"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2954,
+     "output_tokens": 257,
+     "latency_ms": 1905.5,
+     "scores": {
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.5962,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-060",
+     "doc_type": "troubleshooting",
+     "user_input": "How many file templates can a workspace on the Enterprise plan have in Calderwick Vault?",
+     "response": "A workspace on the Enterprise plan can have up to 500 file templates in Calderwick Vault.",
+     "reference": "Plan: Enterprise | Maximum file templates: 500",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.66809607,
+     "retrieved_ids": [
+      "ref-vault-limits:dfffba5cc364",
+      "faq-vault-templates:2fdc88dd7f5d",
+      "ts-vlt-4206:70c6cfb78694",
+      "howto-vault-templates-create:c71f888ff4ca",
+      "howto-vault-spaces-create:5001374b0682"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2942,
+     "output_tokens": 190,
+     "latency_ms": 1899.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9919,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-061",
+     "doc_type": "troubleshooting",
+     "user_input": "How long can a role change take to apply before you can manage shared folders in Calderwick Vault?",
+     "response": "Role changes can take up to 10 minutes to apply, so wait up to 10 minutes, then sign out and sign in again before retrying the change.",
+     "reference": "The error can also appear shortly after a role change, because role changes take up to 10 minutes to apply.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.53954375,
+     "retrieved_ids": [
+      "howto-vault-shared-folders-manage:f88a7e6afb8a",
+      "faq-vault-shared-folders:64463c3db18a",
+      "ts-vlt-4301:a53afeb5a5bb",
+      "faq-vault-spaces:afe65c4a54e9",
+      "rn-vault-2026-11:c79bf574d75a"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2694,
+     "output_tokens": 236,
+     "latency_ms": 1944.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5494,
+      "context_precision": 0.3333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-062",
+     "doc_type": "troubleshooting",
+     "user_input": "For how long is a legal hold locked after a save in Calderwick Vault?",
+     "response": "On the Enterprise plan, a legal hold is locked for 10 minutes after each save.",
+     "reference": "To prevent lost work, a legal hold is locked for 10 minutes after each save.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5718134,
+     "retrieved_ids": [
+      "faq-vault-legal-holds:4e2094a3ef42",
+      "howto-vault-legal-holds-create:c8dd31348f9b",
+      "ts-vlt-4904:8b2380c3724b",
+      "howto-vault-legal-holds-manage:b6b06f7a713f",
+      "ts-vlt-4204:53aa5d26054c"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2945,
+     "output_tokens": 205,
+     "latency_ms": 2073.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6102,
+      "context_precision": 0.3333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-063",
+     "doc_type": "faq",
+     "user_input": "What is the monthly price per seat of the Team plan in the United Kingdom?",
+     "response": "The Team plan costs £16 per seat per month in the United Kingdom.",
+     "reference": "Per seat per month in GBP: Starter £8, Team £16, Business £33, Enterprise £67.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.52587974,
+     "retrieved_ids": [
+      "ref-pricing-uk:07b7b511f33d",
+      "faq-billing-uk:4e48dde20c32",
+      "policy-billing-uk:8bd6519a4037",
+      "ref-pricing-eu:061eabc017a0",
+      "ref-pricing-apac:148e9d08f4aa"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2434,
+     "output_tokens": 130,
+     "latency_ms": 1413.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9509,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-064",
+     "doc_type": "faq",
+     "user_input": "In which data region are Asia-Pacific region workspaces stored by default?",
+     "response": "Workspaces created in the Asia-Pacific region are stored in the ap-southeast data region by default. Enterprise customers can choose a different region when the workspace is created.",
+     "reference": "Workspaces created in the Asia-Pacific region are stored in the ap-southeast data region unless an Enterprise customer chose another region.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.57988566,
+     "retrieved_ids": [
+      "policy-privacy-apac:f5b55b29b24f",
+      "faq-data-apac:3a83bf9057c4",
+      "policy-security-apac:9877da3bd52a",
+      "policy-data-retention-apac:d4e6642fffba",
+      "howto-account-data-region:a5025fd1fb64"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2472,
+     "output_tokens": 235,
+     "latency_ms": 1713.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.834,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-065",
+     "doc_type": "faq",
+     "user_input": "In which data region are United States workspaces stored by default?",
+     "response": "Workspaces created in the United States are stored in the us-east data region by default. Enterprise customers can choose a different region when the workspace is created.",
+     "reference": "Workspaces created in the United States are stored in the us-east data region unless an Enterprise customer chose another region.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.46904126,
+     "retrieved_ids": [
+      "policy-privacy-us:c6579fbe4af9",
+      "faq-data-us:cc4685425535",
+      "policy-privacy-apac:f5b55b29b24f",
+      "howto-account-data-region:a5025fd1fb64",
+      "faq-data-uk:0986939796ae"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2194,
+     "output_tokens": 55,
+     "latency_ms": 1470.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8177,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-066",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes canned replies in Calderwick Desk?",
+     "response": "The lowest plan that includes canned replies in Calderwick Desk is the Starter plan, and any higher plan includes them too.",
+     "reference": "Canned replies are included in the Starter plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5684185,
+     "retrieved_ids": [
+      "faq-desk-canned-replies:fc9785e9cfa0",
+      "ref-desk-plans:c64a5a9c0115",
+      "howto-desk-canned-replies-create:17fe89b60996",
+      "ref-desk-limits:708bc7fe32e0",
+      "howto-desk-canned-replies-manage:619de0560c19"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3185,
+     "output_tokens": 203,
+     "latency_ms": 1531.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9667,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-067",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Desk show when the canned reply limit is reached?",
+     "response": "Calderwick Desk shows error DSK-4201, \"Canned reply limit reached,\" when you try to save a new canned reply and the workspace is already at its plan's maximum. The error code is listed as a plan limit error.",
+     "reference": "Calderwick Desk shows error DSK-4201 and does not save the new canned reply.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.65755934,
+     "retrieved_ids": [
+      "ts-dsk-4201:8ec8eb6fa300",
+      "faq-desk-canned-replies:fc9785e9cfa0",
+      "ref-desk-error-codes:1a19b8f64852",
+      "howto-desk-canned-replies-manage:619de0560c19",
+      "ts-dsk-4301:e7dc3ab6cdc3"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3147,
+     "output_tokens": 293,
+     "latency_ms": 1898.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7752,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-068",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes forwarding addresses in Calderwick Desk?",
+     "response": "The lowest plan that includes forwarding addresses is Starter, and they are available on Starter and higher plans.",
+     "reference": "Forwarding addresses are included in the Starter plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.56412196,
+     "retrieved_ids": [
+      "faq-desk-forwarding-addresses:044c04fcbbac",
+      "howto-desk-forwarding-addresses-create:ddb9c0da4a28",
+      "ref-desk-plans:c64a5a9c0115",
+      "howto-desk-forwarding-addresses-manage:49a20412c251",
+      "ts-dsk-4208:a89d3729bb8d"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3237,
+     "output_tokens": 228,
+     "latency_ms": 1812.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7704,
+      "context_precision": 0.95,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-069",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Desk show when the forwarding address limit is reached?",
+     "response": "Calderwick Desk shows error DSK-4208, \"Forwarding address limit reached,\" and does not save the new forwarding address. Existing forwarding addresses keep working while you are at the limit.",
+     "reference": "Calderwick Desk shows error DSK-4208 and does not save the new forwarding address.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6413342,
+     "retrieved_ids": [
+      "ts-dsk-4208:a89d3729bb8d",
+      "faq-desk-forwarding-addresses:044c04fcbbac",
+      "ref-desk-error-codes:1a19b8f64852",
+      "ts-dsk-4908:6da6895fd333",
+      "howto-desk-forwarding-addresses-create:ddb9c0da4a28"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3233,
+     "output_tokens": 274,
+     "latency_ms": 1561.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8312,
+      "context_precision": 0.95,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-070",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes shared inboxes in Calderwick Desk?",
+     "response": "The lowest plan that includes shared inboxes in Calderwick Desk is the Starter plan, and every plan above it includes them too.",
+     "reference": "Shared inboxes are included in the Starter plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.573375,
+     "retrieved_ids": [
+      "faq-desk-shared-inboxes:3a54274d5ea6",
+      "ref-desk-plans:c64a5a9c0115",
+      "ref-desk-limits:708bc7fe32e0",
+      "howto-desk-shared-inboxes-create:33c45982bc09",
+      "howto-desk-shared-inboxes-manage:d26404aaef46"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3243,
+     "output_tokens": 183,
+     "latency_ms": 1656.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9811,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-071",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes SLA timers in Calderwick Desk?",
+     "response": "The lowest plan that includes SLA timers in Calderwick Desk is the Business plan. Plans above Business also include them.",
+     "reference": "SLA timers are included in the Business plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5532591,
+     "retrieved_ids": [
+      "faq-desk-sla-timers:76dc2ee7312a",
+      "howto-desk-sla-timers-create:52a82bc2c984",
+      "ref-desk-plans:c64a5a9c0115",
+      "ts-dsk-4503:0b1f01480a5c",
+      "howto-desk-sla-timers-manage:6ddf4a294503"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3080,
+     "output_tokens": 191,
+     "latency_ms": 2282.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9703,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-072",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes satisfaction surveys in Calderwick Desk?",
+     "response": "The lowest plan that includes satisfaction surveys is the Team plan, and higher plans include them too. Starter does not offer satisfaction surveys at all.",
+     "reference": "Satisfaction surveys are included in the Team plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.53443485,
+     "retrieved_ids": [
+      "faq-desk-surveys:34189a760957",
+      "howto-desk-surveys-create:a31c4cab843e",
+      "ref-desk-plans:c64a5a9c0115",
+      "howto-desk-surveys-manage:5e501de0031a",
+      "ref-desk-limits:708bc7fe32e0"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3298,
+     "output_tokens": 60,
+     "latency_ms": 2740.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6601,
+      "context_precision": 0.95,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-073",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes ticket tags in Calderwick Desk?",
+     "response": "The lowest plan that includes ticket tags in Calderwick Desk is the Starter plan.",
+     "reference": "Ticket tags are included in the Starter plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.52043796,
+     "retrieved_ids": [
+      "faq-desk-ticket-tags:4ee655318fdf",
+      "howto-desk-ticket-tags-create:7354255f78d4",
+      "ref-desk-plans:c64a5a9c0115",
+      "ts-dsk-4406:8d415273571e",
+      "howto-desk-ticket-tags-manage:6fcd4d6ebd00"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3086,
+     "output_tokens": 156,
+     "latency_ms": 1411.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9805,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-074",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes approval steps in Calderwick Flow?",
+     "response": "The lowest plan that includes approval steps in Calderwick Flow is the Business plan. Approval steps are included in the Business plan and higher.",
+     "reference": "Approval steps are included in the Business plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.50029594,
+     "retrieved_ids": [
+      "faq-flow-approvals:628ee25f8277",
+      "ref-flow-plans:1686f2bfed44",
+      "howto-flow-approvals-create:c8c85fa51d77",
+      "rn-flow-2026-09:dc06e7335409",
+      "rn-flow-2026-01:350f5a42885c"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2695,
+     "output_tokens": 55,
+     "latency_ms": 923.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9499,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-075",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes custom connectors in Calderwick Flow?",
+     "response": "The lowest plan that includes custom connectors in Calderwick Flow is the Business plan, and higher plans include them too.",
+     "reference": "Custom connectors are included in the Business plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.51672745,
+     "retrieved_ids": [
+      "faq-flow-connectors:8d82a1d4a408",
+      "ref-flow-plans:1686f2bfed44",
+      "howto-flow-connectors-create:bc634f27b1ac",
+      "ts-flw-4204:a00bf8929145",
+      "howto-flow-connectors-manage:82bbdf401f27"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3078,
+     "output_tokens": 305,
+     "latency_ms": 3255.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9928,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-076",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Flow show when the custom connector limit is reached?",
+     "response": "Calderwick Flow shows error FLW-4204, with the message \"Custom connector limit reached\". When this happens, the new custom connector is not saved.",
+     "reference": "Calderwick Flow shows error FLW-4204 and does not save the new custom connector.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.71872056,
+     "retrieved_ids": [
+      "ts-flw-4204:a00bf8929145",
+      "faq-flow-connectors:8d82a1d4a408",
+      "ts-flw-4904:3159dbe74173",
+      "howto-flow-connectors-manage:82bbdf401f27",
+      "howto-flow-connectors-create:bc634f27b1ac"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2940,
+     "output_tokens": 269,
+     "latency_ms": 2689.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8473,
+      "context_precision": 0.8667,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-077",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Flow show when the recipe folder limit is reached?",
+     "response": "Calderwick Flow shows error FLW-4208, \"Recipe folder limit reached,\" and does not save the new recipe folder. Existing recipe folders keep working.",
+     "reference": "Calderwick Flow shows error FLW-4208 and does not save the new recipe folder.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.7031609,
+     "retrieved_ids": [
+      "ts-flw-4208:8304ad1b9e37",
+      "faq-flow-folders:78cdc568f352",
+      "ts-flw-4201:c4e3db8c1c00",
+      "ts-flw-4908:8f44b0a90385",
+      "howto-flow-folders-create:5ddec342ce01"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2990,
+     "output_tokens": 228,
+     "latency_ms": 1991.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.858,
+      "context_precision": 0.8667,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-078",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Insights show when the data source limit is reached?",
+     "response": "Calderwick Insights shows error INS-4203, \"Data source limit reached,\" when a workspace has reached its data source limit. It does not save the new data source, but existing data sources keep working.",
+     "reference": "Calderwick Insights shows error INS-4203 and does not save the new data source.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6524354,
+     "retrieved_ids": [
+      "ts-ins-4203:e080ec85f143",
+      "faq-insights-data-sources:b42c21e5aaae",
+      "ts-ins-4503:7d8b68cbf5be",
+      "ref-insights-error-codes:63aa66aa39e1",
+      "howto-insights-data-sources-create:1d3c4b05f6e8"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3091,
+     "output_tokens": 276,
+     "latency_ms": 1991.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8756,
+      "context_precision": 0.8875,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-079",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes scheduled reports in Calderwick Insights?",
+     "response": "The lowest plan that includes scheduled reports in Calderwick Insights is the Team plan. The Starter plan does not offer them.",
+     "reference": "Scheduled reports are included in the Team plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5300385,
+     "retrieved_ids": [
+      "faq-insights-reports:eff62060a462",
+      "ref-insights-plans:635de36d91e5",
+      "howto-insights-reports-create:5b6cda2db3a4",
+      "ref-insights-limits:60d23d6eb599",
+      "howto-insights-reports-manage:f26e19cbfbb0"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3108,
+     "output_tokens": 257,
+     "latency_ms": 1794.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8623,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-080",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes invoice templates in Calderwick Pay?",
+     "response": "The lowest plan that includes invoice templates in Calderwick Pay is the Starter plan.",
+     "reference": "Invoice templates are included in the Starter plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.62045866,
+     "retrieved_ids": [
+      "faq-pay-invoice-templates:5316ee5c637c",
+      "howto-pay-invoice-templates-create:dc22a27cc9fa",
+      "ref-pay-plans:702ede01ad7e",
+      "ts-pay-4206:d6bf1d3ed3b0",
+      "howto-pay-invoice-templates-manage:2ed175536a60"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3093,
+     "output_tokens": 141,
+     "latency_ms": 1636.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9923,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-081",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Pay show when the invoice template limit is reached?",
+     "response": "Calderwick Pay shows error PAY-4206, \"Invoice template limit reached,\" and does not save the new invoice template. Existing invoice templates keep working while you are at the limit.",
+     "reference": "Calderwick Pay shows error PAY-4206 and does not save the new invoice template.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.7367073,
+     "retrieved_ids": [
+      "ts-pay-4206:d6bf1d3ed3b0",
+      "faq-pay-invoice-templates:5316ee5c637c",
+      "ts-pay-4406:1bf5ceb0fa33",
+      "ts-pay-4201:6406d20c27b2",
+      "howto-pay-invoice-templates-create:dc22a27cc9fa"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2967,
+     "output_tokens": 262,
+     "latency_ms": 1835.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8436,
+      "context_precision": 0.8667,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-082",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes currency ledgers in Calderwick Pay?",
+     "response": "The lowest plan that includes currency ledgers in Calderwick Pay is the Business plan. Starter and Team plans do not offer them.",
+     "reference": "Currency ledgers are included in the Business plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.53752494,
+     "retrieved_ids": [
+      "faq-pay-ledgers:c599d5b4b00e",
+      "ref-pay-plans:702ede01ad7e",
+      "howto-pay-ledgers-create:e3f2464edceb",
+      "howto-pay-ledgers-manage:9e1977d6a518",
+      "ref-pay-limits:cefbf3630be1"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3162,
+     "output_tokens": 196,
+     "latency_ms": 1515.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8268,
+      "context_precision": 0.95,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-083",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Pay show when the currency ledger limit is reached?",
+     "response": "Calderwick Pay shows error PAY-4204, \"Currency ledger limit reached,\" when the workspace already has the maximum number of currency ledgers for its plan. The new currency ledger is not saved, but existing ones keep working.",
+     "reference": "Calderwick Pay shows error PAY-4204 and does not save the new currency ledger.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6556677,
+     "retrieved_ids": [
+      "ts-pay-4204:61f592e7d806",
+      "ts-pay-4904:b6811f074a97",
+      "faq-pay-ledgers:c599d5b4b00e",
+      "howto-pay-ledgers-manage:9e1977d6a518",
+      "ref-pay-error-codes:3625f19a17c4"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3161,
+     "output_tokens": 267,
+     "latency_ms": 1805.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7694,
+      "context_precision": 0.7556,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-084",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Pay show when the payment link limit is reached?",
+     "response": "Calderwick Pay shows error PAY-4208, \"Payment link limit reached,\" when you try to save a new payment link. Existing payment links keep working while you are at the limit.",
+     "reference": "Calderwick Pay shows error PAY-4208 and does not save the new payment link.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6546769,
+     "retrieved_ids": [
+      "ts-pay-4208:a7f110089c92",
+      "ts-pay-4908:022b1768f73a",
+      "faq-pay-payment-links:6f2fbe041664",
+      "ref-pay-error-codes:3625f19a17c4",
+      "ref-pay-error-codes:39ac6cadf73f"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2812,
+     "output_tokens": 256,
+     "latency_ms": 1854.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8288,
+      "context_precision": 0.8042,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-085",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Pay show when the tax profile limit is reached?",
+     "response": "Calderwick Pay shows error PAY-4203, \"Tax profile limit reached,\" when your workspace already has the maximum number of tax profiles allowed by its plan. It does not save the new tax profile, but existing tax profiles keep working.",
+     "reference": "Calderwick Pay shows error PAY-4203 and does not save the new tax profile.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6582017,
+     "retrieved_ids": [
+      "ts-pay-4203:15ba76312339",
+      "ts-pay-4503:1b2974b79a9e",
+      "faq-pay-tax-profiles:cd77ce4cdf6f",
+      "ref-pay-error-codes:3625f19a17c4",
+      "howto-pay-tax-profiles-manage:e867b04b710a"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3093,
+     "output_tokens": 278,
+     "latency_ms": 1979.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7526,
+      "context_precision": 0.8056,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-086",
+     "doc_type": "faq",
+     "user_input": "What is the refund window for a new subscription in the Asia-Pacific region?",
+     "response": "Customers in the Asia-Pacific region can request a refund within 21 days of the first payment for a new subscription.",
+     "reference": "Customers in the Asia-Pacific region can ask within 21 days of the first payment for a new subscription.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6803953,
+     "retrieved_ids": [
+      "faq-refunds-apac:95efcd2f64b6",
+      "policy-refund-apac:0c7a6518e4c8",
+      "faq-refunds-eu:ca452822568e",
+      "policy-refund-eu:4917141b44eb",
+      "faq-refunds-us:6d6ae3e73007"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2267,
+     "output_tokens": 138,
+     "latency_ms": 2322.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8879,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-087",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Vault show when the legal hold limit is reached?",
+     "response": "Calderwick Vault shows error VLT-4204, \"Legal hold limit reached,\" and does not save the new legal hold. On the Enterprise plan, the limit is 100 legal holds, and legal holds are not available on the Starter, Team, or Business plans. Existing legal holds keep working while the workspace is at its limit.",
+     "reference": "Calderwick Vault shows error VLT-4204 and does not save the new legal hold.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6249565,
+     "retrieved_ids": [
+      "ref-vault-error-codes:80c91ed54a22",
+      "ts-vlt-4204:53aa5d26054c",
+      "faq-vault-legal-holds:4e2094a3ef42",
+      "ts-vlt-4904:8b2380c3724b",
+      "howto-vault-legal-holds-create:c8dd31348f9b"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3102,
+     "output_tokens": 503,
+     "latency_ms": 2731.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7423,
+      "context_precision": 0.95,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-088",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Vault show when the share link limit is reached?",
+     "response": "Calderwick Vault shows error VLT-4202, \"Share link limit reached,\" and does not save the new share link. Existing share links keep working while the workspace is at its limit.",
+     "reference": "Calderwick Vault shows error VLT-4202 and does not save the new share link.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.65741014,
+     "retrieved_ids": [
+      "ts-vlt-4202:6e8bb2b1b44d",
+      "faq-vault-share-links:74052f2c4700",
+      "ref-vault-error-codes:80c91ed54a22",
+      "ts-vlt-4402:46c4a817728c",
+      "howto-vault-share-links-create:3c2e02ff735e"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2971,
+     "output_tokens": 272,
+     "latency_ms": 1942.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8665,
+      "context_precision": 0.95,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-089",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Vault show when the shared folder limit is reached?",
+     "response": "Calderwick Vault shows error VLT-4201 (Shared folder limit reached) and does not save the new shared folder.",
+     "reference": "Calderwick Vault shows error VLT-4201 and does not save the new shared folder.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6559966,
+     "retrieved_ids": [
+      "ref-vault-error-codes:80c91ed54a22",
+      "ts-vlt-4201:c5e6626bdc14",
+      "faq-vault-shared-folders:64463c3db18a",
+      "ref-vault-error-codes:f9fd52b543cf",
+      "howto-vault-shared-folders-create:d94022a148fa"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2848,
+     "output_tokens": 217,
+     "latency_ms": 1815.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.821,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-090",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Vault show when the signature request limit is reached?",
+     "response": "Calderwick Vault shows error VLT-4205 (\"Signature request limit reached\") when the workspace has reached its signature request limit. It does not save the new signature request, while existing ones keep working.",
+     "reference": "Calderwick Vault shows error VLT-4205 and does not save the new signature request.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.63773465,
+     "retrieved_ids": [
+      "ts-vlt-4205:63bc77f4b11d",
+      "faq-vault-signatures:1baf3b35ab12",
+      "howto-vault-signatures-create:7043b7668d48",
+      "ref-vault-error-codes:80c91ed54a22",
+      "ts-vlt-4305:000f3c4ae44d"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3073,
+     "output_tokens": 74,
+     "latency_ms": 1060.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8872,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-091",
+     "doc_type": "faq",
+     "user_input": "What is the lowest plan that includes spaces in Calderwick Vault?",
+     "response": "The lowest plan that includes spaces in Calderwick Vault is the Starter plan, and higher plans include them too.",
+     "reference": "Spaces are included in the Starter plan and higher.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5064347,
+     "retrieved_ids": [
+      "faq-vault-spaces:afe65c4a54e9",
+      "ref-vault-plans:6285b31f6a8c",
+      "ref-vault-limits:dfffba5cc364",
+      "howto-vault-spaces-create:5001374b0682",
+      "howto-vault-spaces-manage:67371b6c73ce"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2999,
+     "output_tokens": 210,
+     "latency_ms": 2171.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.987,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-092",
+     "doc_type": "faq",
+     "user_input": "Which error does Calderwick Vault show when the upload rule limit is reached?",
+     "response": "Calderwick Vault shows error VLT-4207, \"Upload rule limit reached,\" and does not save the new upload rule. Existing upload rules keep working while you are at the limit.",
+     "reference": "Calderwick Vault shows error VLT-4207 and does not save the new upload rule.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.662728,
+     "retrieved_ids": [
+      "ts-vlt-4207:8b0395a6f85f",
+      "ts-vlt-4507:1a116857464e",
+      "faq-vault-upload-rules:e4f64e20ed19",
+      "ref-vault-error-codes:80c91ed54a22",
+      "howto-vault-upload-rules-create:7261bf2752ef"
+     ],
+     "reference_doc_rank": 3,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3067,
+     "output_tokens": 211,
+     "latency_ms": 1724.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8598,
+      "context_precision": 0.8042,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-093",
+     "doc_type": "release-note",
+     "user_input": "When was version 2025.12 of Calderwick Desk released?",
+     "response": "Version 2025.12 of Calderwick Desk was released on 2025-12-04. It reached every data region within 2 days, starting with eu-central.",
+     "reference": "Version 2025.12 of Calderwick Desk was released on 2025-12-04.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.54277694,
+     "retrieved_ids": [
+      "rn-desk-2025-12:8d1a2b497568",
+      "rn-insights-2025-12:cdbc9986a0dc",
+      "rn-vault-2025-12:af7160a84e66",
+      "rn-desk-2026-02:80cef1d7c411",
+      "rn-desk-2026-07:76004eaa289e"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2142,
+     "output_tokens": 56,
+     "latency_ms": 1054.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7965,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-094",
+     "doc_type": "release-note",
+     "user_input": "In version 2025.12 of Calderwick Desk, what did the Team plan limit for shared inboxes increase to?",
+     "response": "In version 2025.12 of Calderwick Desk, the Team plan limit for shared inboxes increased from 2 to 5.",
+     "reference": "The Team plan limit for shared inboxes increased from 2 to 5.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.64248693,
+     "retrieved_ids": [
+      "rn-desk-2025-12:8d1a2b497568",
+      "faq-desk-shared-inboxes:3a54274d5ea6",
+      "rn-desk-2026-05:f0e2bda3dc21",
+      "rn-desk-2026-02:80cef1d7c411",
+      "ref-desk-limits:708bc7fe32e0"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2566,
+     "output_tokens": 197,
+     "latency_ms": 1962.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9678,
+      "context_precision": 0.7,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-095",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.03 of Calderwick Desk, what did the Enterprise plan limit for macros increase to?",
+     "response": "The Enterprise plan limit for macros increased from 250 to 500 in version 2026.03.",
+     "reference": "The Enterprise plan limit for macros increased from 250 to 500.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6260025,
+     "retrieved_ids": [
+      "rn-desk-2026-03:38d62e253099",
+      "rn-desk-2026-11:98473cfd455d",
+      "rn-desk-2026-06:ab17c327bd8f",
+      "rn-desk-2026-07:76004eaa289e",
+      "rn-desk-2026-08:afc4dd6fdc0b"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2139,
+     "output_tokens": 96,
+     "latency_ms": 1396.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7651,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-096",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.06 of Calderwick Desk released?",
+     "response": "Version 2026.06 of Calderwick Desk was released on 2026-06-04. It reached every data region within 2 days, starting with ap-southeast.",
+     "reference": "Version 2026.06 of Calderwick Desk was released on 2026-06-04.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.58359134,
+     "retrieved_ids": [
+      "rn-desk-2026-02:80cef1d7c411",
+      "rn-desk-2026-06:ab17c327bd8f",
+      "rn-desk-2026-05:f0e2bda3dc21",
+      "rn-desk-2026-09:c0ca6eae579f",
+      "rn-desk-2026-08:afc4dd6fdc0b"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2143,
+     "output_tokens": 58,
+     "latency_ms": 1383.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7922,
+      "context_precision": 0.5,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-097",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.07 of Calderwick Desk released?",
+     "response": "Version 2026.07 of Calderwick Desk was released on 2026-07-15. It reached every data region within 4 days, starting with us-east.",
+     "reference": "Version 2026.07 of Calderwick Desk was released on 2026-07-15.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.585336,
+     "retrieved_ids": [
+      "rn-desk-2026-07:76004eaa289e",
+      "rn-desk-2026-09:c0ca6eae579f",
+      "rn-desk-2026-02:80cef1d7c411",
+      "rn-desk-2026-01:c75067598566",
+      "rn-desk-2026-05:f0e2bda3dc21"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2170,
+     "output_tokens": 55,
+     "latency_ms": 1030.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7859,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-098",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.09 of Calderwick Desk released?",
+     "response": "Version 2026.09 of Calderwick Desk was released on 2026-09-07. It reached every data region within 2 days, starting with eu-central.",
+     "reference": "Version 2026.09 of Calderwick Desk was released on 2026-09-07.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6050434,
+     "retrieved_ids": [
+      "rn-desk-2026-09:c0ca6eae579f",
+      "rn-desk-2026-07:76004eaa289e",
+      "rn-desk-2026-02:80cef1d7c411",
+      "rn-desk-2026-08:afc4dd6fdc0b",
+      "rn-desk-2026-05:f0e2bda3dc21"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2163,
+     "output_tokens": 56,
+     "latency_ms": 1153.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7888,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-099",
+     "doc_type": "release-note",
+     "user_input": "In version 2025.12 of Calderwick Flow, what did the Business plan limit for custom connectors increase to?",
+     "response": "In version 2025.12, the Business plan limit for custom connectors increased from 10 to 20.",
+     "reference": "The Business plan limit for custom connectors increased from 10 to 20.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.668849,
+     "retrieved_ids": [
+      "rn-flow-2025-12:3cda0b11abe3",
+      "faq-flow-connectors:8d82a1d4a408",
+      "ts-flw-4204:a00bf8929145",
+      "howto-flow-connectors-create:bc634f27b1ac",
+      "rn-flow-2026-08:eb8f5afe4e97"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2664,
+     "output_tokens": 102,
+     "latency_ms": 1354.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8216,
+      "context_precision": 0.8333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-100",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.01 of Calderwick Flow, what did the Business plan limit for approval steps increase to?",
+     "response": "In version 2026.01 of Calderwick Flow, the Business plan limit for approval steps increased from 10 to 20. The approval steps FAQ also gives the Business limit as 20.",
+     "reference": "The Business plan limit for approval steps increased from 10 to 20.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.64005923,
+     "retrieved_ids": [
+      "rn-flow-2026-01:350f5a42885c",
+      "rn-flow-2026-09:dc06e7335409",
+      "rn-flow-2026-04:ae69fee8e593",
+      "faq-flow-approvals:628ee25f8277",
+      "rn-flow-2026-02:265310c15613"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2254,
+     "output_tokens": 70,
+     "latency_ms": 1219.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9548,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-101",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.03 of Calderwick Flow released?",
+     "response": "Version 2026.03 of Calderwick Flow was released on 2026-03-13. It reached every data region within 2 days, starting with ap-southeast.",
+     "reference": "Version 2026.03 of Calderwick Flow was released on 2026-03-13.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5937386,
+     "retrieved_ids": [
+      "rn-flow-2026-03:2a39eb414a89",
+      "rn-flow-2026-07:cdcb61525976",
+      "rn-flow-2026-09:dc06e7335409",
+      "rn-flow-2026-06:566c50d8c84a",
+      "rn-flow-2026-02:265310c15613"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2113,
+     "output_tokens": 58,
+     "latency_ms": 1169.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8066,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-102",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.06 of Calderwick Flow, what did the Business plan limit for scheduled runs increase to?",
+     "response": "The Business plan limit for scheduled runs increased from 40 to 80 in version 2026.06. The current limit for Business plans is 80 scheduled runs.",
+     "reference": "The Business plan limit for scheduled runs increased from 40 to 80.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6265651,
+     "retrieved_ids": [
+      "rn-flow-2026-06:566c50d8c84a",
+      "rn-flow-2026-01:350f5a42885c",
+      "rn-flow-2026-09:dc06e7335409",
+      "faq-flow-schedules:acd3e41497a1",
+      "rn-flow-2026-02:265310c15613"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2311,
+     "output_tokens": 60,
+     "latency_ms": 1188.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7311,
+      "context_precision": 0.75,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-103",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.02 of Calderwick Insights, what did the Starter plan limit for export jobs increase to?",
+     "response": "The Starter plan limit for export jobs increased from 2 to 5 in version 2026.02 of Calderwick Insights.",
+     "reference": "The Starter plan limit for export jobs increased from 2 to 5.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5713676,
+     "retrieved_ids": [
+      "rn-insights-2026-02:0fcf96844254",
+      "rn-insights-2026-01:994c16e87487",
+      "rn-pay-2026-02:dc6cec4ba13d",
+      "rn-insights-2026-05:b7f4e5643b53",
+      "rn-insights-2026-10:7d91d5755255"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2122,
+     "output_tokens": 45,
+     "latency_ms": 1041.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9342,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-104",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.03 of Calderwick Insights released?",
+     "response": "Version 2026.03 of Calderwick Insights was released on 2026-03-19. It reached every data region within 2 days, starting with eu-central.",
+     "reference": "Version 2026.03 of Calderwick Insights was released on 2026-03-19.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.57246256,
+     "retrieved_ids": [
+      "rn-insights-2026-03:9504f0b80802",
+      "rn-insights-2026-09:df97cf4e8ca4",
+      "rn-insights-2026-07:1b7bf3a5cb4c",
+      "rn-insights-2026-04:6d1c6f57e506",
+      "rn-insights-2026-05:b7f4e5643b53"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2107,
+     "output_tokens": 56,
+     "latency_ms": 1258.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7752,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-105",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.04 of Calderwick Insights, what did the Team plan limit for segments increase to?",
+     "response": "In version 2026.04, the Team plan limit for segments increased from 25 to 50.",
+     "reference": "The Team plan limit for segments increased from 25 to 50.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.65800726,
+     "retrieved_ids": [
+      "rn-insights-2026-04:6d1c6f57e506",
+      "rn-insights-2026-08:cd1cc2548307",
+      "rn-insights-2026-09:df97cf4e8ca4",
+      "rn-insights-2026-07:1b7bf3a5cb4c",
+      "rn-insights-2026-05:b7f4e5643b53"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2117,
+     "output_tokens": 109,
+     "latency_ms": 1272.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8193,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-106",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.07 of Calderwick Insights released?",
+     "response": "Version 2026.07 of Calderwick Insights was released on 2026-07-26. It reached every data region within 3 days, starting with ap-southeast.",
+     "reference": "Version 2026.07 of Calderwick Insights was released on 2026-07-26.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.58535093,
+     "retrieved_ids": [
+      "rn-insights-2026-07:1b7bf3a5cb4c",
+      "rn-insights-2026-09:df97cf4e8ca4",
+      "rn-insights-2026-05:b7f4e5643b53",
+      "rn-insights-2026-04:6d1c6f57e506",
+      "rn-insights-2026-01:994c16e87487"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2105,
+     "output_tokens": 58,
+     "latency_ms": 1037.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7893,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-107",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.08 of Calderwick Insights released?",
+     "response": "Version 2026.08 of Calderwick Insights was released on 2026-08-04. It reached every data region within 4 days, starting with uk-south.",
+     "reference": "Version 2026.08 of Calderwick Insights was released on 2026-08-04.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5847414,
+     "retrieved_ids": [
+      "rn-insights-2026-08:cd1cc2548307",
+      "rn-insights-2026-09:df97cf4e8ca4",
+      "rn-insights-2026-07:1b7bf3a5cb4c",
+      "rn-insights-2026-06:cb69c56f157e",
+      "rn-insights-2026-05:b7f4e5643b53"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2092,
+     "output_tokens": 56,
+     "latency_ms": 1429.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7854,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-108",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.09 of Calderwick Insights, what did the Team plan limit for alerts increase to?",
+     "response": "The Team plan limit for alerts increased from 5 to 10 in version 2026.09.",
+     "reference": "The Team plan limit for alerts increased from 5 to 10.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6528338,
+     "retrieved_ids": [
+      "rn-insights-2026-09:df97cf4e8ca4",
+      "rn-insights-2026-04:6d1c6f57e506",
+      "rn-insights-2026-05:b7f4e5643b53",
+      "rn-insights-2026-08:cd1cc2548307",
+      "rn-insights-2026-01:994c16e87487"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2126,
+     "output_tokens": 34,
+     "latency_ms": 1271.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8263,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-109",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.11 of Calderwick Insights released?",
+     "response": "Version 2026.11 of Calderwick Insights was released on 2026-11-09. It reached every data region within 4 days, starting with ap-southeast.",
+     "reference": "Version 2026.11 of Calderwick Insights was released on 2026-11-09.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.59761375,
+     "retrieved_ids": [
+      "rn-insights-2026-11:53fe74021ac3",
+      "rn-insights-2026-07:1b7bf3a5cb4c",
+      "rn-insights-2026-05:b7f4e5643b53",
+      "rn-insights-2026-09:df97cf4e8ca4",
+      "rn-insights-2026-01:994c16e87487"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2089,
+     "output_tokens": 58,
+     "latency_ms": 1177.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.794,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-110",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.02 of Calderwick Pay released?",
+     "response": "Version 2026.02 of Calderwick Pay was released on 2026-02-12. It reached every data region within 5 days, starting with ap-southeast.",
+     "reference": "Version 2026.02 of Calderwick Pay was released on 2026-02-12.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6075106,
+     "retrieved_ids": [
+      "rn-pay-2026-02:dc6cec4ba13d",
+      "rn-pay-2026-07:4f25867db6ed",
+      "rn-pay-2026-01:92d8deb1a2b6",
+      "rn-pay-2026-05:4e4e369daf97",
+      "rn-pay-2026-03:add3ec13b931"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2110,
+     "output_tokens": 58,
+     "latency_ms": 1460.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8045,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-111",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.08 of Calderwick Pay released?",
+     "response": "Version 2026.08 of Calderwick Pay was released on 2026-08-13. It reached every data region within 4 days, starting with ap-southeast.",
+     "reference": "Version 2026.08 of Calderwick Pay was released on 2026-08-13.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6060223,
+     "retrieved_ids": [
+      "rn-pay-2026-08:67c2780e42ed",
+      "rn-pay-2026-07:4f25867db6ed",
+      "rn-pay-2026-01:92d8deb1a2b6",
+      "rn-pay-2026-05:4e4e369daf97",
+      "rn-pay-2026-10:adaccd6068a6"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2116,
+     "output_tokens": 58,
+     "latency_ms": 1484.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7993,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-112",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.10 of Calderwick Pay, what did the Business plan limit for invoice templates increase to?",
+     "response": "In version 2026.10, the Business plan limit for invoice templates increased from 20 to 40.",
+     "reference": "The Business plan limit for invoice templates increased from 20 to 40.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.63329065,
+     "retrieved_ids": [
+      "ts-pay-4206:d6bf1d3ed3b0",
+      "rn-pay-2026-10:adaccd6068a6",
+      "rn-pay-2026-05:4e4e369daf97",
+      "rn-pay-2026-08:67c2780e42ed",
+      "faq-pay-invoice-templates:5316ee5c637c"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2512,
+     "output_tokens": 149,
+     "latency_ms": 1332.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.828,
+      "context_precision": 0.45,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-113",
+     "doc_type": "release-note",
+     "user_input": "When was version 2025.12 of Calderwick Vault released?",
+     "response": "Version 2025.12 of Calderwick Vault was released on 2025-12-19. It reached every data region within 4 days, starting with uk-south.",
+     "reference": "Version 2025.12 of Calderwick Vault was released on 2025-12-19.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.60759896,
+     "retrieved_ids": [
+      "rn-vault-2025-12:af7160a84e66",
+      "rn-vault-2026-05:d9b2f62055d0",
+      "rn-vault-2026-11:c79bf574d75a",
+      "rn-vault-2026-02:aef6e683ddba",
+      "rn-vault-2026-10:cfef102ed2e3"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2125,
+     "output_tokens": 56,
+     "latency_ms": 1581.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7941,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-114",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.01 of Calderwick Vault, what did the Enterprise plan limit for signature requests increase to?",
+     "response": "In version 2026.01, the Enterprise plan limit for signature requests increased from 200 to 400.",
+     "reference": "The Enterprise plan limit for signature requests increased from 200 to 400.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.643026,
+     "retrieved_ids": [
+      "rn-vault-2026-01:6b290f85155f",
+      "rn-vault-2026-04:8c942f0eb9db",
+      "rn-vault-2026-09:b2168f88f87a",
+      "faq-vault-signatures:1baf3b35ab12",
+      "rn-vault-2026-08:2186a61e1367"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2262,
+     "output_tokens": 137,
+     "latency_ms": 1294.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8219,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-115",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.03 of Calderwick Vault released?",
+     "response": "Version 2026.03 of Calderwick Vault was released on 2026-03-11. It reached every data region within 5 days, starting with uk-south.",
+     "reference": "Version 2026.03 of Calderwick Vault was released on 2026-03-11.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6038294,
+     "retrieved_ids": [
+      "rn-vault-2026-03:c7c77a23a408",
+      "rn-vault-2026-11:c79bf574d75a",
+      "rn-vault-2026-09:b2168f88f87a",
+      "rn-vault-2026-10:cfef102ed2e3",
+      "rn-vault-2026-04:8c942f0eb9db"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2124,
+     "output_tokens": 56,
+     "latency_ms": 963.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7923,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-116",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.04 of Calderwick Vault released?",
+     "response": "Version 2026.04 of Calderwick Vault was released on 2026-04-06. It reached every data region within 4 days, starting with uk-south.",
+     "reference": "Version 2026.04 of Calderwick Vault was released on 2026-04-06.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.62916434,
+     "retrieved_ids": [
+      "rn-vault-2026-04:8c942f0eb9db",
+      "rn-vault-2026-09:b2168f88f87a",
+      "rn-vault-2026-06:c69dbb2da616",
+      "rn-vault-2026-11:c79bf574d75a",
+      "rn-vault-2026-10:cfef102ed2e3"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2124,
+     "output_tokens": 56,
+     "latency_ms": 1132.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8037,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-117",
+     "doc_type": "release-note",
+     "user_input": "When was version 2026.06 of Calderwick Vault released?",
+     "response": "Version 2026.06 of Calderwick Vault was released on 2026-06-21. It reached every data region within 5 days, starting with uk-south.",
+     "reference": "Version 2026.06 of Calderwick Vault was released on 2026-06-21.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.63348174,
+     "retrieved_ids": [
+      "rn-vault-2026-06:c69dbb2da616",
+      "rn-vault-2026-11:c79bf574d75a",
+      "rn-vault-2026-04:8c942f0eb9db",
+      "rn-vault-2026-09:b2168f88f87a",
+      "rn-vault-2026-10:cfef102ed2e3"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2124,
+     "output_tokens": 56,
+     "latency_ms": 1046.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7987,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-118",
+     "doc_type": "release-note",
+     "user_input": "In version 2026.06 of Calderwick Vault, what did the Team plan limit for share links increase to?",
+     "response": "In version 2026.06, the Team plan limit for share links increased from 25 to 50.",
+     "reference": "The Team plan limit for share links increased from 25 to 50.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.65504515,
+     "retrieved_ids": [
+      "rn-vault-2026-06:c69dbb2da616",
+      "rn-vault-2026-01:6b290f85155f",
+      "faq-vault-share-links:74052f2c4700",
+      "rn-vault-2026-09:b2168f88f87a",
+      "rn-vault-2026-10:cfef102ed2e3"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2275,
+     "output_tokens": 192,
+     "latency_ms": 1621.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8259,
+      "context_precision": 0.8333,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-119",
+     "doc_type": "policy",
+     "user_input": "What late fee applies to unpaid balances in the Asia-Pacific region?",
+     "response": "Unpaid balances in the Asia-Pacific region accrue a late fee of 1.5% per month.",
+     "reference": "Unpaid balances accrue a late fee of 1.5% per month.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.3785678,
+     "retrieved_ids": [
+      "policy-billing-apac:74581b0c320d",
+      "policy-sla-apac:4cd6fa4ff3f3",
+      "faq-billing-apac:44637e1d074f",
+      "policy-refund-apac:0c7a6518e4c8",
+      "faq-refunds-apac:95efcd2f64b6"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2576,
+     "output_tokens": 38,
+     "latency_ms": 967.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.954,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-120",
+     "doc_type": "policy",
+     "user_input": "What late fee applies to unpaid balances in the European Union?",
+     "response": "Unpaid balances in the European Union accrue a late fee of 1.0% per month.",
+     "reference": "Unpaid balances accrue a late fee of 1.0% per month.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.3147078,
+     "retrieved_ids": [
+      "policy-billing-eu:4d89cdecea56",
+      "policy-sla-eu:ba8b04204661",
+      "faq-billing-eu:bb183a251cbe",
+      "policy-billing-uk:8bd6519a4037",
+      "policy-refund-eu:4917141b44eb"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2657,
+     "output_tokens": 32,
+     "latency_ms": 938.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9278,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-121",
+     "doc_type": "policy",
+     "user_input": "Within how many days are invoices due for customers in the United Kingdom?",
+     "response": "Invoices for customers in the United Kingdom are due within 14 days.",
+     "reference": "Invoices are issued on the first day of each billing period and are due within 14 days.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.40927288,
+     "retrieved_ids": [
+      "policy-billing-uk:8bd6519a4037",
+      "faq-billing-uk:4e48dde20c32",
+      "howto-pay-reminders-create:7591144662fb",
+      "faq-refunds-uk:5be61d5de3b4",
+      "policy-sla-uk:60857c403823"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2595,
+     "output_tokens": 29,
+     "latency_ms": 889.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8745,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-122",
+     "doc_type": "policy",
+     "user_input": "What late fee applies to unpaid balances in the United Kingdom?",
+     "response": "Unpaid balances in the United Kingdom accrue a late fee of 1.0% per month.",
+     "reference": "Unpaid balances accrue a late fee of 1.0% per month.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.37459153,
+     "retrieved_ids": [
+      "policy-billing-uk:8bd6519a4037",
+      "policy-sla-uk:60857c403823",
+      "faq-billing-uk:4e48dde20c32",
+      "policy-refund-uk:9e8dd3507b8f",
+      "policy-cancellation-uk:9b8498e2560a"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2666,
+     "output_tokens": 35,
+     "latency_ms": 1021.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9562,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-123",
+     "doc_type": "policy",
+     "user_input": "In which currency are customers in the United States billed?",
+     "response": "Customers in the United States are billed in USD.",
+     "reference": "Customers in the United States are billed in USD.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4131673,
+     "retrieved_ids": [
+      "policy-billing-us:52a047b35797",
+      "faq-billing-us:3b49b7e40351",
+      "policy-refund-us:e96f7b00bea6",
+      "policy-billing-eu:4d89cdecea56",
+      "policy-billing-uk:8bd6519a4037"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2595,
+     "output_tokens": 18,
+     "latency_ms": 1097.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9793,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-124",
+     "doc_type": "policy",
+     "user_input": "What late fee applies to unpaid balances in the United States?",
+     "response": "Unpaid balances in the United States accrue a late fee of 1.5% per month.",
+     "reference": "Unpaid balances accrue a late fee of 1.5% per month.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.30271578,
+     "retrieved_ids": [
+      "policy-billing-us:52a047b35797",
+      "policy-sla-us:d054d720dd28",
+      "faq-billing-us:3b49b7e40351",
+      "policy-refund-us:e96f7b00bea6",
+      "policy-billing-apac:74581b0c320d"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2655,
+     "output_tokens": 31,
+     "latency_ms": 960.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9169,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-125",
+     "doc_type": "policy",
+     "user_input": "How many days before renewal must an annual plan be cancelled in the United Kingdom?",
+     "response": "An annual plan in the United Kingdom must be cancelled at least 14 days before the renewal date to avoid the next charge.",
+     "reference": "For customers in the United Kingdom, an annual plan must be cancelled at least 14 days before the renewal date to avoid the next charge.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5106831,
+     "retrieved_ids": [
+      "policy-cancellation-uk:9b8498e2560a",
+      "policy-cancellation-eu:d58dd333fead",
+      "policy-cancellation-us:04329590718d",
+      "faq-trials-uk:e40d1c714d90",
+      "policy-cancellation-apac:defeb24d5579"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2597,
+     "output_tokens": 44,
+     "latency_ms": 978.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7753,
+      "context_precision": 0.75,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-126",
+     "doc_type": "policy",
+     "user_input": "How many days before renewal must an annual plan be cancelled in the United States?",
+     "response": "For customers in the United States, an annual plan must be cancelled at least 30 days before the renewal date to avoid the next charge. Source 5 also states this cancellation timing for annual plans in the United States.",
+     "reference": "For customers in the United States, an annual plan must be cancelled at least 30 days before the renewal date to avoid the next charge.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5030447,
+     "retrieved_ids": [
+      "policy-cancellation-us:04329590718d",
+      "policy-cancellation-eu:d58dd333fead",
+      "policy-cancellation-uk:9b8498e2560a",
+      "policy-cancellation-apac:defeb24d5579",
+      "faq-trials-us:2671b3acf49d"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2583,
+     "output_tokens": 71,
+     "latency_ms": 1045.1,
+     "scores": {
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.7058,
+      "context_precision": 0.7,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-127",
+     "doc_type": "policy",
+     "user_input": "Which data region stores workspaces created in the Asia-Pacific region by default?",
+     "response": "Workspaces created in the Asia-Pacific region are stored in the ap-southeast data region by default. Enterprise customers can choose a different region when the workspace is created.",
+     "reference": "Workspaces created in the Asia-Pacific region are stored in the ap-southeast data region by default.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.56526744,
+     "retrieved_ids": [
+      "policy-privacy-apac:f5b55b29b24f",
+      "faq-data-apac:3a83bf9057c4",
+      "howto-account-data-region:a5025fd1fb64",
+      "policy-security-apac:9877da3bd52a",
+      "policy-data-retention-apac:d4e6642fffba"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2474,
+     "output_tokens": 241,
+     "latency_ms": 2062.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8401,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-128",
+     "doc_type": "policy",
+     "user_input": "Which data region stores workspaces created in the European Union by default?",
+     "response": "Workspaces created in the European Union are stored in the eu-central data region by default. Enterprise customers can choose a different region when the workspace is created.",
+     "reference": "Workspaces created in the European Union are stored in the eu-central data region by default.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4802237,
+     "retrieved_ids": [
+      "faq-data-eu:05de54d9749a",
+      "policy-privacy-eu:2d4c95ac54e5",
+      "howto-account-data-region:a5025fd1fb64",
+      "policy-privacy-apac:f5b55b29b24f",
+      "faq-data-uk:0986939796ae"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2207,
+     "output_tokens": 189,
+     "latency_ms": 2296.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7972,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-129",
+     "doc_type": "policy",
+     "user_input": "Which data region stores workspaces created in the United Kingdom by default?",
+     "response": "Workspaces created in the United Kingdom are stored in the uk-south data region by default. Enterprise customers can choose a different region when the workspace is created.",
+     "reference": "Workspaces created in the United Kingdom are stored in the uk-south data region by default.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.50358665,
+     "retrieved_ids": [
+      "faq-data-uk:0986939796ae",
+      "policy-privacy-uk:16be8fdf0067",
+      "howto-account-data-region:a5025fd1fb64",
+      "policy-privacy-us:c6579fbe4af9",
+      "policy-privacy-eu:2d4c95ac54e5"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2309,
+     "output_tokens": 58,
+     "latency_ms": 1501.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7908,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-130",
+     "doc_type": "policy",
+     "user_input": "Which data region stores workspaces created in the United States by default?",
+     "response": "Workspaces created in the United States are stored in the us-east data region by default. Enterprise customers can choose a different region when the workspace is created.",
+     "reference": "Workspaces created in the United States are stored in the us-east data region by default.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4664369,
+     "retrieved_ids": [
+      "howto-account-data-region:a5025fd1fb64",
+      "policy-privacy-us:c6579fbe4af9",
+      "faq-data-us:cc4685425535",
+      "policy-privacy-apac:f5b55b29b24f",
+      "faq-data-apac:3a83bf9057c4"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2207,
+     "output_tokens": 130,
+     "latency_ms": 1809.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8325,
+      "context_precision": 0.5833,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-131",
+     "doc_type": "policy",
+     "user_input": "How long does an approved refund take to reach the original payment method for customers in the Asia-Pacific region?",
+     "response": "Approved refunds reach the original payment method within 10 business days for customers in the Asia-Pacific region. This is stated in the current Asia-Pacific refund policy, which took effect on 2026-04-01.",
+     "reference": "Approved refunds are returned to the original payment method within 10 business days.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5801972,
+     "retrieved_ids": [
+      "faq-refunds-apac:95efcd2f64b6",
+      "policy-refund-apac:0c7a6518e4c8",
+      "faq-refunds-eu:ca452822568e",
+      "faq-refunds-us:6d6ae3e73007",
+      "faq-refunds-uk:5be61d5de3b4"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2143,
+     "output_tokens": 77,
+     "latency_ms": 1462.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9661,
+      "context_precision": 0.9167,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-132",
+     "doc_type": "policy",
+     "user_input": "Within how many days of the first payment can customers in the United Kingdom request a refund?",
+     "response": "Customers in the United Kingdom can request a refund within 14 days of the first payment for a new subscription. This is also stated in the United Kingdom refund FAQ.",
+     "reference": "Customers billed in the United Kingdom can request a refund within 14 days of the first payment for a new subscription.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6404574,
+     "retrieved_ids": [
+      "faq-refunds-uk:5be61d5de3b4",
+      "policy-refund-uk:9e8dd3507b8f",
+      "faq-refunds-eu:ca452822568e",
+      "policy-refund-eu:4917141b44eb",
+      "faq-refunds-us:6d6ae3e73007"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2251,
+     "output_tokens": 60,
+     "latency_ms": 1604.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6899,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-133",
+     "doc_type": "policy",
+     "user_input": "When does planned maintenance take place for the eu-central data region?",
+     "response": "Planned maintenance for the eu-central data region takes place on Sundays, 03:00 to 05:00 Central European Time, and is announced at least 5 days ahead. This applies to the current policy effective 2026-03-01 for customers in the European Union.",
+     "reference": "Planned maintenance for the eu-central data region takes place on Sundays, 03:00 to 05:00 Central European Time and is announced at least 5 days ahead.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4822709,
+     "retrieved_ids": [
+      "policy-sla-eu:ba8b04204661",
+      "policy-support-eu:558135d3c531",
+      "policy-sla-uk:60857c403823",
+      "policy-sla-us:d054d720dd28",
+      "policy-sla-apac:4cd6fa4ff3f3"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3156,
+     "output_tokens": 89,
+     "latency_ms": 1220.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8897,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-134",
+     "doc_type": "policy",
+     "user_input": "When does planned maintenance take place for the uk-south data region?",
+     "response": "For the uk-south data region, planned maintenance takes place on Sundays, 02:00 to 04:00 UK time. It is announced at least 5 days ahead.",
+     "reference": "Planned maintenance for the uk-south data region takes place on Sundays, 02:00 to 04:00 UK time and is announced at least 5 days ahead.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4766063,
+     "retrieved_ids": [
+      "policy-sla-uk:60857c403823",
+      "policy-sla-eu:ba8b04204661",
+      "policy-support-uk:f0cb79b10ec6",
+      "policy-sla-apac:4cd6fa4ff3f3",
+      "policy-sla-us:d054d720dd28"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3166,
+     "output_tokens": 230,
+     "latency_ms": 1857.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8862,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-135",
+     "doc_type": "policy",
+     "user_input": "When does planned maintenance take place for the us-east data region?",
+     "response": "Planned maintenance for the us-east data region takes place on Sundays, 02:00 to 04:00 Eastern Time, and is announced at least 5 days ahead.",
+     "reference": "Planned maintenance for the us-east data region takes place on Sundays, 02:00 to 04:00 Eastern Time and is announced at least 5 days ahead.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.47413778,
+     "retrieved_ids": [
+      "policy-sla-us:d054d720dd28",
+      "policy-sla-eu:ba8b04204661",
+      "policy-sla-apac:4cd6fa4ff3f3",
+      "policy-sla-uk:60857c403823",
+      "policy-support-us:101873063cd3"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3151,
+     "output_tokens": 59,
+     "latency_ms": 1049.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8832,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-136",
+     "doc_type": "policy",
+     "user_input": "During which hours is support available for customers in the European Union?",
+     "response": "Support for customers in the European Union is available Monday to Friday, 08:00 to 18:00 Central European Time. Support is closed on public holidays observed in the region.",
+     "reference": "Support for customers in the European Union is available Monday to Friday, 08:00 to 18:00 Central European Time.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6466307,
+     "retrieved_ids": [
+      "ref-support-hours-eu:9d3cad96c541",
+      "policy-support-eu:558135d3c531",
+      "faq-support-eu:440626dc1e02",
+      "ref-support-hours-uk:9a0be3139667",
+      "policy-support-uk:f0cb79b10ec6"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3020,
+     "output_tokens": 60,
+     "latency_ms": 1861.5,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8671,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-137",
+     "doc_type": "policy",
+     "user_input": "During which hours is support available for customers in the United Kingdom?",
+     "response": "Support for customers in the United Kingdom is available Monday to Friday, 08:00 to 18:00 UK time. Support is closed on public holidays observed in the region. Enterprise customers can reach an on-call engineer at any time for severity 1 issues.",
+     "reference": "Support for customers in the United Kingdom is available Monday to Friday, 08:00 to 18:00 UK time.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6566076,
+     "retrieved_ids": [
+      "policy-support-uk:f0cb79b10ec6",
+      "ref-support-hours-uk:9a0be3139667",
+      "faq-support-uk:5e94cd13c6ad",
+      "ref-support-hours-eu:9d3cad96c541",
+      "policy-support-eu:558135d3c531"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3030,
+     "output_tokens": 97,
+     "latency_ms": 1077.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8392,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-138",
+     "doc_type": "policy",
+     "user_input": "During which hours is support available for customers in the United States?",
+     "response": "Support for customers in the United States is available Monday to Friday, 08:00 to 20:00 Eastern Time. Support is closed on public holidays observed in the region. Enterprise customers can reach an on-call engineer at any time for severity 1 issues.",
+     "reference": "Support for customers in the United States is available Monday to Friday, 08:00 to 20:00 Eastern Time.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6295931,
+     "retrieved_ids": [
+      "policy-support-us:101873063cd3",
+      "ref-support-hours-us:a6bbca3f3646",
+      "faq-support-us:084574011394",
+      "ref-support-hours-eu:9d3cad96c541",
+      "ref-support-hours-uk:9a0be3139667"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2860,
+     "output_tokens": 94,
+     "latency_ms": 1420.8,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8511,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-139",
+     "doc_type": "reference",
+     "user_input": "How many API requests per minute does the Enterprise plan allow for Calderwick Desk?",
+     "response": "The Enterprise plan allows 6,000 requests per minute for the Calderwick Desk API. This limit applies per workspace.",
+     "reference": "Plan: Enterprise | Requests per minute: 6,000 | Burst in 10 seconds: 1,500",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.64662963,
+     "retrieved_ids": [
+      "ref-desk-api:10c39bd9ddf1",
+      "ref-insights-api:4fb8c742b569",
+      "ref-pay-api:17613420cec4",
+      "ref-desk-limits:708bc7fe32e0",
+      "rn-desk-2026-01:c75067598566"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2724,
+     "output_tokens": 191,
+     "latency_ms": 1812.1,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8733,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-140",
+     "doc_type": "reference",
+     "user_input": "How many API requests per minute does the Starter plan allow for Calderwick Flow?",
+     "response": "The Starter plan allows 30 requests per minute for the Calderwick Flow API.",
+     "reference": "Plan: Starter | Requests per minute: 30 | Burst in 10 seconds: 7",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6366301,
+     "retrieved_ids": [
+      "ref-flow-api:9ce2ee5ae62a",
+      "ref-insights-api:4fb8c742b569",
+      "ref-flow-limits:f50e0f5f0b7a",
+      "ref-flow-plans:1686f2bfed44",
+      "ref-desk-api:10c39bd9ddf1"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2968,
+     "output_tokens": 80,
+     "latency_ms": 1227.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9687,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-141",
+     "doc_type": "reference",
+     "user_input": "How many API requests per minute does the Business plan allow for Calderwick Pay?",
+     "response": "The Business plan allows 400 requests per minute for the Calderwick Pay API.",
+     "reference": "Plan: Business | Requests per minute: 400 | Burst in 10 seconds: 100",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.67242604,
+     "retrieved_ids": [
+      "ref-pay-api:17613420cec4",
+      "ref-insights-api:4fb8c742b569",
+      "ref-flow-api:9ce2ee5ae62a",
+      "ref-desk-api:10c39bd9ddf1",
+      "ref-vault-api:e2e5f5da012b"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2720,
+     "output_tokens": 31,
+     "latency_ms": 1023.4,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9745,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-142",
+     "doc_type": "reference",
+     "user_input": "What is the monthly price per seat of the Business plan in the European Union?",
+     "response": "The monthly price per seat for the Business plan in the European Union is €37. Prices in this region are in EUR and exclude VAT.",
+     "reference": "Plan: Business | Per seat per month: €37 | Per seat per year: €377",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4819805,
+     "retrieved_ids": [
+      "faq-billing-eu:bb183a251cbe",
+      "ref-pricing-eu:061eabc017a0",
+      "ref-pricing-uk:07b7b511f33d",
+      "ref-pricing-apac:148e9d08f4aa",
+      "faq-billing-uk:4e48dde20c32"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2262,
+     "output_tokens": 52,
+     "latency_ms": 1115.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8767,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-143",
+     "doc_type": "reference",
+     "user_input": "What is the monthly price per seat of the Business plan in the United Kingdom?",
+     "response": "The Business plan costs £33 per seat per month in the United Kingdom.",
+     "reference": "Plan: Business | Per seat per month: £33 | Per seat per year: £337",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.52645564,
+     "retrieved_ids": [
+      "ref-pricing-uk:07b7b511f33d",
+      "faq-billing-uk:4e48dde20c32",
+      "policy-billing-uk:8bd6519a4037",
+      "ref-pricing-eu:061eabc017a0",
+      "ref-pricing-apac:148e9d08f4aa"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2434,
+     "output_tokens": 230,
+     "latency_ms": 1734.9,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9591,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-144",
+     "doc_type": "reference",
+     "user_input": "What is the monthly price per seat of the Business plan in the United States?",
+     "response": "The Business plan costs $39 per seat per month in the United States, excluding sales tax. Prices are in USD for customers in the United States.",
+     "reference": "Plan: Business | Per seat per month: $39 | Per seat per year: $398",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.5031592,
+     "retrieved_ids": [
+      "ref-pricing-us:fd84dbb7d0a1",
+      "ref-pricing-apac:148e9d08f4aa",
+      "ref-pricing-uk:07b7b511f33d",
+      "ref-pricing-eu:061eabc017a0",
+      "faq-billing-us:3b49b7e40351"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2328,
+     "output_tokens": 52,
+     "latency_ms": 1326.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9056,
+      "context_precision": 0.7,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-145",
+     "doc_type": "reference",
+     "user_input": "How many Owners can a workspace have?",
+     "response": "A workspace has exactly one Owner.",
+     "reference": "A workspace has exactly one Owner.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.4157787,
+     "retrieved_ids": [
+      "howto-account-transfer-ownership:0e98e6a71c63",
+      "ref-roles:3b1557bc91d2",
+      "howto-account-delete-workspace:f6a9498d0649",
+      "ref-flow-limits:f50e0f5f0b7a",
+      "howto-account-workspace-url:1b887518141f"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2322,
+     "output_tokens": 17,
+     "latency_ms": 1310.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9638,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-146",
+     "doc_type": "reference",
+     "user_input": "What are the support hours for customers in the Asia-Pacific region?",
+     "response": "Support for Asia-Pacific customers is open Monday to Friday, 09:00 to 18:00 Australian Eastern Time. Support is closed on public holidays observed in the region, and Enterprise customers can reach an on-call engineer at any time for severity 1 issues.",
+     "reference": "Support for the Asia-Pacific region is open Monday to Friday, 09:00 to 18:00 Australian Eastern Time.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.661146,
+     "retrieved_ids": [
+      "policy-support-apac:dd352ccfc48d",
+      "ref-support-hours-apac:1a9854545f4a",
+      "faq-support-apac:315081be8a16",
+      "ref-support-hours-eu:9d3cad96c541",
+      "policy-sla-apac:4cd6fa4ff3f3"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2984,
+     "output_tokens": 99,
+     "latency_ms": 1285.0,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7754,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-147",
+     "doc_type": "reference",
+     "user_input": "What are the support hours for customers in the European Union?",
+     "response": "Support for customers in the European Union is open Monday to Friday, 08:00 to 18:00 Central European Time. Support is closed on public holidays observed in the region. Enterprise customers can reach an on-call engineer at any time for severity 1 issues.",
+     "reference": "Support for the European Union is open Monday to Friday, 08:00 to 18:00 Central European Time.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.65238726,
+     "retrieved_ids": [
+      "ref-support-hours-eu:9d3cad96c541",
+      "policy-support-eu:558135d3c531",
+      "faq-support-eu:440626dc1e02",
+      "ref-support-hours-uk:9a0be3139667",
+      "policy-support-uk:f0cb79b10ec6"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3019,
+     "output_tokens": 96,
+     "latency_ms": 1703.2,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7826,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-148",
+     "doc_type": "reference",
+     "user_input": "What are the support hours for customers in the United Kingdom?",
+     "response": "Support for customers in the United Kingdom is open Monday to Friday, 08:00 to 18:00 UK time. Support is closed on public holidays observed in the region. Enterprise customers can reach an on-call engineer at any time for severity 1 issues.",
+     "reference": "Support for the United Kingdom is open Monday to Friday, 08:00 to 18:00 UK time.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.6651593,
+     "retrieved_ids": [
+      "policy-support-uk:f0cb79b10ec6",
+      "ref-support-hours-uk:9a0be3139667",
+      "faq-support-uk:5e94cd13c6ad",
+      "ref-support-hours-eu:9d3cad96c541",
+      "policy-support-eu:558135d3c531"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3029,
+     "output_tokens": 97,
+     "latency_ms": 1239.3,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7442,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-149",
+     "doc_type": "reference",
+     "user_input": "What are the support hours for customers in the United States?",
+     "response": "Support for customers in the United States is open Monday to Friday, 08:00 to 20:00 Eastern Time. Enterprise customers can reach an on-call engineer at any time for severity 1 issues.",
+     "reference": "Support for the United States is open Monday to Friday, 08:00 to 20:00 Eastern Time.",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.63975024,
+     "retrieved_ids": [
+      "ref-support-hours-us:a6bbca3f3646",
+      "policy-support-us:101873063cd3",
+      "faq-support-us:084574011394",
+      "ref-support-hours-eu:9d3cad96c541",
+      "ref-support-hours-uk:9a0be3139667"
+     ],
+     "reference_doc_rank": 1,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 2859,
+     "output_tokens": 75,
+     "latency_ms": 1641.6,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6314,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    },
+    {
+     "id": "qa-150",
+     "doc_type": "reference",
+     "user_input": "How many upload rules can a workspace on the Team plan have in Calderwick Vault?",
+     "response": "A workspace on the Team plan can have up to 10 upload rules in Calderwick Vault. When the limit is reached, Calderwick Vault shows error VLT-4207 and does not save the new upload rule.",
+     "reference": "Item: Upload rules | Starter: Not available | Team: 10 | Business: 40 | Enterprise: 200",
+     "answered": true,
+     "status": "answered",
+     "reason": "",
+     "top_score": 0.69729286,
+     "retrieved_ids": [
+      "faq-vault-upload-rules:e4f64e20ed19",
+      "ref-vault-limits:dfffba5cc364",
+      "howto-vault-upload-rules-create:7261bf2752ef",
+      "ts-vlt-4207:8b0395a6f85f",
+      "ref-vault-plans:6285b31f6a8c"
+     ],
+     "reference_doc_rank": 2,
+     "value_in_context": true,
+     "value_in_answer": true,
+     "input_tokens": 3115,
+     "output_tokens": 259,
+     "latency_ms": 2435.7,
+     "scores": {
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9404,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+     }
+    }
+   ]
+  }
+ ]
+}

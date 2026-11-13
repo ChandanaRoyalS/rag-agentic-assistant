@@ -8,8 +8,7 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–10 complete; Step 11 (RAGAS evaluation) built and
-> verified offline, its live runs still to do.**
+> **Status: under construction — Steps 1–11 of 14 complete.** Next: guardrails (Step 12).
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -84,8 +83,9 @@ LangSmith.
   questions with known answers and has [RAGAS](https://docs.ragas.io) score faithfulness,
   answer relevancy, context precision and context recall, with Claude as the judge.
   `rag-assistant eval sweep` does the same for a grid of chunk sizes and top-k values, each
-  chunk size indexed in its own namespace. The harness is verified offline with a stand-in
-  judge; the live runs that produce numbers are still to do.
+  chunk size indexed in its own namespace. Measured on 2026-11-12: faithfulness 0.99,
+  answer relevancy 0.83, context precision 0.92 to 0.93, context recall 1.00. The sweep kept
+  chunk size 400 and top-k 5 and lowered the abstention threshold from 0.30 to 0.25.
 - **Tooling.** Linting, strict type checking, an offline test suite, a lock file, and a CI
   workflow that runs the same checks.
 
@@ -102,7 +102,7 @@ LangSmith.
 | Human approval for write actions | 8 | done |
 | Tracing: local trace and LangSmith | 9 | done |
 | Promptfoo prompt evaluation (80 queries) | 10 | done |
-| RAGAS evaluation (150 QA pairs) and tuning | 11 | built; live runs open |
+| RAGAS evaluation (150 QA pairs) and tuning | 11 | done |
 | Guardrails and red-team evaluation | 12–13 | planned |
 
 ## Quickstart
@@ -214,8 +214,9 @@ One line of `data/processed/chunks.jsonl`, shortened:
 Two things to know about the numbers. Token counts come from a built-in estimate, not a
 model's tokenizer, so that chunking works offline. The estimate runs low: Pinecone's embedding
 model counted about 1.16 times as many tokens on the sample corpus. And at
-the default size nearly every sample article fits in one chunk; whether smaller chunks retrieve
-better is measured in Step 11, not assumed.
+the default size nearly every sample article fits in one chunk. Smaller chunks were measured
+in Step 11: 100 was worse, and 200 was not distinguishable from 400
+([results](#measuring-retrieval-and-answers)).
 
 ## Ingestion: from chunks to a searchable index
 
@@ -369,11 +370,12 @@ token counts. Later steps build their evaluations on that.
 Things to know:
 
 - **Verification checks where a citation points, not whether the sentence is true to it.**
-  A model could cite a real chunk for a claim the chunk does not make. Measuring that
-  (faithfulness) is what the RAGAS evaluation in Step 11 is for.
+  A model could cite a real chunk for a claim the chunk does not make. The RAGAS evaluation
+  measures that (faithfulness): 0.99 on its 150 questions, with the misses being one added
+  sentence in an otherwise correct answer.
 - **The threshold depends on the embedder.** Scores from different embedding models are not
-  on the same scale, so the default is 0.2 for the offline embedder and 0.3 for Pinecone's.
-  Both are starting values that Step 11 tunes.
+  on the same scale, so the default is 0.2 for the offline embedder and 0.25 for Pinecone's.
+  Pinecone's was set from measurements (below); the offline one is a starting value.
 - **The offline model is a stand-in.** It quotes the sentence that shares the most words
   with the question. It makes the whole path runnable without a key; its answers say nothing
   about quality.
@@ -783,8 +785,38 @@ assistant answers from is never touched.
 With the default settings the run is offline: the judge is a stand-in that decides by word
 overlap, the report says it is not a quality result, and the files are git-ignored. With the
 Claude and Pinecone keys in `.env` the answers and the judging come from Claude. Such a run
-prints what it expects to cost and asks before it starts. No results are quoted here yet
-because no live run has been recorded.
+prints what it expects to cost and asks before it starts.
+
+Measured on 2026-11-12 with Claude Haiku 5.5 answering and judging, on all 150 questions:
+
+| Chunk size, top-k, threshold | Answered | Faithfulness | Answer relevancy | Context precision | Context recall |
+|---|---|---|---|---|---|
+| 400, 5, 0.30 (the starting settings) | 149 | 0.991 | 0.830 | 0.926 | 1.000 |
+| 400, 5, 0.25 (the settings now) | 150 | 0.993 | 0.828 | 0.916 | 1.000 |
+| 200, 5, 0.25 | 150 | 0.989 | 0.824 | 0.910 | 1.000 |
+
+- **The starting settings were already near the top of the scale**, so tuning had little to
+  find. The project was specified with a target of faithfulness rising from 0.71 to 0.87.
+  That was not reproduced: there was no such gap on this corpus.
+- **A sweep of nine configurations on 50 questions each ruled two things out.** Chunk size
+  100 scored 0.86 to 0.90 on faithfulness and missed the source document for 3 to 5 of 50
+  questions. Top-k 8 sent 36% to 39% more input tokens than top-k 5 and retrieved nothing
+  more. Top-k 3 missed documents that top-k 5 found.
+- **Chunk size 200 and 400 could not be told apart.** The rows above differ by less than
+  the same configuration differs from itself between runs (about 0.01), so 400 stays.
+- **The abstention threshold was the one change.** At 0.30 it refused a question whose
+  answer had been retrieved (best score 0.296). At 0.25 that question is answered
+  correctly, and the off-topic questions, which score 0.19 at most, are still refused.
+- **What the judge marked down** in 10 of 449 answers was mostly one extra sentence after a
+  correct answer, about scope or about the sources, that the passages do not state.
+
+The five runs cost about $2.43 in Claude tokens. Reports:
+[baseline](evals/results/ragas/2026-11-12T140903Z-live.md),
+[sweep](evals/results/ragas/2026-11-12T141748Z-live-sweep-50q.md),
+[chunk 400 at 0.25](evals/results/ragas/2026-11-12T145126Z-live.md),
+[chunk 200 at 0.25](evals/results/ragas/2026-11-12T150148Z-live.md). The judge is the same
+model family as the answers and the questions are uniformly worded, so read these as "no
+obvious unfaithfulness on easy questions", not as a general accuracy figure.
 
 RAGAS has its own environment because it cannot be installed next to this project's
 dependencies. [evals/README.md](evals/README.md) explains that, how the 150 pairs were built,
