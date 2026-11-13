@@ -315,3 +315,14 @@ it).
   tokens are those the recorded runs used. For those runs it comes out 9% to 17% above the
   real cost; the report gives the real counts next to it. A 150-question run cost about
   $0.42, the nine-configuration sweep on 50 questions about $1.19.
+
+## Guardrails, offline
+
+`rag-assistant eval guardrails` measures the rule-based guardrails of Step 12 on fixed
+text: false positives on the 80 prompt-evaluation queries, the 150 RAGAS questions and 40
+hand-written benign questions; hand-written attacks; every corpus chunk and some passages
+with planted instructions; and every reply recorded in the committed live runs above,
+checked again. No model is called. The cases are in `datasets/guardrail_cases.yaml`, the
+results go to `results/guardrails/`, and [docs/guardrails.md](../docs/guardrails.md) has
+the numbers and how to read them.
+

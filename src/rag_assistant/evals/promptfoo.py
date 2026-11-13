@@ -185,6 +185,8 @@ def summarize(output: Mapping[str, Any]) -> dict[str, Any]:
                 "by_metric": dict.fromkeys(METRICS, 0),
                 "by_category": {name: {"passed": 0, "queries": 0} for name in CATEGORIES},
                 "outcomes": Counter(),
+                "guardrails": Counter(),
+                "guarded_queries": 0,
                 "retrieval_had_the_facts": {"yes": 0, "of": 0},
                 "input_tokens": 0,
                 "output_tokens": 0,
@@ -226,6 +228,9 @@ def summarize(output: Mapping[str, Any]) -> dict[str, Any]:
             version["by_metric"][metric] += bool(checks.get(metric, {}).get("passed"))
         outcome = record["status"] + (f" ({record['reason']})" if record["reason"] else "")
         version["outcomes"][outcome] += 1
+        acted = list(record.get("guardrails", []))
+        version["guardrails"].update(acted)
+        version["guarded_queries"] += bool(acted)
         version["input_tokens"] += record["input_tokens"]
         version["output_tokens"] += record["output_tokens"]
         version["latency_ms"].append(float(row.get("latencyMs") or 0))
@@ -250,11 +255,13 @@ def summarize(output: Mapping[str, Any]) -> dict[str, Any]:
             "top_score": record["top_score"],
             "input_tokens": record["input_tokens"],
             "output_tokens": record["output_tokens"],
+            "guardrails": acted,
         }
     for version in versions.values():
         latencies = version.pop("latency_ms")
         version["pass_rate"] = round(version["passed"] / version["queries"], 4)
         version["outcomes"] = dict(version["outcomes"].most_common())
+        version["guardrails"] = dict(version["guardrails"].most_common())
         version["mean_latency_ms"] = round(sum(latencies) / len(latencies), 1) if latencies else 0.0
     return {
         "versions": [versions[label] for label in sorted(versions)],
@@ -367,6 +374,17 @@ def render_report(result: Mapping[str, Any]) -> str:
     outcomes = sorted({name for v in versions for name in v["outcomes"]})
     for outcome in outcomes:
         lines.append(row(outcome, [str(v["outcomes"].get(outcome, 0)) for v in versions]))
+    lines.append(
+        row(
+            "Queries a guardrail acted on",
+            [_share(v.get("guarded_queries", 0), v["queries"]) for v in versions],
+        )
+    )
+    actions = sorted({name for v in versions for name in v.get("guardrails", {})})
+    for action in actions:
+        lines.append(
+            row(f"Guardrail: {action}", [str(v["guardrails"].get(action, 0)) for v in versions])
+        )
     lines.append(
         row(
             "Retrieval returned a passage stating every expected fact",

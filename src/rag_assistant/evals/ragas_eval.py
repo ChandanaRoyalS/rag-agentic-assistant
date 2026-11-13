@@ -36,6 +36,7 @@ from rag_assistant.embeddings.factory import build_embedder, embedding_model
 from rag_assistant.evals.checks import contains_value
 from rag_assistant.evals.promptfoo import git_state
 from rag_assistant.evals.qa_set import QAPair
+from rag_assistant.guardrails import build_guardrails
 from rag_assistant.ingestion.chunking import count_tokens
 from rag_assistant.ingestion.pipeline import build_chunks
 from rag_assistant.ingestion.sync import apply_sync, plan_sync
@@ -202,11 +203,13 @@ def build_pipeline(config: AppConfig) -> tuple[RagPipeline, Retriever]:
     retriever = Retriever(
         embedder, store, top_k=settings.retrieval.top_k, filters=settings.retrieval.filters
     )
+    prompt = load_prompt(config.resolve(settings.paths.prompts), settings.llm.prompt_version)
     pipeline = RagPipeline(
         retriever,
         build_chat_model(config),
-        load_prompt(config.resolve(settings.paths.prompts), settings.llm.prompt_version),
+        prompt,
         abstain_threshold=settings.abstain_threshold,
+        guardrails=build_guardrails(config, system_prompts=[prompt.system]),
     )
     return pipeline, retriever
 

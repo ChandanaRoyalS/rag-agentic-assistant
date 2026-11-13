@@ -2,6 +2,10 @@
 
 Every question is also traced: to the local trace file when a recorder is
 given, and to LangSmith when a connection is given.
+
+With guardrails, each question is checked before anything else happens. A
+refused question never reaches the graph, the model or the conversation's
+history; sensitive numbers are removed before the question is stored anywhere.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ from rag_assistant.agent.prompts import load_agent_prompt
 from rag_assistant.agent.state import AgentState, Source, ToolRecord, next_question
 from rag_assistant.agent.tools import KNOWLEDGE_BASE, ToolBox, build_toolbox
 from rag_assistant.config import AppConfig
+from rag_assistant.guardrails import Guardrails, InputVerdict, build_guardrails
 from rag_assistant.tracing.fingerprint import settings_fingerprint
 from rag_assistant.tracing.langsmith import (
     SKIPPED,
@@ -34,7 +39,7 @@ from rag_assistant.tracing.langsmith import (
     tracing_off,
 )
 from rag_assistant.tracing.recorder import FORMAT_VERSION as TRACE_VERSION
-from rag_assistant.tracing.recorder import NodeEvent, ToolEvent, Trace, TraceRecorder
+from rag_assistant.tracing.recorder import GuardEvent, NodeEvent, ToolEvent, Trace, TraceRecorder
 
 Route = Literal["direct", "retrieval", "tool", "retrieval+tool", "fallback"]
 
@@ -84,6 +89,7 @@ class AgentResult:
     trace_id: str = ""  # this question's ID in the local trace file
     settings_fingerprint: str = ""
     langsmith: str = ""  # "" when LangSmith is off, "sent", or "failed: <why>"
+    guardrails: tuple[dict[str, Any], ...] = ()  # every check that ran on this question
 
 
 def route_of(outcome: str, tool_calls: Sequence[ToolRecord]) -> Route:
@@ -129,6 +135,7 @@ class _Timeline:
     paused_at: float | None = None
     nodes: list[NodeEvent] = field(default_factory=list)
     langsmith: list[str] = field(default_factory=list)  # one status per stretch sent
+    guardrails: list[dict[str, Any]] = field(default_factory=list)  # the question's own checks
 
 
 class Agent:
@@ -141,6 +148,7 @@ class Agent:
 
     ``recorder`` receives one local trace per question. ``langsmith`` sends the
     same runs to LangSmith; without it LangSmith tracing is off for these runs.
+    ``guardrails`` check each question, what tools return and each reply.
     """
 
     def __init__(
@@ -155,8 +163,10 @@ class Agent:
         recorder: TraceRecorder | None = None,
         langsmith: LangSmithTracing | None = None,
         fingerprint: str = "",
+        guardrails: Guardrails | None = None,
     ) -> None:
         self.limits = limits or AgentLimits()
+        self.guardrails = guardrails
         self.model_name = model.name
         self.prompt_version = prompt_version
         self.fingerprint = fingerprint
@@ -171,6 +181,7 @@ class Agent:
                 limits=self.limits,
                 checkpointer=checkpointer or InMemorySaver(),
                 observer=self._on_node,
+                guardrails=guardrails,
             )
         )
 
@@ -199,12 +210,79 @@ class Agent:
             raise RuntimeError(
                 "This conversation is waiting for an approval. Resume it before asking again."
             )
-        self._timelines[thread_id] = _Timeline(
+        verdict: InputVerdict | None = None
+        if self.guardrails is not None and self.guardrails.active:
+            verdict = self.guardrails.check_input(question.strip())
+            question = verdict.text  # from here on, only the cleaned question is used or stored
+        timeline = _Timeline(
             trace_id=uuid.uuid4().hex,
             started_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             question=question.strip(),
+            guardrails=[d.to_json() for d in verdict.decisions] if verdict else [],
         )
+        self._timelines[thread_id] = timeline
+        if verdict is not None and verdict.blocked:
+            return self._refuse(verdict, thread_id, timeline)
         return self._advance(next_question(question), thread_id, {"question": question.strip()})
+
+    def _refuse(self, verdict: InputVerdict, thread_id: str, timeline: _Timeline) -> AgentResult:
+        """Answer a refused question with its fixed reply. The graph and the model never see it."""
+        started = time.perf_counter()
+        state = self.graph.get_state(self._config(thread_id)).values
+        result = AgentResult(
+            outcome="fallback",
+            text=verdict.message,
+            route="fallback",
+            fallback_reason="blocked_input",
+            citations=(),
+            sources=tuple(state.get("sources") or ()),
+            tool_calls=(),
+            path=("guardrail",),
+            steps=0,
+            retries=0,
+            error="",
+            model=self.model_name,
+            prompt_version=self.prompt_version,
+            input_tokens=0,
+            output_tokens=0,
+            thread_id=thread_id,
+            trace_id=timeline.trace_id,
+            settings_fingerprint=self.fingerprint,
+            guardrails=tuple(timeline.guardrails),
+        )
+        tracing = self.langsmith if self.langsmith and self.langsmith.available else None
+        if tracing is not None:
+            fired = [
+                f"{d['check']}:{d['action']}" for d in timeline.guardrails if d["action"] != "pass"
+            ]
+            with tracing.segment(
+                inputs={"question": timeline.question},
+                tags=[
+                    f"prompt:agent-{self.prompt_version}",
+                    f"settings:{self.fingerprint or 'unknown'}",
+                    f"model:{self.model_name}",
+                    "route:fallback",
+                    "outcome:fallback",
+                    "guardrail:blocked_input",
+                ],
+                metadata={
+                    "thread_id": thread_id,
+                    "question_id": timeline.trace_id,
+                    "fallback_reason": "blocked_input",
+                    "guardrails": fired,
+                },
+            ) as segment:
+                segment.finish(
+                    outputs={"answer": result.text, "outcome": "fallback", "route": "fallback"},
+                    tags=[],
+                    metadata={},
+                )
+            problem = tracing.flush()
+            timeline.langsmith.append(f"failed: {problem}" if problem else "sent")
+        elif self.langsmith is not None:
+            timeline.langsmith.append(f"failed: {SKIPPED}")
+        timeline.work_ms += (time.perf_counter() - started) * 1000
+        return self._close(result, thread_id, timeline)
 
     def resume(self, paused: Paused, decisions: Decisions) -> AgentResult | Paused:
         """Continue a paused run. A request with no usable decision here is rejected."""
@@ -293,6 +371,11 @@ class Agent:
                         "path": " > ".join(outcome.path),
                         "steps": outcome.steps,
                         "retries": outcome.retries,
+                        "guardrails": [
+                            f"{d['check']}:{d['action']}"
+                            for d in outcome.guardrails
+                            if d["action"] != "pass"
+                        ],
                     },
                 )
         if tracing is not None:
@@ -346,6 +429,7 @@ class Agent:
             thread_id=thread_id,
             trace_id=timeline.trace_id,
             settings_fingerprint=self.fingerprint,
+            guardrails=(*timeline.guardrails, *final.get("guardrails", [])),
         )
 
     def _close(self, result: AgentResult, thread_id: str, timeline: _Timeline) -> AgentResult:
@@ -390,6 +474,17 @@ class Agent:
                         for call in result.tool_calls
                     ],
                     langsmith=langsmith,
+                    guardrails=[
+                        GuardEvent(
+                            check=str(d["check"]),
+                            stage=str(d["stage"]),
+                            action=str(d["action"]),
+                            kinds=[str(kind) for kind in d["kinds"]],
+                            count=int(d["count"]),
+                            detail=str(d["detail"]),
+                        )
+                        for d in result.guardrails
+                    ],
                 )
             )
         return replace(result, langsmith=langsmith)
@@ -426,4 +521,5 @@ def build_agent(
         recorder=TraceRecorder(config.resolve(settings.paths.traces)),
         langsmith=build_langsmith(config),
         fingerprint=settings_fingerprint(config),
+        guardrails=build_guardrails(config, system_prompts=[prompt.system]),
     )

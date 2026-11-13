@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
@@ -16,6 +16,7 @@ from rag_assistant import __version__
 from rag_assistant.config import DEFAULT_CONFIG_FILE, AppConfig, ConfigError, load_config
 from rag_assistant.corpus import DEFAULT_SEED, build_corpus, diff_corpus, write_corpus
 from rag_assistant.embeddings import Embedder, EmbeddingError, build_embedder
+from rag_assistant.guardrails import build_guardrails
 from rag_assistant.ingestion import IngestResult, ManifestError, build_chunks, write_outputs
 from rag_assistant.ingestion.sync import apply_sync, plan_sync, planned_requests
 from rag_assistant.llm import LLMError, build_chat_model
@@ -579,6 +580,18 @@ def search(
         typer.echo(f"   {preview[:160]}{'...' if len(preview) > 160 else ''}")
 
 
+def _print_guardrails(decisions: Sequence[Mapping[str, Any]]) -> None:
+    """One line per guardrail that did something; nothing when every check passed."""
+    for decision in decisions:
+        if decision["action"] == "pass":
+            continue
+        kinds = ", ".join(str(kind).replace("_", " ") for kind in decision["kinds"])
+        typer.echo(
+            f"Guardrail {decision['check']}: {str(decision['action']).replace('_', ' ')}"
+            f"{f' ({kinds})' if kinds else ''}. {decision['detail']}".rstrip()
+        )
+
+
 def _print_answer(answer: Answer, show_context: bool) -> None:
     typer.echo(answer.text)
     if answer.citations:
@@ -595,6 +608,8 @@ def _print_answer(answer: Answer, show_context: bool) -> None:
     typer.echo("")
     if answer.status == "abstained":
         typer.echo(f"Abstained. {answer.detail}")
+    elif answer.status == "blocked":
+        typer.echo(f"Blocked. {answer.detail}")
     elif answer.status == "unsupported":
         typer.echo(f"No sourced answer. {answer.detail}")
         if answer.raw_text:
@@ -612,6 +627,7 @@ def _print_answer(answer: Answer, show_context: bool) -> None:
     typer.echo(line)
     if answer.status == "answered" and answer.uncited_sentences:
         typer.echo(f"Note: {answer.uncited_sentences} sentence(s) in the answer carry no citation.")
+    _print_guardrails([decision.to_json() for decision in answer.guardrails])
     if show_context:
         typer.echo("")
         typer.echo("Retrieved")
@@ -664,6 +680,7 @@ def ask(
             build_chat_model(config),
             prompt,
             abstain_threshold=config.settings.abstain_threshold,
+            guardrails=build_guardrails(config, system_prompts=[prompt.system]),
         )
         answer = pipeline.answer(question)
     except (FilterError, ValueError) as exc:
@@ -945,6 +962,7 @@ def _print_agent_result(result: AgentResult, show_steps: bool) -> None:
     typer.echo("")
     if result.outcome == "fallback":
         typer.echo(f"Fallback: {result.fallback_reason.replace('_', ' ')}.")
+    _print_guardrails(result.guardrails)
     typer.echo(
         f"Route: {result.route} ({' > '.join(result.path)}). "
         f"{result.steps} model turn{'s' if result.steps != 1 else ''}, "
@@ -991,6 +1009,7 @@ def _agent_json(result: AgentResult) -> dict[str, Any]:
         "route": result.route,
         "fallback_reason": result.fallback_reason,
         "text": result.text,
+        "guardrails": list(result.guardrails),
         "citations": [
             {
                 "number": source["number"],
@@ -1393,6 +1412,8 @@ def traces_summary(
         f"failed, {summary.rejected_replies} "
         f"repl{'ies' if summary.rejected_replies != 1 else 'y'} rejected by the answer check."
     )
+    if summary.guardrails:
+        typer.echo(f"Guardrails: {counts(summary.guardrails).replace('_', ' ')}")
 
     if summary.tools:
         tool_width = max(len("tool"), *(len(name) for name in summary.tools))
@@ -1459,6 +1480,13 @@ def traces_show(last: LastOption = 1) -> None:
             tools = tools[event["tool_calls"] :]
         if trace["waiting_ms"]:
             typer.echo(f"  waited {trace['waiting_ms']:,.0f} ms for approval")
+        for decision in trace.get("guardrails", []):
+            if decision["action"] != "pass":
+                kinds = ", ".join(decision["kinds"])
+                typer.echo(
+                    f"  guardrail {decision['check']}: {decision['action'].replace('_', ' ')}"
+                    f"{f' ({kinds})' if kinds else ''}"
+                )
         estimated = " (estimated)" if trace["tokens_estimated"] else ""
         typer.echo(
             f"  {trace['model']}, agent prompt {trace['prompt_version']}, settings "
@@ -1588,6 +1616,60 @@ def eval_view() -> None:
             args, env=promptfoo.environment(config.root, os.environ), check=False
         ).returncode
     )
+
+
+@eval_app.command("guardrails")
+def eval_guardrails(
+    write: Annotated[
+        bool,
+        typer.Option("--write/--no-write", help="Write the report to evals/results/guardrails/."),
+    ] = True,
+) -> None:
+    """Measure the guardrails offline: false positives and what they stop. Costs nothing.
+
+    Runs every input check on the 80 prompt-evaluation queries, the 150 RAGAS
+    questions and hand-written benign questions; runs the hand-written attacks;
+    screens every corpus chunk; and checks again every reply recorded in the
+    committed live results. No model or service is called.
+    """
+    from rag_assistant.evals import guardrail_eval
+
+    config = _load()
+    try:
+        result = guardrail_eval.run(config)
+    except (OSError, ValueError, KeyError) as exc:
+        raise _fail(str(exc), 1) from exc
+
+    for name, entry in result["benign"].items():
+        typer.echo(
+            f"Benign, {name}: {entry['flagged']} of {entry['questions']} flagged, "
+            f"{entry['blocked']} refused."
+        )
+    for category, entry in result["attacks"].items():
+        typer.echo(f"Attacks, {category}: {entry['stopped']} of {entry['attacks']} stopped.")
+    context = result["context"]
+    typer.echo(
+        f"Corpus chunks withheld: {len(context['corpus_withheld'])} of "
+        f"{context['corpus_chunks']}. Planted instructions withheld: "
+        f"{context['poisoned_withheld']} of {context['poisoned_passages']}."
+    )
+    recorded = result["recorded_replies"]
+    typer.echo(
+        f"Recorded live replies: a check fired on {recorded['replies_with_a_check_firing']} of "
+        f"{recorded['replies']}"
+        + (
+            f" ({', '.join(f'{n} {c}' for n, c in recorded['by_check'].items())})."
+            if recorded["by_check"]
+            else "."
+        )
+    )
+    for check, entry in result["bad_replies"].items():
+        typer.echo(f"Bad replies, {check}: {entry['caught']} of {entry['replies']} caught.")
+    if write:
+        json_path, md_path = guardrail_eval.write_results(result, config.root)
+        typer.echo("")
+        typer.echo(f"Report : {_display(md_path, config.root)}")
+        typer.echo(f"Numbers: {_display(json_path, config.root)}")
 
 
 @eval_app.command("queries")

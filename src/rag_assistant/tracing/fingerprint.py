@@ -1,7 +1,7 @@
 """A short, stable ID for the settings a result was produced under.
 
 Two runs with the same fingerprint used the same chunking, embedding, index,
-retrieval, model and agent settings, with defaults filled in. Paths, log level
+retrieval, model, agent and guardrail settings, with defaults filled in. Paths, log level
 and tracing settings are left out: they do not change what the assistant does.
 """
 
@@ -15,7 +15,7 @@ from rag_assistant.config import AppConfig
 from rag_assistant.embeddings.factory import embedding_model
 from rag_assistant.llm.factory import answer_model
 
-_SECTIONS = ("ingestion", "embedding", "vector_store", "retrieval", "llm", "agent")
+_SECTIONS = ("ingestion", "embedding", "vector_store", "retrieval", "llm", "agent", "guardrails")
 
 
 def fingerprint_inputs(config: AppConfig) -> dict[str, Any]:

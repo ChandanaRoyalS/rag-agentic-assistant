@@ -39,6 +39,10 @@ Key                 Meaning
 ``fallback_reason`` Why the run went to the fallback (see ``FallbackReason``);
                     empty otherwise.
 ``error``           The last failure in words, for logs and traces.
+``guardrails``      What each guardrail decided about retrieved text and the
+                    reply, as plain dictionaries (see ``GuardDecision``).
+                    Appends; emptied when a new question starts. The check
+                    of the question itself happens before the graph runs.
 ==================  ==========================================================
 
 In a conversation the state lives on between questions, saved by the graph's
@@ -61,7 +65,17 @@ Outcome = Literal["", "answered", "fallback"]
 #: retries_exhausted: more failures than ``agent.max_retries``.
 #: step_limit: ``agent.max_steps`` model turns without a final reply.
 #: model_unavailable: the model call failed in a way a retry cannot fix.
-FallbackReason = Literal["", "not_covered", "retries_exhausted", "step_limit", "model_unavailable"]
+#: blocked_input: a guardrail refused the question; the graph did not run.
+#: blocked_output: a guardrail replaced the reply.
+FallbackReason = Literal[
+    "",
+    "not_covered",
+    "retries_exhausted",
+    "step_limit",
+    "model_unavailable",
+    "blocked_input",
+    "blocked_output",
+]
 
 
 class Source(TypedDict):
@@ -136,6 +150,7 @@ class AgentState(TypedDict):
     citations: list[int]
     fallback_reason: FallbackReason
     error: str
+    guardrails: Annotated[list[dict[str, Any]], add_or_reset]
 
 
 def next_question(question: str) -> dict[str, Any]:
@@ -159,4 +174,5 @@ def next_question(question: str) -> dict[str, Any]:
         "citations": [],
         "fallback_reason": "",
         "error": "",
+        "guardrails": None,  # emptied: see add_or_reset
     }

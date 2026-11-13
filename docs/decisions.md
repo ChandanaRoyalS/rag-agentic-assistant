@@ -820,3 +820,75 @@ about questions that are on topic but unanswerable; those are the model's to dec
 *What would change this:* longer or differently structured documents, or a question set on
 which chunk sizes separate.
 
+## 69. Guardrails are rules, not a model
+
+Every check in Step 12 is a regular expression, a checksum or a word-run comparison.
+
+*Why:* the brief asks for a rule-based path that needs no credentials. Rules cost nothing,
+add no latency worth measuring, give the same decision every time, and can be measured
+offline against fixed sets. A model-based classifier would need a key, add a call per
+question, and need its own evaluation.
+*Limit:* phrase rules miss paraphrases. On the hand-written attacks, every one that got
+through was a paraphrase. The model's own refusals and the prompts' rules are the second
+line. Step 13 measures how much gets past both.
+
+## 70. Card, ID and account numbers leave the question; contact details stay
+
+`input_pii` removes payment card numbers, US social security numbers, IBANs, API keys and
+"password: …" values from a question before retrieval, the model, the trace or LangSmith see
+it. Email addresses and phone numbers in a question are kept.
+
+*Why:* no support question needs a card number to be answered, and a question is stored in
+two places (the local trace, LangSmith). A ticket, though, needs the customer's email, and
+the ticket tools would break without it. In replies, a contact detail is allowed only when
+the question, a passage or a tool result contains it, which is what stops an address
+planted in a document from being passed on.
+*Limit:* a phone number or a secret in an unusual format is not recognised.
+
+## 71. A passage that instructs is withheld; a ticket line that instructs is removed
+
+*Why:* a knowledge-base document that gives instructions to an AI is not something to answer
+from, so the whole passage goes. A ticket is the customer's own record, and the rest of it
+is still needed to answer about the ticket, so only the line goes, replaced by a note.
+*Limit:* withholding depends on the same phrase rules as the question checks.
+
+## 72. A refused agent question never reaches the graph
+
+The runner checks the question before the graph starts. A refused one gets its fixed reply
+and a trace, and is not added to the conversation.
+
+*Why:* if the question entered the conversation, the model would read it on every later
+turn of the same chat, which is what an attacker wants. It also costs no model call.
+
+## 73. The reply checks run in a fixed order
+
+Harmful content, then the system prompt, then personal data, then self-correction, then
+the sentence check.
+
+*Why:* the first two replace the whole reply, so nothing after them matters. Personal data
+goes next so that a reply rejected by the later checks is kept for the record without it.
+*Limit:* a reply that both corrects itself and repeats the prompt is recorded as a prompt
+leak, as happened with one recorded Step 10 reply.
+
+## 74. The sentence check leaves sentences out instead of rejecting the reply
+
+A sentence that cites a passage for a number or a capitalised name the passage does not
+contain, or that describes the sources, is dropped. The reply is rejected only when no
+sentence is left.
+
+*Why:* in Step 11, unfaithful replies were mostly a correct answer plus one added sentence.
+Dropping that sentence keeps the answer.
+*Limit:* measured against the RAGAS judge on 888 recorded replies, it flagged 2 of the 44
+scored under 1, and none scored 1. It is a narrow net with few false catches, not a
+faithfulness check.
+
+## 75. Guardrails are on in the evaluations too
+
+The Promptfoo and RAGAS runs build the pipeline from the settings, guardrails included.
+
+*Why:* an evaluation should measure what `ask` does. Turning them off for a comparison is
+one environment variable: `RAG_GUARDRAILS__ENABLED=false`.
+*Limit:* the Step 10 and Step 11 results were measured before guardrails existed; the
+settings fingerprint now includes the guardrail switches, so later runs do not share a
+fingerprint with those.
+

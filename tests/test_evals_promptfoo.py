@@ -414,6 +414,7 @@ def test_the_report_leads_with_the_comparison_and_says_what_it_is_not(workspace:
     assert "| unanswerable | 0 of 1 (0.0%) | 0 of 1 (0.0%) |" in lines
     assert "| multi-source | 0 of 0 | 0 of 0 |" in lines
     assert "| abstained (low_score) | 1 | 1 |" in lines
+    assert "| Queries a guardrail acted on | 0 of 3 (0.0%) | 0 of 3 (0.0%) |" in lines
     assert "None: every query passed or failed under all versions alike." in report
     assert "### answer-v1: 2" in lines
     assert any(
@@ -630,3 +631,23 @@ def test_a_run_over_the_whole_set_is_named_by_time_and_mode_alone(workspace: Pat
     assert (result["run"]["queries_run"], result["run"]["queries_in_file"]) == (3, 3)
     assert json_path.name.endswith("Z-mock.json") and report_path.name.endswith("Z-mock.md")
     assert "Partial run" not in report_path.read_text("utf-8")
+
+
+def test_what_the_guardrails_did_is_counted_per_version(recorded: dict[str, Any]) -> None:
+    changed = json.loads(json.dumps(recorded))
+    first = changed["results"]["results"][0]
+    first["response"]["metadata"]["record"]["guardrails"] = ["output_grounding drop_sentences"]
+
+    summary = promptfoo.summarize(changed)
+
+    label = str(first["provider"].get("label"))
+    version = next(v for v in summary["versions"] if v["label"] == label)
+    assert version["guardrails"] == {"output_grounding drop_sentences": 1}
+    assert version["guarded_queries"] == 1
+    query = next(q for q in summary["queries"] if q["id"] == first["testCase"]["metadata"]["id"])
+    assert query["results"][label]["guardrails"] == ["output_grounding drop_sentences"]
+
+
+def test_records_from_before_the_guardrails_count_as_none(recorded: dict[str, Any]) -> None:
+    summary = promptfoo.summarize(recorded)
+    assert all(v["guardrails"] == {} and v["guarded_queries"] == 0 for v in summary["versions"])

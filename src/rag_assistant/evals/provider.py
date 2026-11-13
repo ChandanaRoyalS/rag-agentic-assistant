@@ -14,6 +14,7 @@ from typing import Any, cast
 from rag_assistant.config import AppConfig, load_config
 from rag_assistant.embeddings.factory import build_embedder
 from rag_assistant.evals.checks import AnswerRecord, Expected, record_of, run_checks
+from rag_assistant.guardrails import build_guardrails
 from rag_assistant.llm.factory import build_chat_model
 from rag_assistant.rag.pipeline import RagPipeline
 from rag_assistant.rag.prompts import load_prompt
@@ -34,13 +35,15 @@ def build_pipeline(config: AppConfig) -> RagPipeline:
     settings = config.settings
     embedder = build_embedder(config)
     store = build_vector_store(config, dimension=embedder.dimension)
+    prompt = load_prompt(config.resolve(settings.paths.prompts), settings.llm.prompt_version)
     return RagPipeline(
         Retriever(
             embedder, store, top_k=settings.retrieval.top_k, filters=settings.retrieval.filters
         ),
         build_chat_model(config),
-        load_prompt(config.resolve(settings.paths.prompts), settings.llm.prompt_version),
+        prompt,
         abstain_threshold=settings.abstain_threshold,
+        guardrails=build_guardrails(config, system_prompts=[prompt.system]),
     )
 
 

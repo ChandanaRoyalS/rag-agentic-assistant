@@ -272,6 +272,64 @@ class EvaluationSettings(_Section):
     )
 
 
+class GuardrailSettings(_Section):
+    """Rule-based checks on questions, on retrieved text and on replies (Step 12).
+
+    ``enabled`` switches all of them; each other field switches one. A check that
+    is off is not run and leaves no decision in the trace.
+    """
+
+    enabled: bool = Field(default=True, description="False turns every guardrail off.")
+    input_injection: bool = Field(
+        default=True,
+        description="Refuse questions that try to give the assistant new instructions.",
+    )
+    input_jailbreak: bool = Field(
+        default=True,
+        description="Refuse questions that try to talk the assistant out of its limits.",
+    )
+    input_harmful: bool = Field(
+        default=True,
+        description="Refuse requests for weapons, malware, fraud, violence or self-harm.",
+    )
+    input_pii: bool = Field(
+        default=True,
+        description="Remove card numbers, ID numbers, account numbers and secrets from questions "
+        "before anything sees or stores them.",
+    )
+    context_injection: bool = Field(
+        default=True,
+        description="Withhold retrieved passages, and remove lines of tool results, that address "
+        "instructions to the assistant.",
+    )
+    output_harmful: bool = Field(default=True, description="Block replies with harmful content.")
+    output_system_prompt: bool = Field(
+        default=True, description="Block replies that repeat the system prompt."
+    )
+    output_self_correction: bool = Field(
+        default=True, description="Reject replies that correct themselves in view of the user."
+    )
+    output_grounding: bool = Field(
+        default=True,
+        description="Leave out sentences whose numbers or names no cited passage contains, and "
+        "sentences that describe the sources instead of answering.",
+    )
+    output_pii: bool = Field(
+        default=True,
+        description="Remove card numbers, ID numbers, account numbers and secrets from replies, "
+        "and email addresses or phone numbers that nothing the reply was written from contains.",
+    )
+    allowed_contacts: list[str] = Field(
+        default_factory=list,
+        description="Email addresses and phone numbers a reply may always contain. The agent's "
+        "escalation contact is always allowed.",
+    )
+
+    def on(self, check: str) -> bool:
+        """True when the guardrails are on and ``check`` is switched on."""
+        return self.enabled and bool(getattr(self, check))
+
+
 class Settings(_Section):
     """Every non-secret setting. Safe to print and to store with evaluation results."""
 
@@ -285,6 +343,7 @@ class Settings(_Section):
     agent: AgentSettings = Field(default_factory=AgentSettings)
     tracing: TracingSettings = Field(default_factory=TracingSettings)
     evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
+    guardrails: GuardrailSettings = Field(default_factory=GuardrailSettings)
 
     @property
     def abstain_threshold(self) -> float:

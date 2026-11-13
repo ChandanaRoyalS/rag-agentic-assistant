@@ -295,6 +295,21 @@ To go from a local trace to its LangSmith trace, filter on `question_id` with th
 `traces show` prints in brackets:
 `and(eq(metadata_key, "question_id"), eq(metadata_value, "<id>"))`.
 
+## Guardrail decisions
+
+Each trace has a `guardrails` list (since Step 12): one entry per check that ran on the
+question, its passages and its reply, with the check, the stage, the action (`pass`,
+`block`, `redact`, `withhold`, `drop_sentences` or `reject`), the kinds of pattern matched
+and how many. `traces show` prints the ones that acted; `traces summary` counts them on a
+`Guardrails:` line. Traces written before Step 12 have no such list and are read as if
+nothing acted. A question a guardrail refused has the route `fallback`, the fallback reason
+`blocked_input`, and the path `start > guardrail > end`.
+
+In LangSmith, the checks that acted are listed in the run's `guardrails` metadata, and a
+refused question is tagged `guardrail:blocked_input`. A question is cleaned of card, ID and
+account numbers and secrets before it is recorded anywhere, so neither the local trace nor
+LangSmith receives them. [guardrails.md](guardrails.md) describes every check.
+
 ## What is sent
 
 With LangSmith on, each question sends to your LangSmith account:

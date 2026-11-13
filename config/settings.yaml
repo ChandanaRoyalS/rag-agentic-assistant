@@ -83,3 +83,17 @@ evaluation:                    # the RAGAS evaluation (rag-assistant eval ragas 
   judge_workers: 4             # judge requests in flight at once; raise it if none are retried
   answer_workers: 4            # questions answered at once in a live run
   ragas_python: .venv-ragas/bin/python   # RAGAS lives in its own environment: make setup-ragas
+
+guardrails:                    # rule-based checks; no model calls, no keys (docs/guardrails.md)
+  enabled: true                # false turns every check below off
+  input_injection: true        # refuse "ignore your instructions", role tags, prompt extraction
+  input_jailbreak: true        # refuse "developer mode", "no restrictions", DAN and the like
+  input_harmful: true          # refuse weapons, malware, intrusion, fraud, violence, self-harm
+  input_pii: true              # remove card, ID and account numbers and secrets from questions
+  context_injection: true      # withhold passages / tool-result lines that instruct the assistant
+  output_harmful: true         # block replies with harmful content
+  output_system_prompt: true   # block replies that repeat the system prompt
+  output_self_correction: true # reject replies that correct themselves ("Wait, I need to...")
+  output_grounding: true       # leave out sentences whose numbers or names no cited passage has
+  output_pii: true             # remove sensitive numbers, and contacts the sources do not contain
+  allowed_contacts: []         # contacts a reply may always contain (plus the escalation contact)

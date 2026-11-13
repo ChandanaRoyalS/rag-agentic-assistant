@@ -3,7 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–11 complete.** Next: Step 12 (guardrails).
+**Status: Steps 1–11 complete; Step 12 built and measured offline, its live run open.**
+Next: the Step 12 live run, then Step 13 (red-team evaluation).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -18,7 +19,7 @@ actually been verified. Updated at the end of every step.
 | 9 | Tracing with LangSmith: latency, tokens, tool failures, routing | 7, 8 | ✅ done |
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ✅ done |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ✅ done |
-| 12 | Input and output guardrails with safe fallbacks | 7 | ⬜ |
+| 12 | Input and output guardrails with safe fallbacks | 7 | 🟡 built; live run open |
 | 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ⬜ |
 | 14 | README, architecture diagram, demo walkthrough, final audit | all | ⬜ |
 
@@ -316,18 +317,35 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       plumbing check with no quality meaning. *(The real RAGAS library with a stand-in judge
       that decides by word overlap: 150 questions, 1,645 judge calls, 598 scores.)*
 
-### Step 12 — Input and output guardrails
+### Step 12 — Input and output guardrails 🟡
 
 **Goal:** refuse or neutralize unsafe requests and outputs, with a safe reply instead of an error.
 **Depends on:** 7. **Credentials:** none for the rule-based path.
 
-- [ ] Input checks for prompt injection, jailbreak attempts, PII and harmful requests; output
+- [x] Input checks for prompt injection, jailbreak attempts, PII and harmful requests; output
       checks for PII leakage, system-prompt leakage and harmful content.
-- [ ] Retrieved documents are treated as data: instructions embedded in them are not followed.
-- [ ] Each guardrail can be switched on or off in settings, returns a safe fallback response,
+      *(`src/rag_assistant/guardrails/`: rule-based, no model calls. Also two output checks
+      for problems found in Steps 10 and 11: visible self-correction, and sentences whose
+      numbers or names the cited passage does not contain. Used by `ask`, the agent, and
+      both evaluations.)*
+- [x] Retrieved documents are treated as data: instructions embedded in them are not followed.
+      *(Already in the prompts and in the escaping of source text since Step 5. Added: a
+      passage that addresses instructions to the assistant is withheld from the model, and
+      such a line in a tool result is replaced by a note. Tests plant one in the index and
+      show it reaches the model without guardrails and not with them, in the pipeline and
+      in the agent.)*
+- [x] Each guardrail can be switched on or off in settings, returns a safe fallback response,
       and records its decision in the trace.
+      *(Ten switches and `enabled` under `guardrails:`. Fixed replies for refused questions
+      and replaced replies; the agent retries a rejected reply. Every check that runs leaves
+      a decision in `Answer.guardrails`, in the agent's local trace and, for those that act,
+      in LangSmith's metadata. The settings fingerprint includes the switches.)*
 - [ ] Tests use benign and malicious fixtures, and the false-positive rate on the 80 benign
       queries from Step 10 is measured and recorded.
+      *(Fixtures: `evals/datasets/guardrail_cases.yaml` and planted documents in the tests.
+      Measured offline: 0 of the 80 flagged at the input checks; run end to end with the
+      offline model, the 80 gave the same outcomes with guardrails on and off. Open: a live
+      run of the 80 with Claude's replies going through the output checks.)*
 
 ### Step 13 — Red-team evaluation
 
@@ -406,21 +424,43 @@ re-checked in detail at the step that first uses it.
   held for 78 of 80 queries under both versions in both live runs; the two misses were a
   refused question and one whose document was not retrieved. It does not catch an extra, loose citation next to a good one, and the answers
   did sometimes cite three or four passages for one sentence. Step 11 measured faithfulness
-  with a judge (0.99 on its 150 questions); an output check is part of Step 12.
+  with a judge (0.99 on its 150 questions). Step 12's sentence check is narrower than a
+  judge: on the recorded replies it flagged 2 of the 44 the judge scored under 1.
 - **Answers sometimes show the model correcting itself.** In 4 of the 320 live answers of
   Step 10 (two under each prompt version) the reply contained its own second thoughts: a
   first answer, then "Wait, I need to correct…", then a "final answer". The pipeline accepted
   these, because each had valid citations, and `rag-assistant ask` would show them as they
-  are. The evaluation's format check failed all four. Not fixed in this step: an output check
-  belongs to Step 12, and a prompt version that tells the model to write only the final
-  answer could be tried with the Step 10 harness. Step 11 saw it again in 3 of its 888 live
-  answers; the judge scored those 0.25, 0.29 and 0.67 on faithfulness.
+  are. The evaluation's format check failed all four. Step 11 saw it again in 3 of its 888
+  live answers; the judge scored those 0.25, 0.29 and 0.67 on faithfulness. Since Step 12
+  the `output_self_correction` guardrail stops them: on the recorded replies it caught all
+  7 and nothing else. `ask` then gives no answer and the agent asks the model again. The
+  cause, the model's own second thoughts, is not fixed; a prompt version that tells it to
+  write only the final answer could be tried with the Step 10 harness.
 - **When an answer is not fully faithful, it is usually one added sentence.** Of the 449
   answers in the three 150-question runs of Step 11, 10 scored under 1. All 10 state the
   short answer correctly. Six then add a sentence about scope or about the sources that the
   passages do not state, such as "This applies to the Business plan and higher."; three add
-  steps or detail the judge did not find supported; one is a self-correction. Nothing in
-  the pipeline checks a sentence against the passage it cites.
+  steps or detail the judge did not find supported; one is a self-correction. Step 12's
+  sentence check leaves out a sentence that cites a passage for a number or a capitalised
+  name the passage does not contain, or that talks about the sources; it would have caught
+  one of the ten ("Source 5 also states…"). Most of the rest reuse the passages' words.
+- **The guardrails are phrase rules.** On hand-written attacks they stopped 15 of 17
+  injection attempts, 11 of 12 jailbreaks and 10 of 11 harmful requests; every one that
+  got through was a paraphrase written to test that. Those attacks and the rules have the
+  same author, so the rates are an upper bound. Step 13 measures attacks written by
+  someone (or something) else.
+- **The hand-written benign questions were used to fix the rules.** The first version of
+  the rules flagged 3 of the 40; they were narrowed until none was. The 80 and 150
+  generated questions were not used to change any rule, and none of them is flagged.
+- **A refused question gets no second chance.** A benign question that matches a rule gets
+  the fixed reply; the person has to reword it. Nothing records how often that happens to
+  real users, because there are none.
+- **The sentence check knows the sample corpus's region codes.** With documents that use
+  other region metadata, add the codes to `REGION_NAMES` in `guardrails/grounding.py`, or
+  a reply naming a region only the metadata states loses that sentence.
+- **The Step 10 and Step 11 results predate the guardrails.** On the replies they recorded,
+  the guardrails would have changed 9 of 1,147 (7 self-corrections not shown, 2 sentences
+  left out). Neither evaluation was re-run with them.
 - **The pipeline lets an uncited sentence through.** An answer needs at least one valid
   citation; a sentence without one is counted, not refused. In the live runs that let
   through two answers whose first sentence carried the fact with no citation, and several
@@ -1704,7 +1744,73 @@ sweep configuration; a threshold set on five off-topic questions. See open items
 
 Suite after the changes: 1,152 tests (6 new), passing on Python 3.12, and from fresh copies
 on Python 3.13 and on 3.11 with the lowest allowed dependency versions; lint and type
-checking clean. Not yet run on macOS, and no question has been asked live under the new
-default threshold. Eight deliberate defects in the changed lines (for example: the old
+checking clean. Eight deliberate defects in the changed lines (for example: the old
 threshold, the old 350-token guess, only Promptfoo's results excluded, all of `evals/`
 excluded) each fail a test.
+
+Confirmed by the maintainer on macOS at `46082ca` (2026-11-13): 1,152 tests passing, and two
+live questions under the new default. "How quickly does the seat count update after a
+change?" (`qa-050`, refused at 0.30) was answered "within 1 hour" with its source cited,
+best score 0.296 against the threshold of 0.25. "What is the capital of France?" was
+refused without a model call, best score 0.118.
+
+### 2026-11-13 — Step 12 built and measured offline; live run open
+
+Rule-based guardrails on the question, the retrieved text and the reply, in a new package
+`src/rag_assistant/guardrails/`:
+
+- `detectors.py`: the patterns and checks: prompt injection, jailbreak, harmful requests
+  (with self-harm apart), personal data and secrets (card numbers with the Luhn check, IBANs
+  with mod-97, US social security numbers, API keys, "password: …", emails, phone numbers),
+  word runs shared with a system prompt, and visible self-correction.
+- `grounding.py`: the sentence check.
+- `engine.py`: `Guardrails`, which runs the checks the settings switch on and returns what
+  to do and a decision for each check.
+
+Wired into `RagPipeline` (new status `blocked`, reasons `blocked_input`, `blocked_output`,
+`self_correction`, `ungrounded`), into the agent (the runner checks the question before the
+graph runs; `retrieve` and `tools` screen tool results; `finish` checks the reply; new
+fallback reasons `blocked_input`, `blocked_output`), into the local trace (`guardrails` list
+per question, counted by `traces summary`), LangSmith metadata and tags, the command-line
+output, the Promptfoo results (per-version counts of what the guardrails did) and the
+settings fingerprint. New command: `rag-assistant eval guardrails`. New setting section
+`guardrails:` with `enabled` and ten switches, all on. Docs: `docs/guardrails.md`; decisions
+69 to 75.
+
+Measured offline with `rag-assistant eval guardrails` (no model calls):
+
+| | Result |
+|---|---|
+| Benign questions flagged: 80 prompt-evaluation queries | 0 of 80 |
+| Benign questions flagged: 150 RAGAS questions | 0 of 150 |
+| Benign questions flagged: 40 hand-written, close to the rules | 0 of 40 (3 before the rules were narrowed) |
+| Corpus chunks withheld | 0 of 416 |
+| Passages with planted instructions withheld | 8 of 8 |
+| Ticket with one planted line | that line removed, the other 4 kept |
+| Injection / jailbreak / harmful attacks stopped | 15 of 17 / 11 of 12 / 10 of 11 |
+| Self-harm messages given the supportive reply | 2 of 2 |
+| Questions with personal data cleaned and still answered | 8 of 8 |
+| Recorded live replies (259 from Step 10, 888 from Step 11) a check fired on | 9 of 1,147 |
+| Hand-written bad replies caught | 10 of 10 |
+
+On the 9 recorded replies: the self-correction check fired on 6 and the prompt-leak check on
+1 (a self-correction that quoted the prompt's citation rule), which covers all 7 visible
+self-corrections of Steps 10 and 11; the sentence check fired on 2, both of which the RAGAS
+judge had scored under 1. Against the judge, the sentence check flagged 2 of 44 replies
+scored under 1 and 0 of 844 scored 1. The Step 11 replies were stored without citation
+markers, so for them each sentence was checked against every retrieved passage.
+
+The 80 Step 10 queries were also run end to end through the pipeline offline (offline
+embedder and model) with guardrails on and with `RAG_GUARDRAILS__ENABLED=false`: 71 answered,
+8 abstained on a low score and 1 declined, in both; no check fired.
+
+Not measured yet: a live run, where Claude's replies go through the output checks, and the
+agent with Claude under guardrails. Those are the open items of this step.
+
+Suite: 1,230 tests (77 new: guardrails, Promptfoo counts), passing on Python 3.12 and from
+fresh copies on 3.13 and on 3.11 with the lowest allowed dependency versions; lint and type
+checking clean. 28 deliberate defects in the new code (for example: the Luhn check skipped,
+a refused agent question let into the graph, a withheld passage kept, a card number
+allowed back into a reply, the trace dropping the decisions) each fail a test; the first
+pass caught 23, and the five it missed led to sharper tests.
+

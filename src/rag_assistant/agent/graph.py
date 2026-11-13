@@ -19,6 +19,11 @@ to ``reason``, which is the observe step. Every failure adds to ``retries``;
 past ``agent.max_retries``, or after ``agent.max_steps`` model turns, the run
 goes to ``fallback``, which writes a fixed, safe message with no model call.
 
+With guardrails, ``retrieve`` and ``tools`` withhold retrieved passages and
+remove tool-result lines that address instructions to the assistant, and
+``finish`` checks the reply: a harmful or leaking reply goes to ``fallback``,
+one that corrects itself or has no supported sentence goes back to ``reason``.
+
 A move that includes a tool marked as a write goes to ``approval`` first.
 That node calls LangGraph's ``interrupt``: the run stops there, its state is
 saved by the checkpointer, and nothing else happens until someone resumes it
@@ -57,6 +62,7 @@ from rag_assistant.agent.observations import (
 )
 from rag_assistant.agent.state import AgentState, Decision, FallbackReason, Source, ToolRecord
 from rag_assistant.agent.tools import KNOWLEDGE_BASE, AgentTool, ToolBox, ToolBoxError
+from rag_assistant.guardrails import OUTPUT_BLOCKED_MESSAGE, GuardDecision, Guardrails, Passage
 from rag_assistant.llm.base import LLMError
 from rag_assistant.rag.citations import check_citations
 from rag_assistant.rag.context import INSUFFICIENT
@@ -75,6 +81,7 @@ FALLBACK_OPENINGS: dict[str, str] = {
         "so I am stopping here."
     ),
     "model_unavailable": "The assistant is not available right now.",
+    "blocked_output": OUTPUT_BLOCKED_MESSAGE,
 }
 
 
@@ -92,6 +99,25 @@ class AgentLimits:
     max_retries: int = 2
     max_steps: int = 6
     escalation_contact: str = "support@calderwick.example"
+
+
+def _question(state: AgentState) -> str:
+    """The user's current question."""
+    for message in reversed(state["messages"]):
+        if isinstance(message, HumanMessage) and message.name != CHECK_NOTE:
+            return message_text(message)
+    return ""
+
+
+def _context(state: AgentState) -> list[str]:
+    """What a reply to the current question could lean on: passages and tool results."""
+    texts = [source["text"] for source in state["sources"]]
+    for message in reversed(state["messages"]):
+        if isinstance(message, HumanMessage) and message.name != CHECK_NOTE:
+            break
+        if isinstance(message, ToolMessage):
+            texts.append(message_text(message))
+    return texts
 
 
 def _last_ai(state: AgentState) -> AIMessage | None:
@@ -205,8 +231,12 @@ def build_agent_graph(
     limits: AgentLimits | None = None,
     checkpointer: BaseCheckpointSaver[Any] | None = None,
     observer: NodeObserver | None = None,
+    guardrails: Guardrails | None = None,
 ) -> CompiledStateGraph[AgentState, None, AgentState, AgentState]:
     """Compile the agent. ``model`` decides, ``toolbox`` acts, ``limits`` say when to stop.
+
+    ``guardrails`` screen what tools return and check the final reply; without
+    them neither happens.
 
     A run that asks for a tool that changes data pauses for approval, which needs
     a ``checkpointer`` to save the paused state and a thread ID on each call.
@@ -214,6 +244,7 @@ def build_agent_graph(
     and for a model turn the tokens it used.
     """
     limits = limits or AgentLimits()
+    guards = guardrails if guardrails is not None and guardrails.active else None
     tools: Sequence[AgentTool] = list(toolbox.tools())
     by_name = {tool.name: tool for tool in tools}
 
@@ -257,6 +288,7 @@ def build_agent_graph(
         messages: list[ToolMessage] = []
         records: list[ToolRecord] = []
         new_sources: list[Source] = []
+        screening: list[GuardDecision] = []
         failures = 0
         error = ""
 
@@ -310,10 +342,18 @@ def build_agent_graph(
                             content = outcome.text or f"{name} reported an error."
                             result = "error"
                         elif name == "search_knowledge_base" and outcome.data is not None:
+                            data = outcome.data
+                            if guards is not None:
+                                hits = list(data.get("results") or [])
+                                screened = guards.screen_passages(
+                                    [str(hit.get("text", "")) for hit in hits]
+                                )
+                                screening.extend(screened.decisions)
+                                data = {**data, "results": [hits[i] for i in screened.kept]}
                             known = [*state["sources"], *new_sources]
-                            fresh, shown = sources_from_search(outcome.data, known)
+                            fresh, shown = sources_from_search(data, known)
                             new_sources.extend(fresh)
-                            content = format_search(outcome.data, shown)
+                            content = format_search(data, shown)
                         elif name == "get_document" and outcome.data is not None:
                             known = [*state["sources"], *new_sources]
                             source = source_from_document(outcome.data, known)
@@ -324,6 +364,9 @@ def build_agent_graph(
                             )
                         else:
                             content = note + format_result(outcome.text, outcome.data)
+                            if guards is not None:
+                                content, found = guards.screen_tool_text(content)
+                                screening.extend(found)
                 first_line = content.splitlines()[0] if content else f"{name} failed"
                 span.end(
                     outputs={"result": content, "outcome": result},
@@ -361,6 +404,8 @@ def build_agent_graph(
             "tool_log": records,
             "sources": new_sources,
         }
+        if screening:
+            update["guardrails"] = [decision.to_json() for decision in screening]
         if failures:
             update["retries"] = state["retries"] + failures
             update["error"] = error
@@ -430,12 +475,65 @@ def build_agent_graph(
                     "it cites no passage, although passages were retrieved. End each sentence "
                     "that uses a passage with its number in square brackets"
                 )
-            else:
+            elif guards is None:
                 return {
                     "path": ["finish"],
                     "outcome": "answered",
                     "answer": text,
                     "citations": list(check.cited),
+                }
+            else:
+                verdict = guards.check_output(
+                    text,
+                    question=_question(state),
+                    context=_context(state),
+                    # Sentences are held to the passages only in a reply written from them alone:
+                    # a reply about a ticket may name things no passage contains.
+                    passages=(
+                        {
+                            source["number"]: Passage(
+                                source["text"],
+                                source["title"],
+                                source["section"],
+                                source["region"],
+                                source["status"],
+                            )
+                            for source in state["sources"]
+                        }
+                        if retrieved and not used_other_tool
+                        else {}
+                    ),
+                )
+                decided = [decision.to_json() for decision in verdict.decisions]
+                if verdict.blocked:
+                    return {
+                        "path": ["finish"],
+                        "fallback_reason": "blocked_output",
+                        "guardrails": decided,
+                    }
+                if not verdict.rejected:
+                    final = verdict.text
+                    return {
+                        "path": ["finish"],
+                        "outcome": "answered",
+                        "answer": final,
+                        "citations": list(check_citations(final, len(state["sources"])).cited),
+                        "guardrails": decided,
+                    }
+                problem = verdict.problem
+                note = HumanMessage(
+                    name=CHECK_NOTE,
+                    content=(
+                        f"[Automatic check] Your reply was not shown to the user: {problem}, "
+                        f"or reply with exactly {INSUFFICIENT}."
+                    ),
+                )
+                return {
+                    "path": ["finish"],
+                    "messages": [note],
+                    "retries": state["retries"] + 1,
+                    "error": f"reply rejected: {problem.split('.')[0]}",
+                    "guardrails": decided,
                 }
 
         note = HumanMessage(

@@ -21,7 +21,7 @@ import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from rag_assistant.rag.citations import split_sentences
 from rag_assistant.rag.context import INSUFFICIENT
@@ -49,7 +49,7 @@ class Passage(TypedDict):
 class AnswerRecord(TypedDict):
     """What the pipeline returned for one query, in plain data."""
 
-    status: str  # answered | abstained | unsupported
+    status: str  # answered | abstained | unsupported | blocked
     reason: str
     text: str  # what the user would be shown
     cited: list[int]  # numbers of the passages the answer cites
@@ -60,6 +60,7 @@ class AnswerRecord(TypedDict):
     input_tokens: int
     output_tokens: int
     top_score: float | None
+    guardrails: NotRequired[list[str]]  # "check action" for each guardrail that acted
 
 
 class Fact(TypedDict, total=False):
@@ -106,6 +107,7 @@ def record_of(answer: Answer) -> AnswerRecord:
         input_tokens=answer.input_tokens,
         output_tokens=answer.output_tokens,
         top_score=answer.top_score,
+        guardrails=[f"{d.check} {d.action}" for d in answer.guardrails if d.fired],
     )
 
 

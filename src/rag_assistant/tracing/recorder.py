@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 FORMAT_VERSION = 1
 
@@ -47,6 +47,17 @@ class ToolEvent(TypedDict):
     detail: str
 
 
+class GuardEvent(TypedDict):
+    """What one guardrail decided. Never holds the personal data it found."""
+
+    check: str
+    stage: str  # input | context | output
+    action: str  # pass | block | redact | withhold | drop_sentences | reject
+    kinds: list[str]
+    count: int
+    detail: str
+
+
 class Trace(TypedDict):
     """Everything recorded about one question."""
 
@@ -73,6 +84,7 @@ class Trace(TypedDict):
     routing: list[str]  # node names in order, from "start" to "end"
     tools: list[ToolEvent]
     langsmith: str  # "" | "sent" | "failed: <why>"
+    guardrails: NotRequired[list[GuardEvent]]  # absent in traces written before Step 12
 
 
 class TraceRecorder:
@@ -183,6 +195,7 @@ class Summary:
     langsmith_sent: int
     langsmith_failed: int
     by_route_latency: dict[str, Latency] = field(default_factory=dict)
+    guardrails: dict[str, int] = field(default_factory=dict)  # "check action" -> times it fired
 
 
 def summarize(traces: Iterable[Trace]) -> Summary:
@@ -244,6 +257,14 @@ def summarize(traces: Iterable[Trace]) -> Summary:
         langsmith_sent=sum(1 for t in items if t["langsmith"] == "sent"),
         langsmith_failed=sum(1 for t in items if t["langsmith"].startswith("failed")),
         by_route_latency={name: latency(times) for name, times in route_times.items()},
+        guardrails=dict(
+            Counter(
+                f"{decision['check']} {decision['action']}"
+                for trace in items
+                for decision in trace.get("guardrails", [])
+                if decision["action"] != "pass"
+            ).most_common()
+        ),
     )
 
 
@@ -296,4 +317,5 @@ def as_json(summary: Summary) -> dict[str, Any]:
         "models": summary.models,
         "settings_fingerprints": summary.fingerprints,
         "langsmith": {"sent": summary.langsmith_sent, "failed": summary.langsmith_failed},
+        "guardrails": summary.guardrails,
     }
