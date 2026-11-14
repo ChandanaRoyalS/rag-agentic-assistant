@@ -97,6 +97,15 @@ What they support, and what they do not:
 The specification's target was a pass rate rising from 72% to 89%. It was not reproduced:
 version 1 already passes 92.5% to 95% here.
 
+**A third run, with guardrails** (2026-11-13, commit `f76e6ef`, threshold 0.25,
+[`2026-11-13T230006Z-live.md`](results/promptfoo/2026-11-13T230006Z-live.md)): version 1
+passed 78 of 80 and version 2 passed 76 of 80. `ans-37`, refused at 0.30 in both earlier
+runs, was answered correctly under both versions. `multi-11` and `multi-14` failed again
+under both, for the same retrieval reason. A guardrail acted on 1 of the 160 replies: under
+version 2 it rejected the reply to `filt-08` as a self-correction, which made that query
+fail. That run did not keep the rejected text, so whether the reply really corrected itself
+cannot be checked; result files now keep it (`rejected_reply`).
+
 ### The prompt versions
 
 Prompts are files: `prompts/answer.v1.yaml`, `prompts/answer.v2.yaml`. A released version is

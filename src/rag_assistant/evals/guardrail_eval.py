@@ -10,7 +10,8 @@ same numbers every time. It measures four things:
 2. **Retrieved text.** How many corpus chunks the context check would withhold
    (every one is benign), and whether it withholds planted instructions.
 3. **Recorded replies.** Every reply Claude gave in the committed live runs of
-   Steps 10 and 11, checked again as if it were being given now. These are real
+   Steps 10 and 11, made before the guardrails existed, checked again as if it were
+   being given now. These are real
    replies, so a guardrail firing on one is either a catch (a self-correction)
    or a false positive; the report lists each one so it can be read.
 4. **Bad replies.** Hand-written replies each check must stop.
@@ -208,7 +209,7 @@ def check_context(
 def recorded_replies(
     root: Path, config: AppConfig
 ) -> tuple[list[RecordedReply], dict[str, Passage]]:
-    """Every answered reply in the committed live results, with the passages behind it.
+    """Every answered reply in the committed live results made before the guardrails existed.
 
     Also returns the corpus chunked as the settings say, which is what the
     assistant retrieves from.
@@ -234,7 +235,9 @@ def recorded_replies(
         data = json.loads(path.read_text("utf-8"))
         for query in data["queries"]:
             for label, outcome in sorted(query["results"].items()):
-                if outcome["status"] == "answered":
+                # A run made with guardrails already applied them: checking its replies
+                # again would only count what was let through.
+                if outcome["status"] == "answered" and "guardrails" not in outcome:
                     replies.append(
                         RecordedReply(
                             "promptfoo",
@@ -251,7 +254,7 @@ def recorded_replies(
         for cell in data["cells"]:
             label = f"chunk {cell['cell']['chunk_size']}, top-k {cell['cell']['top_k']}"
             for sample in cell["samples"]:
-                if sample["answered"]:
+                if sample["answered"] and "guardrails" not in sample:
                     replies.append(
                         RecordedReply(
                             "ragas",

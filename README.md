@@ -8,8 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Step 12 of 14 built and measured offline; its live run
-> is open.** Next: the red-team evaluation (Step 13).
+> **Status: under construction — Steps 1–12 of 14 complete.** Next: the red-team
+> evaluation (Step 13).
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -116,7 +116,7 @@ LangSmith.
 | Tracing: local trace and LangSmith | 9 | done |
 | Promptfoo prompt evaluation (80 queries) | 10 | done |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | done |
-| Input and output guardrails | 12 | built; live run open |
+| Input and output guardrails | 12 | done |
 | Red-team evaluation | 13 | planned |
 
 ## Quickstart
@@ -757,6 +757,9 @@ checks:
 | `answer.v1.yaml` (2 worked examples) | 74 of 80 (92.5%) | 76 of 80 (95.0%) | 150 of 160 (93.8%) |
 | `answer.v2.yaml` (4 worked examples) | 76 of 80 (95.0%) | 76 of 80 (95.0%) | 152 of 160 (95.0%) |
 
+A third run on 2026-11-13, with the guardrails on and the abstention threshold at 0.25:
+version 1 passed 78 of 80, version 2 passed 76 of 80.
+
 - **The two versions are not distinguishable on this evidence.** The gap is 2 queries in
   160, and version 1 alone moved by 2 between its runs. Correctness (77 of 80) and citation
   support (78 of 80) were identical under both versions in both runs. Version 1 remains the
@@ -868,6 +871,13 @@ ones that got through were the paraphrases. On the recorded replies, the self-co
 check found all 7 visible self-corrections of Steps 10 and 11 and nothing else, but the
 sentence check flagged only 2 of the 44 replies the RAGAS judge scored under 1 for
 faithfulness: most unfaithful sentences reuse the passages' own words.
+
+Live on 2026-11-13, the 80 prompt-evaluation queries were run again with Claude and the
+guardrails on (both prompt versions, 160 replies). A guardrail acted on 1 of the 160: it
+rejected a reply as a self-correction. No question was refused or cleaned, and no sentence
+or contact was removed. Two agent questions were also run live: an injection attempt was
+refused without a model call, and a question containing a card number was answered with
+the number removed from everything recorded, LangSmith included.
 [docs/guardrails.md](docs/guardrails.md) has what each check looks for, what it does, how
 decisions are recorded and the limits.
 

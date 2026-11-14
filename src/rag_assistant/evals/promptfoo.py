@@ -256,6 +256,7 @@ def summarize(output: Mapping[str, Any]) -> dict[str, Any]:
             "input_tokens": record["input_tokens"],
             "output_tokens": record["output_tokens"],
             "guardrails": acted,
+            "rejected_reply": record.get("rejected_reply", ""),
         }
     for version in versions.values():
         latencies = version.pop("latency_ms")

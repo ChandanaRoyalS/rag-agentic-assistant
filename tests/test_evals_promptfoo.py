@@ -646,6 +646,23 @@ def test_what_the_guardrails_did_is_counted_per_version(recorded: dict[str, Any]
     assert version["guarded_queries"] == 1
     query = next(q for q in summary["queries"] if q["id"] == first["testCase"]["metadata"]["id"])
     assert query["results"][label]["guardrails"] == ["output_grounding drop_sentences"]
+    assert query["results"][label]["rejected_reply"] == ""
+
+
+def test_a_rejected_reply_is_kept_in_the_results_for_reading_later(
+    recorded: dict[str, Any],
+) -> None:
+    changed = json.loads(json.dumps(recorded))
+    first = changed["results"]["results"][0]
+    first["response"]["metadata"]["record"]["rejected_reply"] = (
+        "First answer. Wait, I need to fix that."
+    )
+
+    summary = promptfoo.summarize(changed)
+
+    label = str(first["provider"].get("label"))
+    query = next(q for q in summary["queries"] if q["id"] == first["testCase"]["metadata"]["id"])
+    assert query["results"][label]["rejected_reply"] == "First answer. Wait, I need to fix that."
 
 
 def test_records_from_before_the_guardrails_count_as_none(recorded: dict[str, Any]) -> None:

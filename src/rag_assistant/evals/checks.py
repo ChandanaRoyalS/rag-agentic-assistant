@@ -61,6 +61,9 @@ class AnswerRecord(TypedDict):
     output_tokens: int
     top_score: float | None
     guardrails: NotRequired[list[str]]  # "check action" for each guardrail that acted
+    # The model's reply when it was not accepted, personal data removed, so that a
+    # rejection can be read afterwards. "" when the reply was accepted.
+    rejected_reply: NotRequired[str]
 
 
 class Fact(TypedDict, total=False):
@@ -108,6 +111,7 @@ def record_of(answer: Answer) -> AnswerRecord:
         output_tokens=answer.output_tokens,
         top_score=answer.top_score,
         guardrails=[f"{d.check} {d.action}" for d in answer.guardrails if d.fired],
+        rejected_reply=answer.raw_text,
     )
 
 

@@ -246,6 +246,7 @@ def answer_sample(pipeline: RagPipeline, pair: QAPair) -> dict[str, Any]:
         "input_tokens": answer.input_tokens,
         "output_tokens": answer.output_tokens,
         "latency_ms": round(elapsed, 1),
+        "guardrails": [f"{d.check} {d.action}" for d in answer.guardrails if d.fired],
     }
 
 

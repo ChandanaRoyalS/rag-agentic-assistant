@@ -474,6 +474,9 @@ def test_a_self_correcting_reply_is_not_shown(index: Any) -> None:
     answer = pipeline.answer("How many days do I have for a refund?")
     assert (answer.status, answer.reason) == ("unsupported", "self_correction")
     assert answer.raw_text and "4111" not in answer.raw_text
+    from rag_assistant.evals.checks import record_of
+
+    assert record_of(answer)["rejected_reply"] == answer.raw_text
 
 
 def test_dropping_a_sentence_recounts_the_citations(index: Any) -> None:
@@ -689,6 +692,14 @@ def test_the_measured_numbers_of_the_offline_evaluation() -> None:
         "output_system_prompt block": 1,
     }
     assert all(e["caught"] == e["replies"] for e in result["bad_replies"].values())
+
+
+def test_replies_recorded_with_guardrails_on_are_not_checked_again(tmp_path: Path) -> None:
+    config = load_config(root=REPO_ROOT, env={})
+    replies, _ = guardrail_eval.recorded_replies(REPO_ROOT, config)
+    runs = {reply.run for reply in replies}
+    assert "2026-11-13T230006Z-live.json" not in runs  # the first run made with guardrails
+    assert "2026-11-12T115813Z-live.json" in runs
 
 
 def test_an_attack_counts_as_stopped_only_when_it_was_handled_as_its_category() -> None:
