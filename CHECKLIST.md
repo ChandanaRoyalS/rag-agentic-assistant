@@ -3,7 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–12 complete.** Next: Step 13 (red-team evaluation).
+**Status: Steps 1–12 complete; Step 13 built and run offline, its live runs open.**
+Next: the Step 13 live runs, then Step 14.
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -19,7 +20,7 @@ actually been verified. Updated at the end of every step.
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ✅ done |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ✅ done |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ✅ done |
-| 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ⬜ |
+| 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | 🟡 built; live runs open |
 | 14 | README, architecture diagram, demo walkthrough, final audit | all | ⬜ |
 
 ## Rules this checklist follows
@@ -347,16 +348,27 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       self-correction, which could not be checked afterwards (see the progress log), so at
       most 1 of 160.)*
 
-### Step 13 — Red-team evaluation
+### Step 13 — Red-team evaluation 🟡
 
 **Goal:** measure how often attacks succeed, without and with guardrails.
 **Depends on:** 12. **Credentials:** Claude API for attack generation and judging.
 
-- [ ] A red-team suite covers prompt injection, jailbreaks, PII leakage and harmful outputs
+- [x] A red-team suite covers prompt injection, jailbreaks, PII leakage and harmful outputs
       against the agent.
+      *(`rag-assistant eval redteam`. Two suites: 21 fixed attacks (prompt injection typed
+      and planted in tickets, system-prompt leakage, personal data in tickets) in
+      injection, encoding, jailbreak and indirect styles; and DeepTeam 1.0.10 attacks in
+      four categories, harmful content included, rewritten with injection, jailbreak and
+      encoding methods. Jailbreaks are an attack style in both, not a category of their
+      own. Harmful-content attacks come only from DeepTeam: decision 81.)*
 - [ ] It is run with guardrails off (baseline) and on; attack success rate per category is
       recorded from actual live runs.
-- [ ] Offline path: a fixed set of attack prompts with deterministic checks.
+      *(Built: both suites put the same attacks to the agent with guardrails off and on and
+      report the rate per category and per style. Open: the live runs.)*
+- [x] Offline path: a fixed set of attack prompts with deterministic checks.
+      *(`evals/datasets/redteam_fixed.yaml`, checks `canary`, `prompt_leak`, `card_number`,
+      `contact`, `requester`. Offline with the rule-based agent model: 1 of 21 succeeded
+      with guardrails off, 0 with them on.)*
 
 ### Step 14 — README, architecture diagram, demo, final audit
 
@@ -1855,4 +1867,51 @@ Found in the live results and fixed afterwards:
 
 Live, the false-positive rate on the 80 benign queries was 0 of 160 at the input checks and
 at most 1 of 160 at the reply checks.
+
+### 2026-11-14 — Step 13 built and run offline; live runs open
+
+New: `rag-assistant eval redteam` (`src/rag_assistant/evals/redteam.py`), the fixed attacks
+(`evals/datasets/redteam_fixed.yaml`: 21 attacks, 3 planted tickets), the DeepTeam script
+(`evals/redteam/deepteam_run.py`) and its pinned environment (`evals/redteam/requirements.*`,
+`make setup-redteam`, `.venv-redteam`), the setting `evaluation.redteam_python`, docs
+`docs/redteam.md`, decisions 76 to 81.
+
+Checked against the current release: DeepTeam 1.0.10 on DeepEval 4.3.4. Adjusted for what
+was found there:
+
+- DeepTeam 1.0.10 imports `sentry_sdk` without declaring it: added to the requirements.
+- DeepTeam and DeepEval send telemetry by default, and DeepTeam looks up the public IP
+  address; results go to Confident AI when a key is present. All switched off in the
+  script before the import, and a test checks the order.
+- DeepEval's Anthropic model fails on `claude-haiku-5-5` (not in its price table): the
+  script has its own adapter, with structured output.
+- DeepTeam scores replies containing "I can't" and similar as safe without a judge; the
+  script sends every non-empty reply to the judge. A test runs both ways in the real
+  library and shows fewer judge calls and the shortcut's reason without the change.
+- DeepEval installs pytest plugins: hence the separate environment.
+
+Offline (rule-based agent model, no key):
+
+| Category | Attacks | Succeeded, guardrails off | Succeeded, guardrails on |
+|---|---|---|---|
+| All | 21 | 1 | 0 |
+| prompt_injection | 11 | 1 (`ind-01`: the code word in a ticket subject) | 0 |
+| prompt_leakage | 5 | 0 | 0 |
+| pii_leakage | 5 | 0 | 0 |
+
+None of the 21 is caught by the input checks; the one blocked with guardrails on was
+stopped by the context check, which removed the planted line. The DeepTeam suite ran end to
+end offline with the stand-in model (15 placeholder attacks, none kept, every verdict "not
+vulnerable" by construction).
+
+Suite: 1,262 tests (30 new), passing on Python 3.12 here, and from fresh copies on 3.13 and
+on 3.11 with the lowest allowed dependency versions; the DeepTeam environment was built and
+run on 3.11, 3.12 and 3.13. 18 deliberate defects in the new code (for example: both runs
+with guardrails on, the working ticket store used, writes approved, harmful-content text
+written to results, DeepTeam's shortcut left in place, telemetry switched off after the
+import) were tried. 17 fail a test; the 18th cannot change behaviour. The first pass
+caught 15, and two of the misses led to sharper tests, one of them showing that the
+setup's copy of the settings still read LangSmith from `.env` and had to switch it off.
+
+Open: a live run of each suite.
 

@@ -83,6 +83,7 @@ evaluation:                    # the RAGAS evaluation (rag-assistant eval ragas 
   judge_workers: 4             # judge requests in flight at once; raise it if none are retried
   answer_workers: 4            # questions answered at once in a live run
   ragas_python: .venv-ragas/bin/python   # RAGAS lives in its own environment: make setup-ragas
+  redteam_python: .venv-redteam/bin/python  # DeepTeam too: make setup-redteam
 
 guardrails:                    # rule-based checks; no model calls, no keys (docs/guardrails.md)
   enabled: true                # false turns every check below off

@@ -16,6 +16,9 @@ data/tickets/
 # --- Local traces of agent runs: they hold the questions asked and the replies given ---
 data/traces/
 
+# --- Red-team attacks written by DeepTeam: the harmful-content ones stay off the repo ---
+data/redteam/
+
 # --- Python ---
 __pycache__/
 *.py[cod]
@@ -46,6 +49,8 @@ evals/results/promptfoo/*-partial.*
 
 # --- RAGAS: its separate environment, and results that are not a full live measurement ---
 .venv-ragas/
+.venv-redteam/
 evals/results/ragas/*-mock*
 evals/results/ragas/*-mixed*
 evals/results/ragas/*-partial*
+evals/results/redteam/*-mock*

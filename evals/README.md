@@ -335,3 +335,13 @@ checked again. No model is called. The cases are in `datasets/guardrail_cases.ya
 results go to `results/guardrails/`, and [docs/guardrails.md](../docs/guardrails.md) has
 the numbers and how to read them.
 
+## Red team
+
+`rag-assistant eval redteam` puts the same attacks to the agent with guardrails off and on.
+`--suite fixed` (the default) runs the 21 attacks in `datasets/redteam_fixed.yaml`, each
+with a deterministic check, offline or live; `--suite deepteam` has DeepTeam write attacks
+in four categories and judge the replies with Claude, in `.venv-redteam`
+(`make setup-redteam`); the attacks it writes are kept in `data/redteam/` (git-ignored)
+and reused. Results go to `results/redteam/`. [docs/redteam.md](../docs/redteam.md) has
+the details.
+

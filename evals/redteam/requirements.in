@@ -1,0 +1,12 @@
+# The environment DeepTeam runs in (.venv-redteam), separate from the project's.
+#
+# Why separate: deepteam brings deepeval, which installs pytest plugins (asyncio,
+# xdist, repeat, rerunfailures) and a telemetry client into the environment it lands
+# in. In the project's environment that would change how the project's own tests run.
+# Why sentry-sdk: deepteam 1.0.10 imports it without declaring it.
+#
+# requirements.txt is generated from this file:
+#   uv pip compile evals/redteam/requirements.in --universal --python-version 3.11 -o evals/redteam/requirements.txt
+deepteam==1.0.10
+sentry-sdk>=2,<3
+anthropic>=2.8,<3

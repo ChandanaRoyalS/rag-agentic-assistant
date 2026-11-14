@@ -12,7 +12,7 @@ BIN    := $(VENV)/bin
 PYTHON ?= python3
 UV     := $(shell command -v uv 2>/dev/null)
 
-.PHONY: help setup lint format typecheck test check doctor config eval-prompts setup-ragas eval-ragas clean
+.PHONY: help setup lint format typecheck test check doctor config eval-prompts setup-ragas eval-ragas setup-redteam eval-redteam clean
 
 help: ## List available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -60,6 +60,19 @@ endif
 
 eval-ragas: ## Measure the settings in effect with RAGAS on the 150 question-answer pairs
 	$(BIN)/rag-assistant eval ragas
+
+setup-redteam: ## Create .venv-redteam, the separate environment DeepTeam runs in
+ifdef UV
+	uv venv --quiet --allow-existing .venv-redteam
+	uv pip install --quiet --python .venv-redteam/bin/python -r evals/redteam/requirements.txt
+else
+	$(PYTHON) -m venv .venv-redteam
+	.venv-redteam/bin/python -m pip install --quiet -r evals/redteam/requirements.txt
+endif
+	@DEEPTEAM_TELEMETRY_OPT_OUT=YES DEEPEVAL_TELEMETRY_OPT_OUT=YES .venv-redteam/bin/python -W ignore -c "import importlib.metadata as m; import deepteam; print('DeepTeam', m.version('deepteam'), 'is ready in .venv-redteam')"
+
+eval-redteam: ## Red-team the agent with the fixed attacks, guardrails off and on
+	$(BIN)/rag-assistant eval redteam
 
 config: ## Print the settings in effect
 	$(BIN)/rag-assistant config show

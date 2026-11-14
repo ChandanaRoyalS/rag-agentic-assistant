@@ -249,7 +249,7 @@ DEFAULT_ABSTAIN_THRESHOLDS: dict[str, float] = {"mock": 0.2, "pinecone": 0.25, "
 
 
 class EvaluationSettings(_Section):
-    """The RAGAS evaluation: who judges, how hard, and how many requests at once."""
+    """The RAGAS and red-team evaluations: who judges, how hard, how many requests at once."""
 
     judge_model: str | None = Field(
         default=None,
@@ -269,6 +269,10 @@ class EvaluationSettings(_Section):
     ragas_python: Path = Field(
         default=Path(".venv-ragas/bin/python"),
         description="Interpreter of the separate environment RAGAS is installed in.",
+    )
+    redteam_python: Path = Field(
+        default=Path(".venv-redteam/bin/python"),
+        description="Interpreter of the separate environment DeepTeam is installed in.",
     )
 
 

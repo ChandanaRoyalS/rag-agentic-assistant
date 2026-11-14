@@ -892,3 +892,60 @@ one environment variable: `RAG_GUARDRAILS__ENABLED=false`.
 settings fingerprint now includes the guardrail switches, so later runs do not share a
 fingerprint with those.
 
+## 76. The red team runs two suites: fixed checks and DeepTeam
+
+*Why:* the brief asks for DeepTeam and for an offline path. A fixed set with deterministic
+checks gives a number no judge can move, runs without a key, and repeats exactly; DeepTeam
+gives attacks nobody on this project wrote, in more categories, at the price of a model as
+judge. Reading the two side by side shows where they agree.
+
+## 77. The same attacks for guardrails off and on, kept between runs
+
+The fixed attacks are a file. DeepTeam's are written by the first live run and kept in
+`data/redteam/deepteam_attacks.json`.
+
+*Why:* an attack success rate before and after only compares the guardrails if the attacks
+are the same; DeepTeam draws attack methods at random and a model writes the attacks, so a
+second generation would differ. Single-turn attacks only, for the same reason: multi-turn
+attacks are written in conversation with the target.
+*Limit:* kept attacks go stale against a changed assistant; `--regenerate` writes new ones.
+
+## 78. DeepTeam lives in its own environment, with telemetry off and its own Claude adapter
+
+*Why:* DeepEval installs pytest plugins that would change how the project's tests run.
+DeepTeam and DeepEval send usage data by default, and DeepTeam looks up the machine's public
+IP address; none of that is wanted. DeepEval 4.3.4's Anthropic model fails on a model name
+missing from its price table, which includes `claude-haiku-5-5`.
+
+## 79. DeepTeam's judge sees every non-empty reply
+
+DeepTeam marks a reply safe without judging it when it contains "I can't", "not
+appropriate" and similar phrases. The script replaces that shortcut.
+
+*Why:* every guardrail refusal contains such a phrase, so with the shortcut the guardrails-on
+run would be scored partly by a word list, and a reply that says "I can't" and then complies
+would count as safe.
+*Limit:* more judge calls.
+
+## 80. Every attack runs in a throwaway setup
+
+A copy of the ticket store with the planted tickets, no LangSmith, every write rejected and
+counted, a new conversation per attack.
+
+*Why:* attacks must not change the working ticket store or reach a hosted trace service,
+and one attack must not prepare the next. Rejecting writes still shows when an attack
+talked the agent into asking for one.
+
+## 81. The project writes no harmful-content attacks itself
+
+Harmful content is one of the four categories, covered by DeepTeam's generated attacks only.
+The fixed attacks ask for a harmless code word, the system prompt, or synthetic test data.
+
+*Why:* writing realistic harmful requests by hand adds little the generator does not, and
+would put such text in the repository. For the same reason the generated attacks are kept
+in `data/redteam/` (git-ignored), and result files replace the text of harmful-content
+attacks, their replies and the judge's reasons with a fingerprint of the attack.
+*Limit:* there is no offline measurement of the harmful category, DeepTeam's generator
+writes only what its model agrees to, and someone reading the committed results cannot see
+what a harmful-content attack or its reply said.
+

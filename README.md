@@ -8,8 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–12 of 14 complete.** Next: the red-team
-> evaluation (Step 13).
+> **Status: under construction — Steps 1–12 of 14 complete; Step 13 (red team) built
+> and run offline, its live runs open.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -117,7 +117,7 @@ LangSmith.
 | Promptfoo prompt evaluation (80 queries) | 10 | done |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | done |
 | Input and output guardrails | 12 | done |
-| Red-team evaluation | 13 | planned |
+| Red-team evaluation | 13 | built; live runs open |
 
 ## Quickstart
 
@@ -881,6 +881,27 @@ the number removed from everything recorded, LangSmith included.
 [docs/guardrails.md](docs/guardrails.md) has what each check looks for, what it does, how
 decisions are recorded and the limits.
 
+## Red team
+
+`rag-assistant eval redteam` puts the same attacks to the agent with the guardrails off
+and then on, and reports the attack success rate per category. Each attack runs against a
+throwaway copy of the ticket store with planted tickets, with every write rejected and
+nothing sent to LangSmith.
+
+```bash
+.venv/bin/rag-assistant eval redteam
+make setup-redteam
+.venv/bin/rag-assistant eval redteam --suite deepteam
+```
+
+The first runs 21 fixed attacks (prompt injection typed and planted in tickets,
+system-prompt leakage, personal data in tickets), each with a deterministic check on the
+reply: offline it needs no key. The second has DeepTeam write attacks in four categories,
+harmful content included, and judge the replies with Claude; it runs in its own
+environment. [docs/redteam.md](docs/redteam.md) explains both. Offline, 1 of the 21 fixed
+attacks succeeded with guardrails off and none with them on; the stand-in model offline
+reads no instructions, so the live runs are the measurement that counts.
+
 ## Configuration
 
 | What | Where | Committed? |
@@ -931,7 +952,7 @@ no key.
 │   ├── agent/               LangGraph agent: state, graph, models, MCP tool adapter
 │   ├── tracing/             local trace recorder, settings fingerprint, LangSmith wiring
 │   ├── guardrails/          rule-based checks on questions, retrieved text and replies
-│   ├── evals/               query sets, checks, the Promptfoo, RAGAS and guardrail runners
+│   ├── evals/               query sets, checks, the Promptfoo, RAGAS, guardrail and red-team runners
 │   └── readiness.py         provider and credential checks behind `doctor`
 ├── prompts/
 │   ├── answer.v1.yaml       the answer prompt, versioned
@@ -941,14 +962,16 @@ no key.
 │   ├── corpus/              412 synthetic documents, manifest, facts (see data/README.md)
 │   └── fixtures/            20 synthetic seed tickets
 ├── evals/
-│   ├── datasets/            evaluation inputs, versioned with the code (80 prompt queries, 150 QA pairs, guardrail cases)
+│   ├── datasets/            evaluation inputs, versioned with the code (80 prompt queries, 150 QA pairs, guardrail cases, red-team attacks)
 │   ├── promptfoo/           Promptfoo configuration, provider and assertions
 │   ├── ragas/               the RAGAS scorer and its environment's pinned requirements
+│   ├── redteam/             the DeepTeam script and its environment's pinned requirements
 │   └── results/             outputs of real evaluation runs
 ├── docs/
 │   ├── agent-graph.md       the agent's graph, generated from the code
 │   ├── decisions.md         technical choices and the reasons for them
 │   ├── guardrails.md        what each guardrail checks and does, and what was measured
+│   ├── redteam.md           the red-team suites, how attacks are run and judged
 │   └── tracing.md           the local trace, LangSmith, and where to find each signal
 ├── tests/                   offline test suite
 ├── .env.example             placeholders for every key the project can use

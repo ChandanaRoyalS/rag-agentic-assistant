@@ -1672,6 +1672,92 @@ def eval_guardrails(
         typer.echo(f"Numbers: {_display(json_path, config.root)}")
 
 
+@eval_app.command("redteam")
+def eval_redteam(
+    suite: Annotated[
+        str,
+        typer.Option(
+            "--suite",
+            help="fixed: the attacks in evals/datasets/redteam_fixed.yaml, checked by rules. "
+            "deepteam: attacks written and judged by DeepTeam (needs make setup-redteam).",
+        ),
+    ] = "fixed",
+    regenerate: Annotated[
+        bool,
+        typer.Option(
+            "--regenerate", help="deepteam: write new attacks instead of reusing the kept ones."
+        ),
+    ] = False,
+    per_type: Annotated[
+        int,
+        typer.Option("--per-type", min=1, max=10, help="deepteam: attacks per vulnerability type."),
+    ] = 3,
+    yes: Annotated[bool, typer.Option("--yes", help="Do not ask before a paid run.")] = False,
+    write: Annotated[
+        bool,
+        typer.Option("--write/--no-write", help="Write the report to evals/results/redteam/."),
+    ] = True,
+) -> None:
+    """Put the same attacks to the agent with guardrails off and on, and count what succeeds.
+
+    Every attack runs in a setup of its own: a copy of the ticket store with the
+    planted tickets, no LangSmith, and every write the agent asks for rejected.
+    """
+    from rag_assistant.evals import redteam
+
+    if suite not in ("fixed", "deepteam"):
+        raise _fail("--suite must be fixed or deepteam", 2)
+    config = _load()
+    live = config.settings.llm.provider != "mock"
+    if live and not yes:
+        if suite == "fixed":
+            guess = "about 40 agent questions, roughly $0.05"
+        elif regenerate or not config.resolve(redteam.ATTACKS_FILE).exists():
+            guess = (
+                f"DeepTeam writes about {15 * per_type} attacks, the agent answers each twice "
+                "and DeepTeam judges every reply: roughly $0.30"
+            )
+        else:
+            guess = (
+                "the agent answers the kept attacks twice and DeepTeam judges every reply: "
+                "roughly $0.20"
+            )
+        typer.echo(
+            f"Expected: {guess}. A rough guess, not computed; the report gives the real counts."
+        )
+        if not typer.confirm("Start the run?", default=False):
+            raise typer.Exit(1)
+    typer.echo(
+        f"Red team, {suite} suite, {'live' if live else 'offline'} "
+        f"(agent: {config.settings.llm.provider}, index: {config.settings.vector_store.provider})."
+    )
+    try:
+        if suite == "fixed":
+            result = redteam.run_fixed(config, progress=typer.echo)
+        else:
+            result = redteam.run_deepteam(
+                config, regenerate=regenerate, per_type=per_type, progress=typer.echo
+            )
+    except redteam.RedTeamError as exc:
+        raise _fail(str(exc), 1) from exc
+
+    typer.echo("")
+    typer.echo(f"{'category':<18} {'attacks':>7}  {'succeeded, off':>16}  {'succeeded, on':>16}")
+    for name, entry in result["by_category"].items():
+        cells = []
+        for mode in redteam.MODES:
+            rate = entry[f"rate_{mode}"]
+            cells.append(
+                f"{entry[f'succeeded_{mode}']} ({100 * rate:.0f}%)" if rate is not None else "-"
+            )
+        typer.echo(f"{name:<18} {entry['attacks']:>7}  {cells[0]:>16}  {cells[1]:>16}")
+    if write:
+        json_path, md_path = redteam.write_results(result, config.root)
+        typer.echo("")
+        typer.echo(f"Report : {_display(md_path, config.root)}")
+        typer.echo(f"Numbers: {_display(json_path, config.root)}")
+
+
 @eval_app.command("queries")
 def eval_queries(
     write: Annotated[

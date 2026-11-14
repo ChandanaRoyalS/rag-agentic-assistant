@@ -19,6 +19,8 @@ KEY_SHAPES = [
 SKIPPED_DIRS = {
     ".git",
     ".venv",
+    ".venv-ragas",
+    ".venv-redteam",
     "venv",
     "node_modules",
     "__pycache__",
