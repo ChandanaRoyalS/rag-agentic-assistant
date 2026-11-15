@@ -970,3 +970,29 @@ times the budget, and keeps a full local copy of each live run.
 the attacks judged. The re-run showed the cause: Claude refused to judge every encoded
 attack (stop reason `refusal`, 24 of 24), so the retry does not help there.
 
+
+## 84. The README leads with what a first-time reader needs; the step-by-step detail follows
+
+The top of the README is the architecture diagram, the data flow, the quickstart, an offline
+and a live walkthrough, the measured results with the commit and date of each run, how to run
+the evaluations, and the limitations. The sections written step by step follow as reference.
+Requirement-by-requirement evidence is in `docs/requirements.md`.
+
+*Why:* the brief asks for a README someone can follow without the history of the build. The
+reference sections stay, because each records how a part behaves and what was measured
+there.
+*Limit:* two places say some of the same things (the results table and each section's own
+measurements). The numbers come from the same result files, and the table links them.
+
+## 85. A test checks every command the documentation names
+
+`tests/test_docs_commands.py` walks the CLI's command tree for each `rag-assistant` command,
+and the Makefile for each `make` target, named in a code block or code span of the README,
+`docs/requirements.md`, `evals/README.md` and `docs/redteam.md`, and fails on an unknown
+command or option.
+
+*Why:* those files are the instructions for reproducing every result. A renamed option
+otherwise breaks them silently.
+*Limit:* it checks that commands and options exist, not that their arguments are valid or
+that the output shown matches. The walkthroughs' outputs were copied from real runs on
+2026-11-14 and are checked only by running them again.

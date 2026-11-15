@@ -64,7 +64,7 @@ traces_app = typer.Typer(
 )
 app.add_typer(traces_app, name="traces")
 eval_app = typer.Typer(
-    help="Evaluations: the prompt comparison run by Promptfoo.",
+    help="Evaluations: prompts (Promptfoo), retrieval and answers (RAGAS), guardrails, red team.",
     no_args_is_help=True,
 )
 app.add_typer(eval_app, name="eval")

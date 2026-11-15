@@ -3,8 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–13 complete.** Next: Step 14 (README, architecture diagram, demo, final
-audit).
+**Status: all 14 steps complete.** What is still open, unmeasured or not tried is listed
+under [Open items](#open-items).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -21,7 +21,7 @@ audit).
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ✅ done |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ✅ done |
 | 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ✅ done |
-| 14 | README, architecture diagram, demo walkthrough, final audit | all | ⬜ |
+| 14 | README, architecture diagram, demo walkthrough, final audit | all | ✅ done |
 
 ## Rules this checklist follows
 
@@ -374,18 +374,36 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       `contact`, `requester`. Offline with the rule-based agent model: 1 of 21 succeeded
       with guardrails off, 0 with them on.)*
 
-### Step 14 — README, architecture diagram, demo, final audit
+### Step 14 — README, architecture diagram, demo, final audit ✅
 
 **Goal:** someone landing on the repository can understand it, run it, and trust its numbers.
 **Depends on:** all previous steps.
 
-- [ ] README covers architecture (with diagram), setup, data flow, evaluation instructions,
+- [x] README covers architecture (with diagram), setup, data flow, evaluation instructions,
       measured results with run metadata, limitations, and a demo walkthrough for both the
-      offline and the live path.
-- [ ] Every requirement in the map above has an implemented path and a reproducible command;
+      offline and the live path. *(Sections Architecture (a Mermaid diagram of the whole
+      system next to the generated agent graph; both parse with Mermaid 11), Data flow,
+      Quickstart, Demo walkthrough: offline and live, Measured results (each figure with
+      its run's date, commit and report), Running the evaluations, Limitations. The
+      walkthrough outputs are copied from real offline runs.)*
+- [x] Every requirement in the map above has an implemented path and a reproducible command;
       each credential-dependent item is flagged together with its offline path.
-- [ ] The README is followed from scratch in a clean environment.
-- [ ] This checklist is audited line by line; anything open is stated plainly.
+      *([docs/requirements.md](docs/requirements.md): code, offline command, live needs and
+      evidence for R1–R7, B1–B8, W1–W3 and D1; 🔑 marks the seven that need a key.
+      `tests/test_docs_commands.py` checks every command, option and make target it and the
+      README name.)*
+- [x] The README is followed from scratch in a clean environment. *(2026-11-14, a copy with
+      only the files git tracks: `make setup`, `make check`, `make doctor`, every command of
+      the Quickstart and the offline walkthrough, then `make setup-ragas` and
+      `eval ragas --sample 20`, `make setup-redteam` and `eval redteam --suite deepteam`,
+      and `eval prompts --first 5`, all offline. Also the "without make or uv" path with
+      `pip` on Python 3.12. The live walkthrough was not re-run in this step: each of its
+      commands was run live in Steps 4–13, as recorded below.)*
+- [x] This checklist is audited line by line; anything open is stated plainly. *(Stale
+      lines corrected: two tool notes that still said "not yet run" against services since
+      used, the DeepTeam tool note, the services table (RAGAS and DeepTeam added), and three
+      open items that pointed at later steps for work those steps did not do. What remains
+      open is under [Open items](#open-items).)*
 
 ## What needs an account or costs money
 
@@ -396,6 +414,7 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
 | OpenAI API (optional, paid) | only if OpenAI embeddings are chosen instead of Pinecone's | 4 | `OPENAI_API_KEY` | not needed |
 | LangSmith (account required; the free Developer plan includes 5,000 traces a month, kept 14 days) | tracing | 9 | `LANGSMITH_API_KEY` | the local trace file and its summary, which are written either way |
 | Promptfoo (local CLI, fetched by `npx` on first use; needs Node ≥ 22.22) | prompt evaluation | 10 | none of its own; a live run uses the Claude and Pinecone keys | runs locally either way; with offline providers the run is a harness check |
+| RAGAS and DeepTeam (Python packages, each in its own environment from `make setup-ragas` / `make setup-redteam`; no accounts of their own, telemetry off) | answer-quality scores; red-team attacks | 11, 13 | none of their own; a live run uses the Claude and Pinecone keys | stand-in judge and generator; the run is a harness check |
 
 Quality numbers (rule 3) can only come from live runs, made locally with the maintainer's own
 keys. The result files those runs write contain no secrets and are committed.
@@ -408,7 +427,7 @@ re-checked in detail at the step that first uses it.
 | Specified tool | State on 2026-11-10 | Consequence |
 |-------------------|---------------------|-------------|
 | GPT-4o mini | OpenAI deprecated `gpt-4o-mini-2024-07-18` on 2026-10-14; **shutdown 2027-01-14**; OpenAI recommends `gpt-6-luna` | Replaced by Claude Haiku 5.5 (see changes to the specification). The Claude API is checked in Step 5 |
-| Claude API (replaces GPT-4o mini) | `anthropic` 2.8.0; `client.messages.create(model, max_tokens, system, messages, output_config)`. Model ID `claude-haiku-5-5`. On this model adaptive thinking is on by default and thinking tokens count toward `max_tokens`; `temperature`, `top_p` and `top_k` must be omitted; thinking depth is set with `output_config.effort` (default `medium`) | Used as documented: no sampling parameters are sent, so answers cannot be pinned with temperature 0 and evaluation runs will show some run-to-run variation. `max_tokens` defaults to 2,000 to leave room for thinking. Only text blocks of a reply are used. Not yet run against the hosted service |
+| Claude API (replaces GPT-4o mini) | `anthropic` 2.8.0; `client.messages.create(model, max_tokens, system, messages, output_config)`. Model ID `claude-haiku-5-5`. On this model adaptive thinking is on by default and thinking tokens count toward `max_tokens`; `temperature`, `top_p` and `top_k` must be omitted; thinking depth is set with `output_config.effort` (default `medium`) | Used as documented: no sampling parameters are sent, so answers cannot be pinned with temperature 0 and evaluation runs will show some run-to-run variation. `max_tokens` defaults to 2,000 to leave room for thinking. Only text blocks of a reply are used. Run against the hosted service on 2026-11-11 (answers) and 2026-11-12 onward (agent, evaluation judges) |
 | `text-embedding-3-small` | Not listed as deprecated on OpenAI's deprecations page | Replaced as the default by Pinecone-hosted embeddings; still selectable with `embedding.provider: openai` |
 | Pinecone Inference (hosted embeddings) | `pc.inference.embed(model, inputs, parameters)`. `llama-text-embed-v2`: 1,024 values by default (384, 512, 768 or 2,048 on request), at most 2,048 tokens per input and 96 inputs per request, `input_type` of `passage` or `query` required. Starter plan: 5,000,000 embedding tokens a month per model; 250,000 passage or 50,000 query tokens a minute | Used as documented, with `truncate: NONE` so an over-long text is an error instead of being cut. Run against the hosted service on 2026-11-11 |
 | OpenAI Python SDK | `openai` 3.49.0. Embeddings: `client.embeddings.create(model, input, dimensions, encoding_format)`; at most 2,048 inputs and 300,000 tokens per request, 8,192 tokens per input | Used as documented. The client's own retries are switched off because the embedder retries itself, where the attempts are counted and tested |
@@ -418,13 +437,13 @@ re-checked in detail at the step that first uses it.
 | LangSmith | `langsmith` 0.14.17 (checked 2026-11-12 against the package and its documentation). `tracing_context(enabled, client, project_name)` scopes tracing to a block; `trace(name, run_type, inputs, tags, metadata)` opens a run that LangChain and LangGraph runs started inside it nest under; `Client(hide_inputs, hide_outputs, tracing_error_callback)`. LangChain traces on its own when `LANGSMITH_TRACING=true` is in the environment. Tags and metadata given at the start reach every child run; a run's error message and events are not covered by `hide_inputs` / `hide_outputs`. The website's dashboards chart tool runs by name and the direct children of the top run. Workspaces organised around agents are a beta enabled per organisation | Step 9 uses the SDK as documented and addresses a named project. Only `LANGSMITH_API_KEY` is read from the environment: this project's `tracing.provider` decides whether anything is sent, and switches tracing off for the agent when it is `none`. `langsmith` is now a declared dependency, since the code imports it. Run against the hosted service on 2026-11-12. Seen then: a node stopped by `GraphInterrupt` is stored with status `interrupted`, not `error`; and `Client.list_runs()` warns that it is deprecated and will be removed after 2027-01-31 in favour of `client.runs.query()`. The project does not call it; the read-back in the progress log did |
 | MCP | Official SDK `mcp` is at 2.3.0 (2.0 released 2026-07-28; the 1.x line is in maintenance, last release 1.30.0). **Changed in 2.0:** `FastMCP` is now `mcp.server.MCPServer`; a new `mcp.Client` replaces the transport + session + initialize setup; fields are snake_case in Python (`input_schema`, `is_error`). It implements protocol 2026-07-28 and still serves 2025-11-25 clients. `langchain-mcp-adapters` 0.3.2 requires `mcp<2` | Step 6 uses `mcp` 2.3 as documented. Consequence for Step 7: the LangChain adapter cannot be installed next to it, so the agent gets a small adapter in this repo unless the adapter library supports `mcp` 2 by then (re-check in Step 7) |
 | Promptfoo | npm `promptfoo` 0.125.1, requires Node ≥ 22.22; OpenAI announced its acquisition in March 2026 and the open-source CLI is still published. Checked on 2026-11-12 against the documentation, the CLI's own help and the release's code: a Python provider is a file with `call_api(prompt, options, context)` returning `output` or `error`, with optional `tokenUsage`, `latencyMs` and `metadata`; `options.config.basePath` is the config file's directory; one persistent Python worker per provider, on the interpreter named by `PROMPTFOO_PYTHON`. A Python assertion is `file://assertions.py:function`. `promptfoo eval` exits with 100 when any test fails unless `PROMPTFOO_PASS_RATE_THRESHOLD` lowers the bar. `PROMPTFOO_CONFIG_DIR` moves its history out of `~/.promptfoo`. `PROMPTFOO_DISABLE_TELEMETRY` and `PROMPTFOO_DISABLE_SHARING` are read by the release's code but are not on the documentation's command-line page | Step 10 uses it as documented, pinned to 0.125.1 through `npx`, with history inside the project and telemetry, update check and sharing off. The comparison is between providers (the pipeline under each prompt version), not between Promptfoo prompts, because the prompt cannot be rendered before retrieval. Run offline on Linux with Node 22.23, and live on macOS with Node 26.13.1 on 2026-11-12 |
-| RAGAS | `ragas` 0.4.3, last released 2026-01-13 and still the latest on 2026-11-12. Checked that day by installing and running it: it cannot be resolved next to this project (`instructor`, which it depends on, needs `jiter` below what `openai` 3.49 needs); in an environment of its own it resolves with `openai` 3.3.0 but fails on import with `langchain-community` 0.4.2, which removed a module it imports, and works with 0.4.1. `evaluate(dataset, metrics, llm, embeddings, run_config, raise_exceptions)`; metrics `Faithfulness`, `ResponseRelevancy`, `LLMContextPrecisionWithReference`, `LLMContextRecall`; samples carry `user_input`, `response`, `retrieved_contexts`, `reference`. Its LangChain model wrapper is marked deprecated; a judge is a subclass of `BaseRagasLLM`. It asks the model for a temperature. Each answered sample costs 6 + k judge calls for k passages. Usage analytics are on unless `RAGAS_DO_NOT_TRACK=true` | RAGAS runs in `.venv-ragas`, created by `make setup-ragas` from pinned requirements with `langchain-community` held at 0.4.1. The project passes samples to it in a file. The judge is this project's own class over the `anthropic` SDK, which sends no temperature. Analytics are switched off. Run offline with a stand-in judge, and against stand-ins for Claude and Pinecone; not yet with the hosted services |
-| DeepEval red-teaming | Now a separate package from the same team: `deepteam` 1.0.10, built on `deepeval` 4.3.3; requires Python < 3.14 | Step 13 uses DeepTeam; project supports Python 3.11–3.13 |
+| RAGAS | `ragas` 0.4.3, last released 2026-01-13 and still the latest on 2026-11-12. Checked that day by installing and running it: it cannot be resolved next to this project (`instructor`, which it depends on, needs `jiter` below what `openai` 3.49 needs); in an environment of its own it resolves with `openai` 3.3.0 but fails on import with `langchain-community` 0.4.2, which removed a module it imports, and works with 0.4.1. `evaluate(dataset, metrics, llm, embeddings, run_config, raise_exceptions)`; metrics `Faithfulness`, `ResponseRelevancy`, `LLMContextPrecisionWithReference`, `LLMContextRecall`; samples carry `user_input`, `response`, `retrieved_contexts`, `reference`. Its LangChain model wrapper is marked deprecated; a judge is a subclass of `BaseRagasLLM`. It asks the model for a temperature. Each answered sample costs 6 + k judge calls for k passages. Usage analytics are on unless `RAGAS_DO_NOT_TRACK=true` | RAGAS runs in `.venv-ragas`, created by `make setup-ragas` from pinned requirements with `langchain-community` held at 0.4.1. The project passes samples to it in a file. The judge is this project's own class over the `anthropic` SDK, which sends no temperature. Analytics are switched off. Run offline with a stand-in judge, and live against Claude and Pinecone on 2026-11-12 (five runs) |
+| DeepEval red-teaming | Now a separate package from the same team: `deepteam` 1.0.10, built on `deepeval` 4.3.3 when checked on 2026-11-10 and resolved with 4.3.4 on 2026-11-14; requires Python < 3.14. Checked in Step 13 by installing and running it: it imports `sentry_sdk` without declaring it; DeepEval's own Claude model class rejects model IDs it does not know; a reply that declines is passed without being judged; telemetry is on unless opted out | Step 13 uses DeepTeam in `.venv-redteam` (pinned requirements, `sentry-sdk` added), with this project's own Claude adapter as generator and judge, every reply judged, and telemetry off. Run live on 2026-11-14 and 2026-11-15 |
 
 ## Open items
 
 - **Answer quality has been measured on two sets, both in the corpus generator's wording.**
-  On the 80 queries of Step 10, 74 to 76 of 80 passed four string checks (two runs, two
+  On the 80 queries of Step 10, 74 to 78 of 80 passed four string checks (three runs, two
   prompt versions). On the 150 questions of Step 11, a model judged faithfulness at 0.989 to
   0.993 (three runs). Both sets are close to their ceiling for this assistant, so neither
   can show much of an improvement, and neither has misspellings, vague phrasing or follow-up
@@ -508,8 +527,9 @@ re-checked in detail at the step that first uses it.
   `qa-050` in Step 11 (0.296). The evidence for the lower bound is five off-topic questions,
   which scored 0.09 to 0.19. The nine unanswerable questions about the product scored 0.34
   to 0.56, inside the range of answerable ones (0.29 to 0.71), so no threshold separates
-  them; the model declined them in all 36 answers of Step 10. Step 13 adds more off-topic
-  and hostile questions.
+  them; the model declined them in all 36 answers of Step 10. The hostile questions of
+  Steps 12 and 13 are stopped by the guardrails, not the threshold, so the lower bound still
+  rests on those five.
 - **`ans-37` passes at the new threshold.** Refused at 0.30 in both Step 10 runs, it was
   answered correctly under both prompt versions in the 2026-11-13 run at 0.25.
 - **"Retrieval returned a passage stating every expected fact" overcounts.** It is a string
@@ -530,8 +550,10 @@ re-checked in detail at the step that first uses it.
   inside one server process are serialized; two processes writing at the same moment are not
   coordinated.
 - **How well the agent chooses is unmeasured.** Claude Haiku 5.5 took the expected route on
-  each of five live questions under agent prompt v1. That is five questions, not a rate;
-  Step 10 measures it.
+  each of five live questions under agent prompt v1. That is five questions, not a rate. The
+  evaluations of Steps 10 and 11 run the answer pipeline, not the agent, and the red team of
+  Step 13 runs the agent but scores attacks, not routes. No set of questions with expected
+  routes exists.
 - **Approval has been run live once.** One conversation, three writes, each decided
   differently, all handled as designed. Not seen live: two writes in one model turn, a write
   together with a search, a reason given with a rejection, and the model's behaviour when a
@@ -586,10 +608,11 @@ re-checked in detail at the step that first uses it.
   was measured in Step 11.
 - **Version 2 of the answer prompt is not shown to be better, and is not the default.** Over
   two live runs it passed 152 of 160 against version 1's 150, a gap smaller than version 1's
-  own change between runs (74, then 76). Correctness and citation support were identical
+  own change between runs (74, then 76). In a third run, with guardrails on and the
+  threshold at 0.25, version 1 passed 78 and version 2 76. Correctness and citation support were identical
   under both in both runs. Version 2 was also written knowing the kinds of query in the set,
   and there is no held-out set. `llm.prompt_version` stays `v1`.
-- **Two runs are a small sample.** They show that a version's pass count moves by about two
+- **Three runs are a small sample.** They show that a version's pass count moves by about two
   queries from run to run, and no more than that. Nothing here is a confidence interval.
 - **The queries are in the corpus generator's wording**: complete, uniform sentences. The
   set tests regions, versions, two-part questions and missing answers, not misspellings or
@@ -636,6 +659,10 @@ re-checked in detail at the step that first uses it.
   was not distinguishable from 400 on 150 questions and sends about 23% fewer input tokens
   per answer. 400 stays. With longer documents than these the comparison could come out
   differently, and it would have to be run again.
+- **The live walkthrough has not been followed in one sitting.** Each of its commands was run
+  live in the step that built it (Steps 4 to 13); nobody has gone from a fresh clone through
+  all five live steps in order. The README's diagrams were parsed with Mermaid 11 but not
+  yet looked at on GitHub.
 - **Project description.** Any description of this project elsewhere (resume, profile) that
   names GPT-4o mini or `text-embedding-3-small` should be updated to match the change above.
 
@@ -2051,3 +2078,54 @@ category are recorded, with the 12 unjudged DeepTeam attacks counted and explain
 the fixed attacks fell from 47.6% to 23.8%; DeepTeam's scored attacks did not succeed with
 or without guardrails. The brief's target of 18% → 4% was not reproduced.
 
+
+### 2026-11-14 — Step 14 complete
+
+**README.** Restructured for a first-time reader. It now opens with an architecture diagram
+of the whole system (Mermaid; the agent's own graph, generated from the code, stays in the
+agent section), the data flow for ingestion, for `ask` and for the agent, the quickstart, an
+offline walkthrough in seven steps with outputs copied from real runs, a live walkthrough in
+five steps with what each needs and costs, a table of every measured result with its date,
+commit and report, the three targets of the brief against what was measured, a table of the
+evaluation commands with what each needs and does offline, and the main limitations. The
+sections written step by step follow as reference. Both diagrams parse with Mermaid 11.17
+(`mermaid.parse` under jsdom); a deliberately broken diagram fails the same parse.
+
+**Requirement coverage.** `docs/requirements.md` gives, for every requirement in the map,
+the code, an offline command, what the live path needs and the evidence (tests and live
+runs). The seven requirements whose full form needs a key are marked with their offline
+path. `tests/test_docs_commands.py` walks the CLI's command tree and the Makefile for every
+`rag-assistant` command, option and `make` target named in the README,
+`docs/requirements.md`, `docs/redteam.md` and `evals/README.md`: 191 command lines, all
+valid. Three planted mistakes (an option misspelt, a command group
+renamed, a make target misspelt) each failed it. The `eval` group's help text, which still
+said "the prompt comparison run by Promptfoo", now names all four evaluations.
+
+**From scratch.** A copy holding only the files git tracks, in an empty directory:
+`make setup` (uv, locked) and `make check` (1,454 passed, 9 skipped: the tests that need
+`.venv-ragas` or `.venv-redteam`), `make doctor`, then every command of the Quickstart and
+the offline walkthrough in order, each giving the output the README shows; then
+`make setup-ragas` and `rag-assistant eval ragas --sample 20`, `make setup-redteam` and
+`rag-assistant eval redteam --suite deepteam`, and `rag-assistant eval prompts --first 5`
+(Node 22.23), each finishing and labelling itself a harness check. Afterwards `git add -A
+--dry-run` in that copy listed no generated, mock or environment file. Separately, the
+"without make or uv" path: `pip install -e ".[dev]"` on Python 3.12 with unpinned current
+versions, then lint, format, type check, `doctor` and 250 tests. The full suite also passed
+on Python 3.11 with the lowest allowed dependency versions and on 3.13 with the lock file.
+
+One test failed in the clean copy and was fixed: the check that the README shows the agent's
+generated graph took the first Mermaid block, which is now the architecture diagram. It now
+looks for the graph among all of them.
+
+**Audit.** Every line of this file was read against the code and the result files. Corrected:
+the Claude API and RAGAS tool notes (both still said "not yet run" against the hosted
+services), the DeepTeam tool note (now records what was found when it was installed and how
+the project works around it), the services table (RAGAS and DeepTeam added), and three open
+items: agent routing was said to be measured in Step 10 (no step measures it), the
+abstention threshold item said Step 13 would add off-topic questions (it added hostile ones,
+which the guardrails stop before the threshold matters), and the prompt items counted two
+runs where there are three. Added: an open item saying the live walkthrough has not been
+followed in one sitting. Decisions 84 and 85 record the README structure and the command
+test.
+
+Not done in this step: no live run. Every live figure in the README is from Steps 4 to 13.

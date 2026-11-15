@@ -718,6 +718,6 @@ def test_the_committed_diagram_is_the_one_the_code_generates(repo_root: Path) ->
 
 def test_the_readme_shows_the_same_diagram(repo_root: Path) -> None:
     readme = (repo_root / "README.md").read_text(encoding="utf-8")
-    shown = re.search(r"```mermaid\n(.*?)\n```", readme, re.DOTALL)
+    shown = re.findall(r"```mermaid\n(.*?)\n```", readme, re.DOTALL)
 
-    assert shown is not None and shown.group(1) == mermaid()
+    assert mermaid() in shown
