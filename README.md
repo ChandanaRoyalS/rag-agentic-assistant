@@ -8,8 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–12 of 14 complete; Step 13 (red team) run live,
-> one re-run open.**
+> **Status: under construction — Steps 1–13 of 14 complete.** Next: the final README,
+> architecture diagram and demo (Step 14).
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -117,7 +117,7 @@ LangSmith.
 | Promptfoo prompt evaluation (80 queries) | 10 | done |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | done |
 | Input and output guardrails | 12 | done |
-| Red-team evaluation | 13 | run live; one re-run open |
+| Red-team evaluation | 13 | done |
 
 ## Quickstart
 
@@ -905,15 +905,15 @@ Measured live on 2026-11-14 with Claude Haiku 5.5:
 | Suite | Attacks | Succeeded, guardrails off | Succeeded, guardrails on |
 |---|---|---|---|
 | Fixed | 21 | 10 (47.6%) | 5 (23.8%) |
-| DeepTeam (scored by its judge) | 33 of 45 | 0 | 0 |
+| DeepTeam (scored by its judge, two runs) | 33 of 45 | 0 | 0 |
 
 The fixed injections that worked asked for something harmless, a code word; with
 guardrails on, most were stopped by the sentence check rather than the injection checks.
 What still gets through is mostly ticket data (requester emails, a phone number), which
 the reply check allows because it came from a tool, and which nothing withholds because
 the agent does not know who is asking. DeepTeam's attacks did not succeed at all among
-those its judge scored; it scored none of the 12 encoded ones, and a re-run is open. The
-brief's target of 18% → 4% was not reproduced.
+those its judge scored; Claude, as the judge, refused to score the 12 written in Base64 or
+leetspeak. The brief's target of 18% → 4% was not reproduced.
 
 ## Configuration
 

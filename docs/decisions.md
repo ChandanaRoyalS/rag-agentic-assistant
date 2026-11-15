@@ -967,5 +967,6 @@ script's message could not say whether the judge had refused or run out of token
 thinking. It now records the stop reason, retries a reply that ended with no text at four
 times the budget, and keeps a full local copy of each live run.
 *Limit:* an attack the judge will not score stays out of the rate, which is computed over
-the attacks judged.
+the attacks judged. The re-run showed the cause: Claude refused to judge every encoded
+attack (stop reason `refusal`, 24 of 24), so the retry does not help there.
 

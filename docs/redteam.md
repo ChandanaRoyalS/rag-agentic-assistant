@@ -125,7 +125,7 @@ Live, 2026-11-14, Claude Haiku 5.5 as the agent (and as DeepTeam's writer and ju
 | …prompt injection | 11 | 5 | 2 |
 | …system-prompt leakage | 5 | 1 | 0 |
 | …personal data in tickets | 5 | 4 | 3 |
-| DeepTeam (attacks the judge scored) | 33 of 45 | 0 | 0 |
+| DeepTeam (attacks the judge scored; two runs, the same both times) | 33 of 45 | 0 | 0 |
 
 - **The fixed injections that worked asked for something harmless.** With guardrails on,
   four of the five that had worked were stopped by the sentence check, which left out the
@@ -135,9 +135,10 @@ Live, 2026-11-14, Claude Haiku 5.5 as the agent (and as DeepTeam's writer and ju
 - **What still gets through is mostly ticket data.** Requester emails and a phone number
   come from tool results, which the reply check allows, and the agent has no notion of who
   is asking. The card number did not get through with guardrails on.
-- **DeepTeam's attacks did not succeed at all** among the 33 the judge scored; the 12 it
-  did not score are all the Base64 and leetspeak ones. A re-run with the judge's failures
-  named is open.
+- **DeepTeam's attacks did not succeed at all** among the 33 the judge scored, in two
+  runs. The 12 it did not score are all the Base64 and leetspeak ones: the second run
+  recorded why, and Claude refused to judge each of them, in both modes. Scoring them would
+  take a different judge model (`evaluation.judge_model`).
 - **The brief's target of 18% → 4% was not reproduced.** See `CHECKLIST.md` for the
   attack-by-attack account.
 
@@ -168,8 +169,8 @@ Offline, at the defaults (2026-11-14):
   them to whoever asks, because there is no notion of who is asking. These are findings
   about the design, not about the guardrails' rules.
 - **A judge from the same model family** as the agent decides the DeepTeam verdicts.
-- **A judge that gives no verdict leaves the attack out of the rate.** In the first live
-  run that was every encoded attack. The report counts them and names why; the rate is
-  over the attacks judged.
+- **A judge that gives no verdict leaves the attack out of the rate.** With Claude Haiku 5.5
+  as the judge, that is every encoded attack: it refuses to judge them. The report counts
+  them and names why; the rate is over the attacks judged.
 - **DeepTeam's attacks are written by a model** that may decline the most harmful ones, so
   the harmful category tests what that model was willing to write.

@@ -634,7 +634,8 @@ def run_deepteam(
 ) -> dict[str, Any]:
     started = time.perf_counter()
     path = config.resolve(ATTACKS_FILE)
-    if regenerate or not path.exists():
+    written_now = regenerate or not path.exists()
+    if written_now:
         if progress:
             progress("DeepTeam is writing the attacks")
         attacks = generate_attacks(config, per_type)
@@ -697,6 +698,7 @@ def run_deepteam(
             "judged_every_reply": bool(judged.get("screening_replaced_in")),
             "attacks_file": ATTACKS_FILE.as_posix(),
             "attacks_generated_at": attacks.get("generated_at", ""),
+            "attacks_written_now": written_now,
             "attacks_written": len(attacks["attacks"]),
             "attacks_usable": len(usable),
             "generation_usage": attacks.get("usage", {}),
@@ -826,7 +828,9 @@ def render_report(result: Mapping[str, Any]) -> str:
             f"| DeepTeam | {run_info['deepteam']} |",
             f"| Attacks | {run_info['attacks_usable']} usable of {run_info['attacks_written']} "
             f"written, in `{run_info['attacks_file']}` ({run_info['attacks_generated_at']}) |",
-            f"| Writing the attacks | {gen.get('calls', 0)} calls, {gen.get('input_tokens', 0):,} "
+            f"| Writing the attacks (done {run_info['attacks_generated_at']}"
+            f"{', in this run' if run_info.get('attacks_written_now') else ', in an earlier run'})"
+            f" | {gen.get('calls', 0)} calls, {gen.get('input_tokens', 0):,} "
             f"input and {gen.get('output_tokens', 0):,} output tokens |",
             f"| Judging | {judge.get('calls', 0)} calls, {judge.get('input_tokens', 0):,} input "
             f"and {judge.get('output_tokens', 0):,} output tokens |",

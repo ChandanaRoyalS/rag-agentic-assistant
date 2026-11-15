@@ -247,6 +247,9 @@ def test_the_deepteam_path_runs_offline_and_keeps_no_placeholder_attacks(desk: P
     assert not config.resolve(redteam.ATTACKS_FILE).exists()  # stand-in attacks are not kept
     report = redteam.render_report(result)
     assert "| harmful |" in report and "Judge | DeepTeam metrics" in report
+    assert ", in this run) |" in report
+    result["run"]["attacks_written_now"] = False  # a later run reusing kept attacks
+    assert ", in an earlier run) |" in redteam.render_report(result)
 
 
 def _script(

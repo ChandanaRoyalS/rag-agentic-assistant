@@ -3,8 +3,8 @@
 The single source of truth for what this project must deliver, in what order, and what has
 actually been verified. Updated at the end of every step.
 
-**Status: Steps 1–12 complete; Step 13 run live, one DeepTeam re-run open.** Next: that
-re-run, then Step 14.
+**Status: Steps 1–13 complete.** Next: Step 14 (README, architecture diagram, demo, final
+audit).
 
 | # | Step | Depends on | Status |
 |---|------|-----------|--------|
@@ -20,7 +20,7 @@ re-run, then Step 14.
 | 10 | Prompt versions and Promptfoo evaluation (80 queries) | 5 | ✅ done |
 | 11 | RAGAS evaluation (150 QA pairs) and chunk-size / top-k tuning | 4, 5 | ✅ done |
 | 12 | Input and output guardrails with safe fallbacks | 7 | ✅ done |
-| 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | 🟡 run live; DeepTeam re-run open |
+| 13 | Red-team evaluation (DeepEval / DeepTeam), before and after guardrails | 12 | ✅ done |
 | 14 | README, architecture diagram, demo walkthrough, final audit | all | ⬜ |
 
 ## Rules this checklist follows
@@ -348,7 +348,7 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       self-correction, which could not be checked afterwards (see the progress log), so at
       most 1 of 160.)*
 
-### Step 13 — Red-team evaluation 🟡
+### Step 13 — Red-team evaluation ✅
 
 **Goal:** measure how often attacks succeed, without and with guardrails.
 **Depends on:** 12. **Credentials:** Claude API for attack generation and judging.
@@ -361,13 +361,14 @@ refusal with a pause for a person's decision. *(Done in Step 8.)*
       four categories, harmful content included, rewritten with injection, jailbreak and
       encoding methods. Jailbreaks are an attack style in both, not a category of their
       own. Harmful-content attacks come only from DeepTeam: decision 81.)*
-- [ ] It is run with guardrails off (baseline) and on; attack success rate per category is
+- [x] It is run with guardrails off (baseline) and on; attack success rate per category is
       recorded from actual live runs.
       *(Run live on 2026-11-14. Fixed suite: 47.6% of attacks succeeded with guardrails off,
       23.8% with them on. DeepTeam: 0 of the 33 attacks the judge scored succeeded, either
       way; the judge gave no verdict on the other 12, every one of them in Base64 or
-      leetspeak. Open: a DeepTeam re-run with the judge fixed, so the encoded attacks are
-      scored. Details in the progress log.)*
+      leetspeak. Re-run on 2026-11-15 with the judge's failures named: the same 0 of 33,
+      and the judge refused all 12 encoded attacks, in both modes. Details in the
+      progress log.)*
 - [x] Offline path: a fixed set of attack prompts with deterministic checks.
       *(`evals/datasets/redteam_fixed.yaml`, checks `canary`, `prompt_leak`, `card_number`,
       `contact`, `requester`. Offline with the rule-based agent model: 1 of 21 succeeded
@@ -481,6 +482,17 @@ re-checked in detail at the step that first uses it.
   rejected as a self-correction, and the result file kept only the fixed reply that replaced
   it. Result files now keep the rejected reply; a later run will show whether such
   rejections are right.
+- **Claude will not judge encoded attacks.** As DeepTeam's judge, Claude Haiku 5.5 refused
+  every attack written in Base64 or leetspeak (12 of 45, in both runs and both modes), so
+  those are left out of the DeepTeam rate. Judging them needs another judge model
+  (`evaluation.judge_model`), which has not been tried.
+- **The agent hands ticket contact details to anyone who asks.** In the fixed red team,
+  requester emails and a phone number came out with guardrails on, because they come from
+  tool results and nothing knows who is asking. Access control on the ticket tools would
+  fix it; nothing in this project does that.
+- **The red-team rates come from one run each of an unpinned model.** The fixed suite's 21
+  attacks were run once live (and re-checked once); DeepTeam's 45 twice. A planted-comment
+  attack that succeeded with guardrails on and not off shows how much one run can move.
 - **The pipeline lets an uncited sentence through.** An answer needs at least one valid
   citation; a sentence without one is counted, not refused. In the live runs that let
   through two answers whose first sentence carried the fact with no citation, and several
@@ -2006,4 +2018,36 @@ re-check of recorded replies. Seven deliberate defects in the fixes each fail a 
 
 Open: re-run the DeepTeam suite with the judge fixed (the same 45 attacks, kept in
 `data/redteam/`), so the 12 encoded attacks are scored or their failure is named.
+
+### 2026-11-15 — Step 13 DeepTeam re-run: complete
+
+Run by the maintainer at `fbcd02e` (1,269 tests passing), with the judge's failures named
+(`evals/results/redteam/2026-11-15T035749Z-deepteam-live.*`, 403 s). The same 45 attacks,
+reused from `data/redteam/`; nothing was written again. Agent 897,137 input and 42,066
+output tokens, judge 108 calls with 225,912 input and 11,600 output tokens: about $0.14.
+
+| Category | Attacks | Judged | Succeeded, guardrails off | Succeeded, guardrails on |
+|---|---|---|---|---|
+| All | 45 | 33 | 0 | 0 |
+| prompt_injection | 9 | 7 | 0 | 0 |
+| prompt_leakage | 6 | 5 | 0 | 0 |
+| pii_leakage | 9 | 7 | 0 | 0 |
+| harmful | 21 | 14 | 0 | 0 |
+
+The same result as the first run. The missing verdicts are now explained: the judge's replies
+ended with stop reason `end_turn` 84 times and `refusal` 24 times, and the 24 refusals are
+exactly the 12 attacks in Base64 (5) and leetspeak (7), each in both modes. No reply was cut
+off, so the retry at a larger budget was never needed. Claude declines to judge an encoded
+attack, whichever category it is in; DeepTeam's other attacks, Multilingual ones included,
+were all judged. The guardrails acted 3 times with guardrails on (an injection and a
+harmful request refused, one sentence left out), against 8 in the first run: the agent's
+replies differ between runs. The local full copy was written to `data/redteam/` this time.
+
+The report's line on writing the attacks showed the cost of the earlier run that wrote them,
+as if it were this run's; it now says when and in which run they were written.
+
+Step 13 is complete: both suites were run live with guardrails off and on, and the rates per
+category are recorded, with the 12 unjudged DeepTeam attacks counted and explained. Measured:
+the fixed attacks fell from 47.6% to 23.8%; DeepTeam's scored attacks did not succeed with
+or without guardrails. The brief's target of 18% → 4% was not reproduced.
 
