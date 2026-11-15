@@ -661,8 +661,7 @@ re-checked in detail at the step that first uses it.
   differently, and it would have to be run again.
 - **The live walkthrough has not been followed in one sitting.** Each of its commands was run
   live in the step that built it (Steps 4 to 13); nobody has gone from a fresh clone through
-  all five live steps in order. The README's diagrams were parsed with Mermaid 11 but not
-  yet looked at on GitHub.
+  all five live steps in order.
 - **Project description.** Any description of this project elsewhere (resume, profile) that
   names GPT-4o mini or `text-embedding-3-small` should be updated to match the change above.
 
@@ -2129,3 +2128,12 @@ followed in one sitting. Decisions 84 and 85 record the README structure and the
 test.
 
 Not done in this step: no live run. Every live figure in the README is from Steps 4 to 13.
+
+### 2026-11-14 — Step 14: architecture diagram made readable
+
+Looked at on GitHub after the push (`86a1341`): both diagrams render, but the architecture
+diagram was too wide to read at normal size, mostly because of the evaluation box and its
+lines across the picture. It is now drawn top to bottom without the evaluation box (a
+sentence under it says what each evaluation runs), and was checked in Mermaid's live editor
+(Mermaid 12.3): about half as wide, labels readable. The open item about the diagrams is
+closed.

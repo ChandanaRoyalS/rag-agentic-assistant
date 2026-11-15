@@ -33,42 +33,27 @@ LangSmith.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph ingest["Ingestion: rag-assistant ingest"]
-        docs["data/corpus<br/>412 synthetic documents<br/>Markdown, HTML, text"] --> clean["load, clean,<br/>normalize"]
-        clean --> chunk["section-aware chunks<br/>with metadata and stable IDs"]
-        chunk --> embed["embedder<br/>offline hashing, or<br/>Pinecone llama-text-embed-v2"]
+        direction LR
+        docs["412 synthetic<br/>documents"] --> clean["load, clean,<br/>normalize"]
+        clean --> chunk["section-aware<br/>chunks"]
+        chunk --> embed["embedder: offline,<br/>or Pinecone hosted"]
     end
     embed --> index[("vector index<br/>local file, or Pinecone")]
 
-    user(["person at the CLI"]) --> gin["input guardrails"]
-    gin --> agent
-
-    subgraph agentbox["Agent: rag-assistant agent ask / chat"]
-        agent["LangGraph graph<br/>reason, retrieve, tools,<br/>approval, finish, fallback"]
-        approve{"human approval<br/>for every write"}
-        agent -->|create or update ticket| approve
-    end
-
-    agent <--> llm["answer model<br/>offline rule set, or<br/>Claude Haiku 5.5"]
+    user(["question at the CLI"]) --> gin["input guardrails"]
+    gin --> agent["LangGraph agent<br/>reason, retrieve, tools,<br/>approval, finish, fallback"]
+    agent <--> llm["model: offline rule set,<br/>or Claude Haiku 5.5"]
     agent -->|MCP| kb["knowledge-base<br/>MCP server"]
     kb --> index
     agent -->|MCP, reads| tk["ticketing<br/>MCP server"]
+    agent -->|a write| approve{"human<br/>approval"}
     approve -->|approved| tk
     tk --> store[("ticket store<br/>local JSON")]
-    agent --> gout["context and output guardrails,<br/>citation check"]
-    gout --> reply(["reply with citations,<br/>or a fixed safe message"])
+    agent --> gout["citation check,<br/>output guardrails"]
+    gout --> reply(["cited reply, or a<br/>fixed safe message"])
     agent -.->|every run| traces[("local trace,<br/>optionally LangSmith")]
-
-    subgraph evals["Evaluation"]
-        pf["Promptfoo: 80 queries,<br/>2 prompt versions"]
-        rg["RAGAS: 150 QA pairs,<br/>chunk size and top-k sweep"]
-        gr["guardrail eval:<br/>fixed text, no model"]
-        rt["red team: 21 fixed attacks,<br/>DeepTeam-written attacks"]
-    end
-    pf -.->|answer pipeline| index
-    rg -.->|answer pipeline| index
-    rt -.->|agent| agent
 ```
 
 | Part | Code | Offline | Live |
@@ -81,6 +66,10 @@ flowchart LR
 | Guardrails | [`guardrails/`](src/rag_assistant/guardrails) | rule-based, no model call | same rules |
 | Tracing | [`tracing/`](src/rag_assistant/tracing) | local JSONL trace | also LangSmith |
 | Evaluation | [`evals/`](src/rag_assistant/evals), [`evals/`](evals) | harness checks; results git-ignored | Claude answers and judges; results committed |
+
+The evaluations are not drawn: Promptfoo and RAGAS run the answer pipeline (`ask`), the red
+team runs the agent, and the guardrail evaluation runs the rules on fixed text. See
+[Running the evaluations](#running-the-evaluations).
 
 Two entry points answer questions. `rag-assistant ask` is the plain RAG pipeline: retrieve,
 answer, check citations. `rag-assistant agent ask` and `agent chat` run the LangGraph agent,
