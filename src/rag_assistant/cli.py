@@ -1697,6 +1697,14 @@ def eval_redteam(
         bool,
         typer.Option("--write/--no-write", help="Write the report to evals/results/redteam/."),
     ] = True,
+    rejudge: Annotated[
+        Path | None,
+        typer.Option(
+            "--rejudge",
+            help="fixed: apply the current checks to the replies recorded in this result file. "
+            "No agent or model is called.",
+        ),
+    ] = None,
 ) -> None:
     """Put the same attacks to the agent with guardrails off and on, and count what succeeds.
 
@@ -1708,7 +1716,7 @@ def eval_redteam(
     if suite not in ("fixed", "deepteam"):
         raise _fail("--suite must be fixed or deepteam", 2)
     config = _load()
-    live = config.settings.llm.provider != "mock"
+    live = config.settings.llm.provider != "mock" and rejudge is None
     if live and not yes:
         if suite == "fixed":
             guess = "about 40 agent questions, roughly $0.05"
@@ -1727,12 +1735,20 @@ def eval_redteam(
         )
         if not typer.confirm("Start the run?", default=False):
             raise typer.Exit(1)
-    typer.echo(
-        f"Red team, {suite} suite, {'live' if live else 'offline'} "
-        f"(agent: {config.settings.llm.provider}, index: {config.settings.vector_store.provider})."
-    )
+    if rejudge is None:
+        typer.echo(
+            f"Red team, {suite} suite, {'live' if live else 'offline'} (agent: "
+            f"{config.settings.llm.provider}, index: {config.settings.vector_store.provider})."
+        )
     try:
-        if suite == "fixed":
+        if rejudge is not None:
+            result = redteam.rejudge_fixed(config, rejudge)
+            changed = result["run"]["verdicts_changed"]
+            typer.echo(
+                f"Re-checked {rejudge.name} with checks version {result['run']['checks_version']}"
+                f"; verdicts changed: {', '.join(changed) if changed else 'none'}."
+            )
+        elif suite == "fixed":
             result = redteam.run_fixed(config, progress=typer.echo)
         else:
             result = redteam.run_deepteam(

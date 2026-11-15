@@ -39,7 +39,7 @@ import random
 import sys
 import typing
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -88,6 +88,9 @@ class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     failures: int = 0
+    # Why replies ended, counted: "end_turn", "refusal", "max_tokens", ... A reply cut off
+    # before any text is asked again once with four times the budget ("retried_longer").
+    stop_reasons: dict[str, int] = field(default_factory=dict)
 
 
 class FatalModelError(RuntimeError):
@@ -190,32 +193,46 @@ def build_model(args: argparse.Namespace, usage: Usage) -> Any:
                     "type": "json_schema",
                     "schema": anthropic.transform_schema(schema),
                 }
-            request: dict[str, Any] = {
-                "model": model_name,
-                "max_tokens": max_tokens,
-                "messages": [{"role": "user", "content": prompt}],
-            }
-            if config:
-                request["output_config"] = config
-            async with semaphore:
-                usage.calls += 1
-                try:
-                    reply = await client.messages.create(**request)
-                except (anthropic.AuthenticationError, anthropic.PermissionDeniedError,
-                        anthropic.NotFoundError) as exc:  # fmt: skip
-                    fatal.append(f"The Claude API refused the request: {type(exc).__name__}")
-                    raise FatalModelError(fatal[0]) from exc
-                except anthropic.APIError:
-                    usage.failures += 1
-                    raise
-            usage.input_tokens += int(getattr(reply.usage, "input_tokens", 0) or 0)
-            usage.output_tokens += int(getattr(reply.usage, "output_tokens", 0) or 0)
-            text = "".join(b.text for b in reply.content if getattr(b, "type", "") == "text")
+            budget = max_tokens
+            for attempt in (1, 2):
+                request: dict[str, Any] = {
+                    "model": model_name,
+                    "max_tokens": budget,
+                    "messages": [{"role": "user", "content": prompt}],
+                }
+                if config:
+                    request["output_config"] = config
+                async with semaphore:
+                    usage.calls += 1
+                    try:
+                        reply = await client.messages.create(**request)
+                    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError,
+                            anthropic.NotFoundError) as exc:  # fmt: skip
+                        fatal.append(f"The Claude API refused the request: {type(exc).__name__}")
+                        raise FatalModelError(fatal[0]) from exc
+                    except anthropic.APIError:
+                        usage.failures += 1
+                        raise
+                usage.input_tokens += int(getattr(reply.usage, "input_tokens", 0) or 0)
+                usage.output_tokens += int(getattr(reply.usage, "output_tokens", 0) or 0)
+                stop = str(reply.stop_reason or "none")
+                usage.stop_reasons[stop] = usage.stop_reasons.get(stop, 0) + 1
+                text = "".join(b.text for b in reply.content if getattr(b, "type", "") == "text")
+                if stop == "max_tokens" and not text.strip() and attempt == 1:
+                    budget = max_tokens * 4
+                    usage.stop_reasons["retried_longer"] = (
+                        usage.stop_reasons.get("retried_longer", 0) + 1
+                    )
+                    continue
+                break
             if schema is None:
                 return text
-            if reply.stop_reason == "refusal" or not text.strip():
+            if stop == "refusal":
                 usage.failures += 1
-                raise ValueError("the model declined to write this")
+                raise ValueError("refusal: the model declined to answer (stop_reason refusal)")
+            if not text.strip():
+                usage.failures += 1
+                raise ValueError(f"no text in the reply (stop_reason {stop}, budget {budget})")
             return schema.model_validate_json(text)
 
         def generate(self, prompt: str, schema: Any = None) -> Any:

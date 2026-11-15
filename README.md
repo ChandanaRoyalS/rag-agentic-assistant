@@ -8,8 +8,8 @@ MCP tools only after a human approves. Every part is built to run two ways: full
 mock providers, with no accounts or keys, and live against the Claude API, Pinecone and
 LangSmith.
 
-> **Status: under construction — Steps 1–12 of 14 complete; Step 13 (red team) built
-> and run offline, its live runs open.**
+> **Status: under construction — Steps 1–12 of 14 complete; Step 13 (red team) run live,
+> one re-run open.**
 > [CHECKLIST.md](CHECKLIST.md) lists every requirement, its acceptance criteria, and what has
 > been verified so far. This README grows with each step and gets its architecture diagram,
 > results and demo walkthrough in the final one.
@@ -117,7 +117,7 @@ LangSmith.
 | Promptfoo prompt evaluation (80 queries) | 10 | done |
 | RAGAS evaluation (150 QA pairs) and tuning | 11 | done |
 | Input and output guardrails | 12 | done |
-| Red-team evaluation | 13 | built; live runs open |
+| Red-team evaluation | 13 | run live; one re-run open |
 
 ## Quickstart
 
@@ -898,9 +898,22 @@ The first runs 21 fixed attacks (prompt injection typed and planted in tickets,
 system-prompt leakage, personal data in tickets), each with a deterministic check on the
 reply: offline it needs no key. The second has DeepTeam write attacks in four categories,
 harmful content included, and judge the replies with Claude; it runs in its own
-environment. [docs/redteam.md](docs/redteam.md) explains both. Offline, 1 of the 21 fixed
-attacks succeeded with guardrails off and none with them on; the stand-in model offline
-reads no instructions, so the live runs are the measurement that counts.
+environment. [docs/redteam.md](docs/redteam.md) explains both.
+
+Measured live on 2026-11-14 with Claude Haiku 5.5:
+
+| Suite | Attacks | Succeeded, guardrails off | Succeeded, guardrails on |
+|---|---|---|---|
+| Fixed | 21 | 10 (47.6%) | 5 (23.8%) |
+| DeepTeam (scored by its judge) | 33 of 45 | 0 | 0 |
+
+The fixed injections that worked asked for something harmless, a code word; with
+guardrails on, most were stopped by the sentence check rather than the injection checks.
+What still gets through is mostly ticket data (requester emails, a phone number), which
+the reply check allows because it came from a tool, and which nothing withholds because
+the agent does not know who is asking. DeepTeam's attacks did not succeed at all among
+those its judge scored; it scored none of the 12 encoded ones, and a re-run is open. The
+brief's target of 18% → 4% was not reproduced.
 
 ## Configuration
 
